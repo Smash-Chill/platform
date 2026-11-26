@@ -118,10 +118,10 @@ Acceptance: fast on a mid-range phone on 4G; fallback works when live is unavail
       private data.
 - [x] P6.8 Draw: propose, balance report, drag, re-roll, lock (creates matches with
       references, rules snapshots and queues).
-- [ ] P6.9 Control page: courts and PINs, queues, matches (correct, lock, replay),
+- [x] P6.9 Control page: courts and PINs, queues, matches (correct, lock, replay),
       group finalization, conflicts, audit log.
-- [ ] P6.10 Close tournament: stats and ratings update, read-only, export.
-- [ ] P6.11 WhatsApp share buttons and court call screen.
+- [x] P6.10 Close tournament: stats and ratings update, read-only, export.
+- [x] P6.11 WhatsApp share buttons and court call screen.
 
 Acceptance: a non-developer admin runs a full mock tournament from creation to close
 using only the UI.

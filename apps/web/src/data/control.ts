@@ -1,0 +1,257 @@
+// Admin actions on the control page (P6.9) and closing a tournament (P6.10).
+//
+// Every write here increases the match or group version by exactly one and writes an
+// audit entry in the same batch, because an admin correction is the thing a referee's
+// queued write must lose to (D-07) and the thing a club will later want explained.
+
+import { doc, serverTimestamp, writeBatch } from 'firebase/firestore';
+import { set } from 'firebase/database';
+import {
+  docPaths,
+  recalculateRatings,
+  type AuditAction,
+  type Level,
+  type MatchSide,
+  type MatchStatus,
+  type RatedMatch,
+  type ScorePair,
+} from '@snc/engine';
+import { db } from '../firebase/app.ts';
+import { scorePairsToStored } from './convert.ts';
+import { secret as secretRef } from './realtime.ts';
+
+interface Audited {
+  readonly tournamentId: string;
+  readonly adminEmail: string;
+  readonly action: AuditAction;
+  readonly matchId?: string;
+  readonly courtId?: string;
+  readonly targetId?: string;
+  readonly reason?: string;
+}
+
+function auditEntry(batch: ReturnType<typeof writeBatch>, options: Audited): void {
+  const id = `${options.action}-${options.matchId ?? options.targetId ?? 'x'}-${String(Date.now())}`;
+  batch.set(doc(db, docPaths.auditEntry(options.tournamentId, id)), {
+    at: serverTimestamp(),
+    by: options.adminEmail,
+    byName: options.adminEmail,
+    role: 'admin',
+    action: options.action,
+    ...(options.matchId === undefined ? {} : { matchId: options.matchId }),
+    ...(options.courtId === undefined ? {} : { courtId: options.courtId }),
+    ...(options.targetId === undefined ? {} : { targetId: options.targetId }),
+    ...(options.reason === undefined ? {} : { reason: options.reason }),
+  });
+}
+
+/** Corrects a result. The version increase is what invalidates a referee's stale write. */
+export async function correctResult(options: {
+  readonly tournamentId: string;
+  readonly matchId: string;
+  readonly courtId: string;
+  readonly currentVersion: number;
+  readonly games: readonly ScorePair[];
+  readonly winner: MatchSide;
+  readonly status: MatchStatus;
+  readonly reason: string;
+  readonly adminEmail: string;
+}): Promise<void> {
+  const batch = writeBatch(db);
+  batch.update(doc(db, docPaths.match(options.tournamentId, options.matchId)), {
+    status: options.status,
+    result: {
+      games: scorePairsToStored(options.games),
+      winner: options.winner,
+      reason: options.reason,
+      // A corrected result has no point history: it was not scored rally by rally.
+      history: '',
+    },
+    declaredBy: options.adminEmail,
+    version: options.currentVersion + 1,
+    updatedAt: serverTimestamp(),
+  });
+  auditEntry(batch, { ...options, action: 'correct', reason: options.reason });
+  await batch.commit();
+}
+
+/** Locks or unlocks a match. A locked match refuses every referee write. */
+export async function setMatchLock(options: {
+  readonly tournamentId: string;
+  readonly matchId: string;
+  readonly courtId: string;
+  readonly currentVersion: number;
+  readonly locked: boolean;
+  readonly adminEmail: string;
+}): Promise<void> {
+  const batch = writeBatch(db);
+  batch.update(doc(db, docPaths.match(options.tournamentId, options.matchId)), {
+    locked: options.locked,
+    version: options.currentVersion + 1,
+    updatedAt: serverTimestamp(),
+  });
+  auditEntry(batch, { ...options, action: options.locked ? 'lock' : 'unlock' });
+  await batch.commit();
+}
+
+/** Moves a match to another court, or to another position in its queue. */
+export async function reassignMatch(options: {
+  readonly tournamentId: string;
+  readonly matchId: string;
+  readonly courtId: string;
+  readonly queueOrder: number;
+  readonly currentVersion: number;
+  readonly adminEmail: string;
+}): Promise<void> {
+  const batch = writeBatch(db);
+  batch.update(doc(db, docPaths.match(options.tournamentId, options.matchId)), {
+    courtId: options.courtId,
+    queueOrder: options.queueOrder,
+    version: options.currentVersion + 1,
+    updatedAt: serverTimestamp(),
+  });
+  auditEntry(batch, { ...options, action: 'reassign' });
+  await batch.commit();
+}
+
+/**
+ * Rotates a court PIN in both databases.
+ *
+ * This revokes every claim made with the old PIN immediately, because both rules files
+ * compare a claim's PIN against the current secret (SECURITY.md section 3). It is the
+ * remedy for a leaked PIN or an unexpected claimant.
+ */
+export async function rotatePin(options: {
+  readonly tournamentId: string;
+  readonly courtId: string;
+  readonly pin: string;
+  readonly adminEmail: string;
+}): Promise<void> {
+  const batch = writeBatch(db);
+  batch.set(
+    doc(db, docPaths.courtSecret(options.tournamentId, options.courtId)),
+    {
+      pin: options.pin,
+      rotatedBy: options.adminEmail,
+      rotatedAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true },
+  );
+  auditEntry(batch, { ...options, action: 'pinRotate', targetId: options.courtId });
+  await batch.commit();
+
+  // The Realtime Database copy is what the live-score rules read, so a PIN that changed
+  // in only one place would let a revoked device keep scoring.
+  await set(secretRef(options.tournamentId, options.courtId), { pin: options.pin });
+}
+
+/** A six-digit PIN from a cryptographic source, never from the draw generator. */
+export function generatePin(): string {
+  const buffer = new Uint32Array(1);
+  crypto.getRandomValues(buffer);
+  return String((buffer[0] ?? 0) % 1_000_000).padStart(6, '0');
+}
+
+/**
+ * Finalizes a group, which is what lets knockout group-rank references resolve
+ * (FR-RES-4). `order` is set only when an admin had to break a tie.
+ */
+export async function finalizeGroup(options: {
+  readonly tournamentId: string;
+  readonly groupId: string;
+  readonly currentVersion: number;
+  readonly order?: readonly string[];
+  readonly adminEmail: string;
+}): Promise<void> {
+  const batch = writeBatch(db);
+  batch.update(doc(db, docPaths.group(options.tournamentId, options.groupId)), {
+    status: 'finalized',
+    ...(options.order === undefined ? {} : { tieDecisions: options.order }),
+    finalizedBy: options.adminEmail,
+    finalizedAt: serverTimestamp(),
+    version: options.currentVersion + 1,
+    updatedAt: serverTimestamp(),
+  });
+  auditEntry(batch, { ...options, action: 'groupFinalize', targetId: options.groupId });
+  await batch.commit();
+}
+
+export interface ClosingPlayer {
+  readonly playerId: string;
+  readonly level: Level;
+  readonly played: number;
+  readonly won: number;
+  readonly titles: number;
+  readonly tournaments: number;
+}
+
+/**
+ * Closes a tournament (P6.10).
+ *
+ * Ratings are rebuilt from the whole history rather than nudged, because Elo is path
+ * dependent and a correction or a merge during the event changes earlier results
+ * (ENGINE.md section 4). Stats and ratings are written to the player records, which is
+ * the one exception to "never store derived data" (ARCHITECTURE.md section 3), because
+ * they span tournaments.
+ */
+export async function closeTournament(options: {
+  readonly tournamentId: string;
+  readonly currentVersion: number;
+  readonly levels: ReadonlyMap<string, Level>;
+  readonly history: readonly RatedMatch[];
+  readonly players: readonly ClosingPlayer[];
+  readonly adminEmail: string;
+}): Promise<{ readonly playersUpdated: number }> {
+  const ratings = recalculateRatings(options.levels, options.history);
+
+  // Several batches rather than one: a club season can exceed the 500-write limit, and
+  // each batch is independently valid — a player's rating and stats move together.
+  let batch = writeBatch(db);
+  let writes = 0;
+  let updated = 0;
+
+  for (const player of options.players) {
+    const rating = ratings.get(player.playerId);
+    if (rating === undefined) continue;
+    batch.set(
+      doc(db, docPaths.player(player.playerId)),
+      {
+        rating: rating.rating,
+        ratingMatches: rating.ratingMatches,
+        stats: {
+          played: player.played,
+          won: player.won,
+          titles: player.titles,
+          tournaments: player.tournaments,
+        },
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true },
+    );
+    updated += 1;
+    writes += 1;
+    if (writes >= 400) {
+      await batch.commit();
+      batch = writeBatch(db);
+      writes = 0;
+    }
+  }
+
+  // The status change comes last, so a failure part-way leaves the tournament open and
+  // the close can simply be repeated.
+  batch.update(doc(db, docPaths.tournament(options.tournamentId)), {
+    status: 'completed',
+    version: options.currentVersion + 1,
+    updatedAt: serverTimestamp(),
+  });
+  auditEntry(batch, {
+    tournamentId: options.tournamentId,
+    adminEmail: options.adminEmail,
+    action: 'close',
+    targetId: options.tournamentId,
+  });
+  await batch.commit();
+
+  return { playersUpdated: updated };
+}
