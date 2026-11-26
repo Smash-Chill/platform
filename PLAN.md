@@ -98,11 +98,11 @@ and the board is the laptop rather than a TV:
   the banner shows.
 
 ## Phase 5: Public site (FR-SCR-2, 3, 4; FR-PLY-2)
-- [ ] P5.1 Tournament home with live, up next, standings.
-- [ ] P5.2 Fixtures with filters and slot labels.
-- [ ] P5.3 Group and bracket pages.
-- [ ] P5.4 Player profile with opt-out handling.
-- [ ] P5.5 Results-only fallback above the live connection limit.
+- [x] P5.1 Tournament home with live, up next, standings.
+- [x] P5.2 Fixtures with filters and slot labels.
+- [x] P5.3 Group and bracket pages.
+- [x] P5.4 Player profile with opt-out handling.
+- [x] P5.5 Results-only fallback above the live connection limit.
 - [ ] P5.6 QR sheet.
 
 Acceptance: fast on a mid-range phone on 4G; fallback works when live is unavailable.
