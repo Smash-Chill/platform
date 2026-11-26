@@ -1,0 +1,52 @@
+// English is the source of truth for the key set. `TranslationKey` is derived from this
+// object, so when Tamil arrives in P6.12 a missing or misspelled key is a compile error
+// rather than a blank space on a TV at an event.
+//
+// Keys are grouped by screen and read as `area.screen.thing`. Interpolation uses
+// {braces}: t('ref.court.title', { court: '3' }).
+
+export const en = {
+  // Shared
+  'app.name': 'Smash and Chill',
+  'app.tagline': 'Badminton in Chennai',
+  'shell.placeholder': 'This screen is not built yet.',
+  'shell.plannedIn': 'Planned in {task}.',
+  'shell.routeParams': 'Route parameters',
+  'shell.noRouteParams': 'This route takes no parameters.',
+  'error.title': 'Something went wrong',
+  'error.body': 'The screen could not be displayed. Reloading usually fixes it.',
+  'error.reload': 'Reload',
+  'notFound.title': 'Page not found',
+  'notFound.body': 'That link does not match any page.',
+  'notFound.home': 'Go to the club home page',
+  'nav.skipToContent': 'Skip to content',
+
+  // Public
+  'public.home.title': 'Smash and Chill',
+  'public.tournament.title': 'Tournament',
+  'public.register.title': 'Register',
+  'public.fixtures.title': 'Fixtures and results',
+  'public.standings.title': 'Group standings',
+  'public.bracket.title': 'Knockout bracket',
+  'public.qr.title': 'QR sheet',
+  'public.player.title': 'Player profile',
+
+  // TV board
+  'tv.board.title': 'Live board',
+
+  // Referee
+  'ref.claim.title': 'Choose a court',
+  'ref.court.title': 'Court queue',
+
+  // Admin
+  'admin.dashboard.title': 'Admin dashboard',
+  'admin.team.title': 'Team',
+  'admin.templates.title': 'Formats',
+  'admin.players.title': 'Players',
+  'admin.tournamentNew.title': 'New tournament',
+  'admin.entries.title': 'Entries',
+  'admin.draw.title': 'Draw',
+  'admin.control.title': 'Control',
+  'admin.close.title': 'Close tournament',
+  'admin.export.title': 'Export',
+} as const;

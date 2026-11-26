@@ -119,6 +119,45 @@ Entry format:
   the rules files.
 - P0.4 stays unticked for one reason only: App Check is not yet registered. Everything
   else in that task is verified.
-- Open questions / blockers: Firestore delete protection on snc-prod still disabled,
-  awaiting the owner's go-ahead. Phase 0 remainder: P0.1, P0.4 (App Check), P0.5, P0.6.
+- Open questions / blockers: Phase 0 remainder: P0.1, P0.4 (App Check), P0.5, P0.6.
 - Next step: P1.2.
+
+## 2026-11-26 · P1.2 · web app, routes and translation layer
+- Done: Vite + React + strict TypeScript + Tailwind + React Router in `apps/web`.
+  All 21 routes from ARCHITECTURE.md section 4 exist as shells, grouped under four
+  layouts: public and admin follow the system light or dark theme, TV and referee are
+  fixed high-contrast dark (UI_SPEC.md). Error boundary and a 404 page included, because
+  UI_SPEC.md asks for designed error states. Translation layer in `src/i18n` with every
+  string going through `useT()`. Also enabled Firestore delete protection on snc-prod.
+- Decisions:
+  - Translation layer hand-rolled with typed keys; see D-18 for why, it is the mechanism
+    that stops P6.12 shipping a half-translated Tamil screen.
+  - Tailwind 4 (CSS-first, `@tailwindcss/vite`, no `tailwind.config.js`).
+  - React Router in declarative mode (`BrowserRouter`), not framework mode: we are a
+    static SPA on Cloudflare with no SSR (D-03).
+  - Routes load eagerly. Code splitting per audience is worth measuring in Phase 5, not
+    guessing now.
+  - The `Shell` placeholder echoes the route parameters, so a misconfigured router is
+    visible rather than hidden behind a heading that looks right.
+  - Installed majors are newer than the docs assumed: React 19, React Router 8,
+    TypeScript 7, Vite 8, Tailwind 4. Router 8 still exports the declarative primitives
+    (checked) and the strict TypeScript 7 typecheck is clean.
+- Verified: `tsc --noEmit` clean under strict plus `noUncheckedIndexedAccess` and
+  `exactOptionalPropertyTypes`; `vite build` succeeds (266 KB, 84 KB gzipped); a script
+  compared the route table in ARCHITECTURE.md section 4 against `App.tsx` and found all
+  21 present, none missing, none extra.
+- Open questions / blockers:
+  - **The repository path contains `&` (`C:\dev\S&C`), which breaks every npm lifecycle
+    script on Windows.** npm writes `.bin` shims that run through `cmd.exe`, where `&`
+    separates commands, so `npm run typecheck` fails with
+    `'C\node_modules\.bin\' is not recognized`. Binaries had to be invoked directly
+    (`node node_modules/typescript/bin/tsc`). Fix: rename the working copy to a path with
+    no `&`, for example `C:\dev\SnC`. Linux CI is unaffected, but P1.6 defines the eight
+    root scripts and the daily development loop depends on them, so this should be fixed
+    before P1.6. Setting npm's `script-shell` to bash would also work but is per-machine
+    configuration that a future developer would have to rediscover, which conflicts with
+    the project's survive-the-developers goal.
+  - No component tests. That needs jsdom and testing-library, the docs list no cases for
+    P1.2, and asserting that a placeholder renders is low value. Revisit when the Phase 4
+    referee screen has behaviour worth testing.
+- Next step: P1.3 (engine package with Vitest and the domain types from DATA_MODEL.md).

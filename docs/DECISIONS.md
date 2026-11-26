@@ -23,6 +23,7 @@ the old one; do not edit history.
 | D-15 | Rating system for balanced draws | Accepted |
 | D-16 | No player logins in v1 | Accepted |
 | D-17 | App Check uses reCAPTCHA Enterprise, not reCAPTCHA v3 | Accepted |
+| D-18 | Hand-rolled translation layer with typed keys | Accepted |
 
 ---
 
@@ -176,3 +177,19 @@ the old one; do not edit history.
   registration form (window checks, one pending submission per mobile number per
   category, document shape and size limits) plus a honeypot field, and FR-REG-7 would
   need revising.
+
+## D-18 Hand-rolled translation layer with typed keys
+- **Chosen:** A small translation layer in `apps/web/src/i18n`: English is a flat
+  `key -> string` object, `TranslationKey` is derived from it with `keyof typeof en`, and
+  dictionaries are typed `Record<Lang, Record<TranslationKey, string>>`. `{brace}`
+  interpolation only.
+- **Rejected:** react-i18next and similar. They bring plurals, namespaces, lazy loading
+  and a backend plugin system we do not need, for about 40 KB on a referee phone on 4G,
+  and they fail at runtime on a missing key.
+- **Why:** The real risk is not formatting, it is a Tamil string missing at a live event
+  (P6.12). With this shape, widening `Lang` to `'en' | 'ta'` does not compile until the
+  Tamil dictionary contains every key, so the gap is found by `typecheck` in CI instead
+  of by a referee holding a phone. It also satisfies the minimal-dependency rule.
+- **Consequences:** Plurals and date or number formatting are not handled. Add them with
+  `Intl` when a screen actually needs them. Keys are flat, so the file needs grouping
+  discipline by comment, which `en.ts` follows.

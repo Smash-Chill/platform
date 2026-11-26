@@ -37,7 +37,7 @@ GitHub). More owners may join later; see docs/HANDOFF.md for the steps.
 ## Phase 1: Scaffold
 - [x] P1.1 Monorepo with npm workspaces (apps/web, packages/engine); Node version pinned;
       lockfile committed.
-- [ ] P1.2 Web app with React, Vite, strict TypeScript, Tailwind, React Router; empty
+- [x] P1.2 Web app with React, Vite, strict TypeScript, Tailwind, React Router; empty
       shells for every route in ARCHITECTURE.md section 4; translation layer in place.
 - [ ] P1.3 Engine package with Vitest; domain types from DATA_MODEL.md.
 - [ ] P1.4 Firebase folder with emulator config and deny-all rules for both databases.
