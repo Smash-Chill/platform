@@ -1,0 +1,86 @@
+# Handoff log
+
+Append-only. One entry per task or working session, newest at the bottom. This file lets
+a new developer or a different Claude account pick up without the original chat history.
+
+Never record secrets, keys, passwords, phone numbers or private emails here.
+
+Entry format:
+
+```
+## YYYY-MM-DD · task ID · short title
+- Done: what changed
+- Decisions: what was chosen and why (big ones also go in DECISIONS.md)
+- Instructions from the owner not captured elsewhere: summarised
+- Open questions / blockers:
+- Next step:
+```
+
+---
+
+## 2026-11-26 · P0.2 · GitHub setup
+- Done: GitHub organization is `Smash-Chill`. Private repositories created:
+  `platform` (code) and `backup` (data). Docs updated to these names (the docs
+  previously said `smashandchill` and `backups`).
+- Decisions: the developer works from a personal GitHub account as an org member, using
+  branches and pull requests; owners merge. Local history lives in this file because
+  Claude memory and transcripts are not portable between accounts.
+- Open questions: branch protection on `main` not yet set.
+- Owners:
+  - GitHub org Smash-Chill: Darshan's personal GitHub account is the primary owner.
+    The club account should also be an org owner so the org survives Darshan leaving.
+  - Other platforms (Firebase, Cloudflare, and the Gmail itself): the club Gmail
+    is the primary owner; Darshan's personal Google account is co-owner.
+  - Security rules owner list: the club Gmail plus Darshan's personal Google account.
+  - More owners may join later. For each new owner: add them as owner in GitHub, both
+    Firebase projects and Cloudflare, give them the Gmail backup codes and the backup
+    private key, and add them to the owner list in both rules files by pull request.
+- Next step: finish Phase 0 (P0.1 to P0.7), then `/next` for P1.1.
+
+## 2026-11-26 · P0.3 / P0.4 · Firebase projects created
+- Done: both Firebase projects exist, created by the club Gmail. The plain names were
+  taken, so the real project IDs are `snc-dev-aa140` and `snc-prod-73911`. Recorded in
+  OPERATIONS.md section 1 with their regions; ARCHITECTURE.md section 6 points there.
+  The short names snc-dev and snc-prod stay in use throughout the docs.
+  Web apps registered in both; Realtime Database confirmed in asia-southeast1 for both
+  (visible in the web config). Firestore asia-south1 (Mumbai), Standard edition.
+- Decisions: Realtime Database sits in Singapore because it has no Mumbai region. Both
+  regions are permanent. Google Analytics left off. App Check enforcement stays off
+  until Phase 6, so local development is not blocked.
+- Instructions from the owner: work through PLAN.md one phase at a time.
+- Open questions / blockers:
+  - Not yet verified: Spark plan on both projects, Auth limited to Google and Anonymous,
+    Firestore and RTDB rules left in locked mode, second owner added to both projects.
+  - App Check not yet registered, so P0.4 stays open. reCAPTCHA v3 Classic turned out to
+    be unavailable for new registrations, so the provider is reCAPTCHA Enterprise; see
+    D-17 for why that is still free on Spark.
+  - P0.1, P0.5, P0.6, P0.7 (Firebase CLI) still open.
+  - Repo still has no commits; the docs are untracked.
+- Next step: finish Phase 0, then P1.1 (npm workspaces monorepo). P1.5 is the first task
+  that needs the snc-dev web config, which is now in hand.
+
+## 2026-11-26 · P1.1 · npm workspaces monorepo
+- Done: root `package.json` (private, workspaces `apps/web` and `packages/engine`),
+  Node pinned to 24 in `.nvmrc` and `.node-version`, `engines.node >=24.0.0`,
+  `packageManager npm@11.11.0`. Stub packages `@snc/web` and `@snc/engine` plus an empty
+  `packages/engine/src/index.ts`. `package-lock.json` committed. Verified with
+  `npm ls --workspaces --all`: web resolves engine to the local folder.
+  Also: Firebase CLI 15.37.0 installed globally (the tooling half of P0.7);
+  `assests/` renamed to `assets/`.
+- Decisions:
+  - Node 24, the current LTS and what the developer machine runs.
+  - Scope `@snc/` for both packages, matching the Firebase project names.
+  - The engine is consumed as raw TypeScript source (`main` and `exports` point at
+    `src/index.ts`), so there is no build step for it. Vite and Vitest transpile it
+    directly. Revisit only if the scripts folder ever needs a compiled artefact.
+  - The eight root scripts named in CLAUDE.md exist but fail with a message until P1.6,
+    so the names are reserved and nothing silently appears to pass.
+  - Repository history starts with one `chore:` commit for the documents, then this task.
+- Instructions from the owner: go phase by phase; owner does the account work.
+- Open questions / blockers: Phase 0 still needs P0.1, P0.4 (App Check), P0.5, P0.6 and
+  `firebase login`. Verified by probing the public APIs: both Firestore databases and
+  both Realtime Database instances exist and deny unauthenticated reads. Still unverified
+  because they need console or authenticated access: Spark plan, the enabled auth
+  providers, Firestore edition and region, and the second project owner.
+- Next step: P1.2 (web app shells for every route in ARCHITECTURE.md section 4, with the
+  translation layer).

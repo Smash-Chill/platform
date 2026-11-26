@@ -1,0 +1,154 @@
+# UI Specification
+
+General rules for every screen:
+- Mobile-first, then scale up. Test on a mid-range Android phone and an iPhone.
+- All text through the translation layer (English first, Tamil in Phase 6).
+- Light and dark modes for public and admin screens; TV and referee screens use a fixed
+  high-contrast dark theme.
+- Every live screen shows a connection indicator: green (connected), amber (reconnecting),
+  red (offline, showing last known data with its time).
+- Never show phone numbers outside admin screens.
+- Empty, loading and error states are designed, not left blank.
+
+## 1. Public
+
+### Club home (/)
+Current and upcoming tournaments with status and date; recent results; link to each
+tournament.
+
+### Tournament home (/t/:tid)
+- Live now: one card per active court: court number, match number, group or round,
+  both names, current score large, completed games small, "game point" or "match point"
+  tag. A brief highlight when the score changes.
+- Up next: next 3 to 6 playable matches with court if assigned.
+- Standings: tabs or chips per group; table with rank, name, W, L, point difference,
+  Q marks after finalization (provisional marks styled differently before).
+- Notice bar when in results-only mode: "Live scores busy, showing results as matches
+  finish."
+
+### Fixtures (/t/:tid/fixtures)
+Filters: all, live, upcoming, results; by category; by group. Each row: match number,
+round, court, names (or slot labels such as "Winner of M12"), status or score.
+
+### Group (/t/:tid/standings/:gid) and bracket (/t/:tid/bracket/:cid)
+Group: full table and the group's matches. Bracket: rounds left to right on desktop,
+stacked by round on mobile; pending slots show their labels; winners highlighted.
+
+### Registration (/t/:tid/register)
+- Shows registration window; closed state outside it.
+- Step 1: category. Step 2: player details (two players for doubles, or one plus "I need
+  a partner"). Step 3: privacy notice and consent checkbox. Submit.
+- Validation: names required; Indian mobile format; mixed doubles needs one man and one
+  woman; side required if the tournament uses sides.
+- Confirmation screen: "Submitted. An admin will verify your entry." No details echoed.
+
+### Player profile (/players/:pid)
+Name, level, tournaments played, win-loss, titles, recent matches. Hidden profiles show
+"This player has chosen not to show a profile."
+
+### QR sheet (/t/:tid/qr)
+Printable A4: one large public QR; one card per court with court number and referee QR.
+PINs are not printed by default (admin can print PIN cards separately from the control page).
+
+## 2. TV board (/tv/:tid)
+
+- Layout designed for 1920 by 1080, scales to any screen including a laptop.
+- Header: club name, tournament name, stage, clock, connection indicator.
+- Main area: group tables in a grid (rank, name, W, L, point difference, Q marks), auto
+  scrolling or paging if they do not fit.
+- Side panel: Live now (one card per court, large scores), Up next (3 to 5 matches).
+- Footer: rotating messages (footer messages, court calls, "Up next" lines) and progress
+  (matches done out of total).
+- Single-court mode (court parameter): one huge scoreboard for a court-side device.
+- Kiosk behaviour: cursor hidden, no clickable elements required, reloads itself once a
+  day, recovers automatically after network loss.
+
+## 3. Referee
+
+### Claim (/ref)
+- If opened from a court QR: tournament and court preselected.
+- Otherwise: choose tournament (only running ones), then court.
+- Enter 6-digit PIN (numeric keypad) and referee name (remembered on the device).
+- Errors: wrong PIN; offline ("Connect to claim a court; scoring works offline after
+  that"); court taken over by another device (with the other referee's name).
+- Prompt to install to the home screen on first use.
+
+### Court queue and scoring (/ref/:tid/:courtId)
+Queue view:
+- Current or next playable match with names, round, rules summary ("21, best of 3,
+  deuce, golden point 29").
+- If the first queued match is not playable, show why and offer the next playable one.
+- Buttons: Start, Walkover (enabled after the no-show time), Retired.
+
+Scoring view:
+- Two large tap areas, each with names and score. Tap anywhere on a side to add a point.
+- Top: match number, game number, completed games, sync status ("Saved on phone",
+  "Synced", "Waiting for signal").
+- Flags: game point, match point, deuce, golden point, change ends.
+- Buttons: Undo (multi-step), Swap ends, Finish (enabled only when the engine says the
+  match is over, with a confirmation showing the final score).
+- Keeps the screen awake. Works one-handed. Haptic feedback on tap where supported.
+
+Conflict banner: "An admin changed this match. Your last changes were kept on this phone
+for review." The scoring view then becomes read-only for that match.
+
+Taken over state: "Court taken over by Name at time." Only option: claim again with PIN.
+
+## 4. Admin
+
+### Dashboard (/admin)
+Tournaments by status, pending registrations count, conflicts count, quick links.
+Banner for "Not an admin" if a signed-in Google account is not authorized.
+
+### Team (/admin/team), owners only
+List of admins with name, email, active state, added by. Add by email and name;
+deactivate; audit history of changes.
+
+### Templates (/admin/templates)
+List, create, duplicate, edit, export JSON, import JSON with validation errors shown
+inline. Editors for categories and stages using the stage config options in
+DATA_MODEL.md section 4, with plain-language labels for scoring options (ENGINE.md
+section 1).
+
+### New tournament wizard (/admin/t/new)
+Steps: details (name, date, venue, courts, sides, languages) → registration window →
+template and categories → stages per category (with a summary preview such as
+"6 groups of 8, 4 matches each, top 2 qualify, then QF, SF, Final") → review → create.
+
+### Entries (/admin/t/:tid/entries)
+- Queue of registrations by status with filters.
+- Each item: submitted details, phone match result ("Matches existing player Arun K.,
+  12 tournaments" or "New player"), duplicate warnings.
+- Actions: approve, reject, waitlist, edit, mark fee paid with reference, link to player,
+  create player. Pairing tool for "needs partner" submissions. Add walk-in entry.
+
+### Players (/admin/players)
+Search by name or phone; edit; opt-out toggle; merge two players with a preview of the
+combined history; delete private data with confirmation.
+
+### Draw (/admin/t/:tid/draw)
+Per category: method, constraints, seed; Propose; groups shown as columns with entries
+(name, side, strength, seed); drag and drop between groups; balance report; Re-roll;
+Lock (confirmation explains that matches, references, rules snapshots and court queues
+will be created).
+
+### Control (/admin/t/:tid/control)
+- Courts panel: per court, current match and score, claimant name and time, PIN with
+  reveal, rotate PIN, print PIN card, reassign current match.
+- Queue panel: per court queue, drag to reorder, move matches between courts, rest
+  warnings.
+- Matches panel: search; open any match to correct result, lock or unlock, replay its
+  point history, view audit entries.
+- Groups panel: group progress, finalize group (with tie decision tool when needed).
+- Conflicts panel: list from conflict detection and rejected referee writes, each with
+  actions.
+- Audit log panel: latest entries, filter by court, match, person.
+- Share buttons: WhatsApp messages for results, standings and court calls.
+
+### Close (/admin/t/:tid/close)
+Checklist (all matches finished or cancelled, no open conflicts), summary of stats and
+rating changes, Close button, then Export JSON.
+
+### Export (/admin/export)
+Download a JSON export of a tournament or everything (phones included only for owners,
+with a warning).

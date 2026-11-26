@@ -1,0 +1,127 @@
+# Operations
+
+## 1. Accounts
+
+All accounts are owned by smashandchill@gmail.com with a second human owner.
+
+| Service | Purpose | Who has access |
+|---|---|---|
+| Google account (club Gmail) | Owner of everything below | Two owners; 2-step verification; backup codes stored where both can reach them |
+| GitHub organization Smash-Chill | platform repository (code), backup repository (data) | Owners as org owners; developers as members |
+| Firebase snc-prod | Real tournaments | Owners only in the console |
+| Firebase snc-dev | Testing and dry runs | Owners and developers |
+
+Firebase project IDs. The plain names were already taken, so Google assigned suffixes.
+The short names snc-dev and snc-prod are used throughout these documents; the real IDs
+are below and are permanent.
+
+| Short name | Project ID | Firestore region | Realtime Database region |
+|---|---|---|---|
+| snc-dev | snc-dev-aa140 | asia-south1 (Mumbai) | asia-southeast1 (Singapore) |
+| snc-prod | snc-prod-73911 | asia-south1 (Mumbai) | asia-southeast1 (Singapore) |
+
+Realtime Database has no Mumbai region, so Singapore is the nearest. Both regions are
+permanent and cannot be changed without creating a new project.
+| Cloudflare | Web hosting | Owners |
+| Domain (optional) | Friendly address | Owners; renewal reminder in the club calendar |
+
+## 2. Environments and deploy
+
+- Emulators for daily development and all rules tests.
+- snc-dev for shared testing and the venue dry run.
+- snc-prod deployed only by CI on merge to main: web build to Cloudflare, Firestore rules,
+  Realtime Database rules and Firestore indexes to Firebase.
+- GitHub organization secrets: Cloudflare API token and account ID, Firebase service
+  account for deploys, read-only Firebase service account for backups, the web app
+  configuration values, and the backup public key.
+- Never deploy to prod from a laptop except in an emergency; if it happens, note it in
+  the repository.
+- Freeze dependency upgrades for two weeks before an event.
+
+## 3. Admin management
+
+- Owners: changed only by pull request to both rules files, reviewed by the other owner.
+- Admins: owners add and deactivate them on the Team page; effect is immediate.
+- Before an event, check that every admin on duty can sign in.
+
+## 4. Backups and restore
+
+- A scheduled GitHub Actions job runs daily at about 14:00 IST (just after the Firestore
+  quota reset) and can be run manually after an event.
+- It reads all Firestore collections and the Realtime Database with a read-only service
+  account and writes compact JSON files to the backup repository.
+- Private player data (playerPrivate, playerPhones, registrations) is encrypted with the
+  backup public key before committing. Public data is stored in plain JSON.
+- The private key is held outside GitHub by both owners (password manager plus a sealed
+  printed copy).
+- Reads used by a backup are about one per document (a few thousand), well inside quota.
+- Restore: run the restore script against snc-dev first, check the data, then against prod
+  only if needed. Decrypting private data needs an owner's private key.
+- Rehearse a full restore before the first real event and after any schema change.
+
+## 5. Free-tier watch
+
+| Limit | What to watch | If reached |
+|---|---|---|
+| Firestore 50K reads, 20K writes per day | Usage tab after each event | Feature pauses until the reset around 1:30 PM IST (winter) |
+| Realtime Database 100 connections | Connected count on event day | Public pages switch to results-only; TVs and referees connect first |
+| Realtime Database 10 GB per month download | Monthly usage | Very unlikely at club scale |
+
+Spark cannot bill. Reaching a limit pauses that feature; it never charges.
+
+## 6. Tournament-day runbook
+
+Day before:
+1. Draw locked, queues checked, no conflicts.
+2. Generate court PINs; print the QR sheet and PIN cards (one per court).
+3. Every referee opens the referee page once at home, installs it to the home screen,
+   and enters their name.
+4. Charge phones and power banks; prepare paper scoresheets as backup.
+5. If possible, test the TV or laptop at the venue.
+
+Arrival:
+1. Connect the board device first (venue Wi-Fi or a phone hotspot). Open the TV page in
+   kiosk mode. Check the indicator is green.
+2. Referees claim courts with their PIN cards while online.
+3. Put the public QR at the entrance and court QRs at each court.
+
+During play:
+- An admin keeps the control page open: courts, conflicts, walkovers, queue.
+- All corrections go through the control page so they are audited and versioned.
+- Finalize each group as soon as its matches are done, so knockouts can start.
+
+End of day:
+- Resolve any conflicts. Close the tournament after the final. Export JSON. Run the
+  backup job manually. Check usage in the Firebase console.
+
+## 7. When things go wrong
+
+| Situation | What to do |
+|---|---|
+| A referee phone goes offline | Keep scoring; it saves on the phone and syncs on reconnect. |
+| Venue Wi-Fi down | Referees use mobile data or continue offline. Switch the board device to a hotspot. |
+| No signal at all | Paper scoresheets; admin enters results later from the control page. |
+| Referee phone dies | Another phone claims the court with the PIN and resumes from the last synced score. |
+| Court PIN leaked or unexpected claimant | Rotate that court's PIN on the control page. |
+| Wrong score during a match | Referee undo. |
+| Wrong result after a match | Admin correction (version increases, referee's stale writes rejected). |
+| Correction affects a match already played | Resolve the conflict shown on the control page. |
+| Player no-show | After the no-show time, referee declares walkover with a reason; admin can reverse. |
+| Tie in a group | Tie-breaks apply; if still tied, admin decides when finalizing the group. |
+| Admin device dies | Another admin signs in anywhere; nothing is stored on devices. |
+| Admin account compromised | An owner deactivates it on the Team page and reviews the audit log. |
+| Owner account lost | The other owner keeps access; replace via pull request to the rules. |
+| No TV | Public QR on phones; laptop or projector showing the TV page; spare phones in single-court mode. |
+| Crowd over the live connection limit | Public pages switch to results-only; scoring unaffected. |
+| Daily quota reached | Feature pauses until reset; use paper for live, keep entering results. |
+| Power cut | Phones continue; board device on battery or hotspot. |
+
+## 8. Handover checklist
+
+- [ ] Two admins (not developers) have run a full event.
+- [ ] Admin walkthrough video saved in the club drive.
+- [ ] Both owners can sign in to GitHub, Firebase and Cloudflare.
+- [ ] Both owners hold the backup private key.
+- [ ] A restore from the latest backup succeeded on snc-dev.
+- [ ] PLAN.md, DECISIONS.md and this file match reality.
+- [ ] Departing developer removed from every service after a replacement is added.

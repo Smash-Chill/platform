@@ -1,0 +1,135 @@
+# Development Plan
+
+Version 2.0 · 25 November 2026. Requirement IDs refer to `docs/REQUIREMENTS.md`.
+
+How to use with Claude Code: run `/next` in the repository root. Claude takes the first
+unchecked task, proposes a plan, waits for approval, writes tests first where the docs
+list cases, implements, runs `/check`, ticks the task and commits with the task ID.
+One phase per branch; merge to main when the phase acceptance checks pass.
+
+Rough effort: 5 to 6 weeks part-time. Build the live path (Phase 4) before the admin
+screens: it proves the hardest promises (speed, offline, PIN) early.
+
+---
+
+## Phase 0: Accounts (people, no code)
+- [ ] P0.1 Club Gmail with 2-step verification; backup codes reachable by both owners.
+- [x] P0.2 GitHub organization Smash-Chill with two owners; private repositories platform and backup.
+      Outstanding: club account as second org owner; branch protection on main.
+- [x] P0.3 Firebase projects snc-dev and snc-prod on Spark, owned by the club Gmail;
+      console access for prod limited to owners. Real IDs: snc-dev-aa140, snc-prod-73911
+      (see OPERATIONS.md section 1).
+- [ ] P0.4 In both projects: Auth with Google and Anonymous only; Firestore (Standard,
+      nearest region); Realtime Database (nearest region); both locked; App Check
+      registered for the web app.
+- [ ] P0.5 Cloudflare account owned by the club Gmail.
+- [ ] P0.6 Backup key pair generated; public key stored as an org secret; private key
+      held by both owners outside GitHub.
+- [ ] P0.7 Developers install Node LTS, Firebase CLI, Java and Claude Code.
+
+Acceptance: every service has two human owners; nothing depends on one person.
+Owners: the club Gmail (primary) and Darshan's personal account (co-owner; primary on
+GitHub). More owners may join later; see docs/HANDOFF.md for the steps.
+
+## Phase 1: Scaffold
+- [x] P1.1 Monorepo with npm workspaces (apps/web, packages/engine); Node version pinned;
+      lockfile committed.
+- [ ] P1.2 Web app with React, Vite, strict TypeScript, Tailwind, React Router; empty
+      shells for every route in ARCHITECTURE.md section 4; translation layer in place.
+- [ ] P1.3 Engine package with Vitest; domain types from DATA_MODEL.md.
+- [ ] P1.4 Firebase folder with emulator config and deny-all rules for both databases.
+- [ ] P1.5 Firebase client setup: emulators in development, persistent Firestore cache,
+      configuration from environment variables.
+- [ ] P1.6 Root scripts: dev, emulators, test, test:rules, typecheck, lint, build, seed.
+- [ ] P1.7 CI workflow: install, lint, typecheck, test on every pull request.
+
+Acceptance: the app runs against the emulators; CI is green.
+
+## Phase 2: Engine (tests first, ENGINE.md)
+- [ ] P2.1 Scoring, flags, undo, history compression and replay (section 1).
+- [ ] P2.2 Fixtures (section 2).
+- [ ] P2.3 Group draw and balance report (section 3).
+- [ ] P2.4 Rating (section 4).
+- [ ] P2.5 Standings with tie-breaks and admin tie decisions (section 5).
+- [ ] P2.6 Qualification (section 6).
+- [ ] P2.7 Bracket with slot references (section 7).
+- [ ] P2.8 Resolver (section 8).
+- [ ] P2.9 Playability, court queue and next match (section 9).
+- [ ] P2.10 Conflict detection (section 10).
+- [ ] P2.11 Template validation, export and import (section 11).
+
+Acceptance: every listed test case exists by name and passes.
+
+## Phase 3: Data and rules (DATA_MODEL.md, SECURITY.md)
+- [ ] P3.1 Typed data access for every Firestore collection and RTDB path.
+- [ ] P3.2 Firestore rules meeting SECURITY.md sections 2, 4 and 5.
+- [ ] P3.3 Realtime Database rules meeting SECURITY.md section 6.
+- [ ] P3.4 Firestore indexes from DATA_MODEL.md section 5.
+- [ ] P3.5 Rules tests for every item in SECURITY.md section 7 (write tests before rules).
+- [ ] P3.6 Seed script: owners, two admins, one tournament, two categories, six groups,
+      four courts with PINs, sample registrations and players.
+
+Acceptance: `/rules-review` reports no gaps; all rules tests pass.
+
+## Phase 4: Live path (FR-ACC-3, 5, 6, 7; FR-LIV; FR-SCR-1)
+- [ ] P4.1 Referee claim screen with QR preselection, PIN, name, error states.
+- [ ] P4.2 Court queue with playable next match and reasons for unplayable ones.
+- [ ] P4.3 Scoring screen with rules, flags, undo, swap ends, wake lock, sync status.
+- [ ] P4.4 Offline: state saved on the phone first, absolute live writes, restore after
+      reload, resend on reconnect.
+- [ ] P4.5 Start and finish (including walkover and retired) with version and lock
+      checks, history saved with the result, audit entries.
+- [ ] P4.6 Conflict banner and taken-over state.
+- [ ] P4.7 TV board with single-court mode, auto-reload, connection indicator.
+- [ ] P4.8 Installable PWA; referee screen opens with no signal after first install.
+
+Acceptance on real phones at a real venue (not only emulators):
+- 95% of taps visible on the TV within 2 seconds over 100 taps.
+- Airplane mode for 2 minutes mid-match: no lost or double points after reconnect.
+- Reload and browser close while offline: score survives.
+- Second phone claiming the court takes over; first shows taken over.
+- Admin correction while a referee is offline: the referee's stale write is rejected and
+  the banner shows.
+
+## Phase 5: Public site (FR-SCR-2, 3, 4; FR-PLY-2)
+- [ ] P5.1 Tournament home with live, up next, standings.
+- [ ] P5.2 Fixtures with filters and slot labels.
+- [ ] P5.3 Group and bracket pages.
+- [ ] P5.4 Player profile with opt-out handling.
+- [ ] P5.5 Results-only fallback above the live connection limit.
+- [ ] P5.6 QR sheet.
+
+Acceptance: fast on a mid-range phone on 4G; fallback works when live is unavailable.
+
+## Phase 6: Admin (FR-ACC-1, 2; FR-SET; FR-REG; FR-PLY; FR-DRW; FR-RES)
+- [ ] P6.1 Admin sign-in and "Not an admin" state.
+- [ ] P6.2 Team page for owners.
+- [ ] P6.3 Templates with import and export; BWF and quick club defaults.
+- [ ] P6.4 New tournament wizard.
+- [ ] P6.5 Registration form with App Check, window, validation, consent.
+- [ ] P6.6 Entries review: phone matching, pairing, fees, walk-ins.
+- [ ] P6.7 Players: search, edit, opt-out, merge (with rating recalculation), delete
+      private data.
+- [ ] P6.8 Draw: propose, balance report, drag, re-roll, lock (creates matches with
+      references, rules snapshots and queues).
+- [ ] P6.9 Control page: courts and PINs, queues, matches (correct, lock, replay),
+      group finalization, conflicts, audit log.
+- [ ] P6.10 Close tournament: stats and ratings update, read-only, export.
+- [ ] P6.11 WhatsApp share buttons and court call screen.
+- [ ] P6.12 Tamil translations for public, TV and referee screens.
+
+Acceptance: a non-developer admin runs a full mock tournament from creation to close
+using only the UI.
+
+## Phase 7: Operations and handover (FR-OPS)
+- [ ] P7.1 Deploy workflow to Cloudflare and snc-prod on merge to main.
+- [ ] P7.2 Daily backup workflow with encryption of private data.
+- [ ] P7.3 Restore script, rehearsed on snc-dev.
+- [ ] P7.4 Venue dry run following OPERATIONS.md section 6; fix every issue found.
+- [ ] P7.5 Handover checklist in OPERATIONS.md section 8 complete.
+
+Acceptance: two non-developer admins can run an event and restore a backup with an owner.
+
+## Later
+Event helper role, double elimination, Swiss, optional player Google sign-in, sessions
+and RSVPs, announcements, payments, notifications, inter-club team ties.

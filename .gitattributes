@@ -1,0 +1,10 @@
+# Normalise line endings so Windows and Linux machines and CI agree.
+* text=auto eol=lf
+
+*.jpeg binary
+*.jpg binary
+*.png binary
+*.ico binary
+*.woff2 binary
+
+package-lock.json -diff linguist-generated
