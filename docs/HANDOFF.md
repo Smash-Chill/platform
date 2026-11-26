@@ -490,3 +490,34 @@ Entry format:
 - Next step: P2.3, group draw and balance report (ENGINE.md section 3), which uses
   `random.ts` and the `drawMethod` and `drawConstraints` settings from DATA_MODEL.md
   section 4.
+
+## 2026-11-26 · P2.3 · group draw and balance report
+- Done: `packages/engine/src/draw.ts` with `proposeGroups`. Tests first; the five cases
+  from ENGINE.md section 3 are the describe names verbatim. 96 tests pass in the engine.
+- Five readings the document left open, written at the top of `draw.ts`:
+  - A pot or tier is `groupCount` entries wide, from the canonical order, and is the unit
+    within which entries may be swapped. No swap crosses a tier, so a repair can never
+    move a strong entry into a weak group.
+  - Entries with no side are ignored when balancing sides.
+  - Side balance is best effort; when no arrangement gets every group within one, the
+    report warns and the draw still stands for the admin to lock.
+  - Seed separation applies only while groups are at least as many as seeds, otherwise it
+    warns and proceeds.
+  - When seed separation is on, seeded entries are placed one per group *before* anything
+    else. Strict within-tier swapping cannot repair a clash afterwards: when the seeds are
+    the whole of tier 0, a group holding two of them has no tier-0 partner to trade with.
+    Placing them first satisfies the constraint by construction.
+- The canonical order is seeds by seed number, then strength descending, then ID. The ID
+  tiebreak matters: without it the proposal would depend on the caller's array order and
+  stop being reproducible from the seed alone.
+- **A mutation check found a weak test, which is the useful part of this entry.**
+  Replacing the serpentine deal with plain left-to-right dealing broke no test: dealing
+  one per group repeatedly over a strength-ordered list is also well balanced, so the
+  document's own case ("snake spread is not worse than random spread") passes either way
+  and never pins down what snake means. Added a test that does: 8 entries in 2 groups
+  must come out as e1/e4/e5/e8 against e2/e3/e6/e7 with a spread of exactly 0, where
+  plain dealing would give 7880 against 7840. The mutation now fails that test.
+- Other mutation checks: disabling the side repair fails 2 tests. Both files were restored
+  from backups and the suite re-run.
+- Verified: lint clean, typecheck clean, 96 tests pass, all 5 listed cases present by name.
+- Next step: P2.4, rating (ENGINE.md section 4).
