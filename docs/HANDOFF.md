@@ -848,3 +848,39 @@ Entry format:
 - Also: matches are not seeded. They are created by locking a draw (P6.8).
 - Next step: Phase 4, the live path. P4.1 is the referee claim screen. Phase 4's
   acceptance needs real phones at a real venue, not emulators.
+
+## 2026-11-26 · P4.1 · referee claim screen
+- Branch: `phase-4-live`. Phase 3 commits are still on `phase-2-engine` behind pull
+  request #2.
+- **Owner's instructions, recorded in the specs so they are not lost:**
+  - The board is whatever screen is to hand, usually a laptop, not a TV. UI_SPEC.md
+    section 2 now says screen agnostic: size from the viewport, never from an assumed
+    1920 by 1080. A fixed pixel layout is a bug here.
+  - The club has one phone, so PLAN.md's Phase 4 acceptance now says the second device in
+    the take-over check is a second browser profile on the laptop.
+  - Keep tests lean from here: cover logic that can break, not every case.
+- Done: anonymous sign-in (`firebase/auth.ts`), the claim write to both databases
+  (`data/claims.ts`), three small hooks, and the `/ref` screen. Claim limits live in the
+  engine (`claim.ts`) so the screen and the rules agree, with four short tests rather
+  than an exhaustive set. 283 engine tests.
+- Decisions:
+  - Sign-in waits for the restored session before creating an anonymous user. Without
+    that wait a reload would mint a *second* anonymous identity and silently lose the
+    court claim, which would look like a random "court taken over" on the phone.
+  - The claim is written to the Realtime Database first. If the PIN is wrong that write
+    is refused and nothing has been written anywhere, so the two stores cannot be left
+    disagreeing.
+  - A wrong PIN is indistinguishable from any other denial, because the rules only ever
+    say permission denied. The screen says "that PIN is not right for this court", which
+    is the honest reading of the only signal available.
+  - The chosen tournament is *derived* when only one is running rather than written back
+    into state from an effect. The hooks lint rule refused the effect version, and it was
+    right: that would render twice with a briefly wrong value.
+  - Type and spacing use `clamp()` with viewport units, and every control is at least
+    64 px tall.
+- Verified: lint clean, typecheck clean, build succeeds, `/ref` and
+  `/ref?t=...&court=...` both serve. **Not verified: nothing has been clicked.** The
+  browser extension was declined this session, so the interactive check is the owner's.
+- `apps/web` gained a `dev:lan` script (`vite --host`), because Vite binds localhost only
+  and a phone on the venue Wi-Fi cannot reach that.
+- Next step: P4.2 court queue and P4.3 scoring screen.

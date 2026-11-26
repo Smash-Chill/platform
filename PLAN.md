@@ -87,7 +87,9 @@ Acceptance: `/rules-review` reports no gaps; all rules tests pass.
 - [ ] P4.7 TV board with single-court mode, auto-reload, connection indicator.
 - [ ] P4.8 Installable PWA; referee screen opens with no signal after first install.
 
-Acceptance on real phones at a real venue (not only emulators):
+Acceptance on real hardware (not only emulators). The club has one phone to test with,
+so the second device in the take-over check is a second browser profile on the laptop,
+and the board is the laptop rather than a TV:
 - 95% of taps visible on the TV within 2 seconds over 100 taps.
 - Airplane mode for 2 minutes mid-match: no lost or double points after reconnect.
 - Reload and browser close while offline: score survives.

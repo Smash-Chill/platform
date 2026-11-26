@@ -36,6 +36,20 @@ export const en = {
 
   // Referee
   'ref.claim.title': 'Choose a court',
+  'ref.claim.tournament': 'Tournament',
+  'ref.claim.chooseTournament': 'Choose a tournament',
+  'ref.claim.noTournaments': 'No tournament is running right now. Ask an admin to start one.',
+  'ref.claim.court': 'Court',
+  'ref.claim.pin': 'Court PIN',
+  'ref.claim.pinFormat': 'The PIN is the six digits on the court card.',
+  'ref.claim.name': 'Your name',
+  'ref.claim.nameWhy': 'Shown to admins so they know who scored a match.',
+  'ref.claim.nameRequired': 'Please type your name.',
+  'ref.claim.claim': 'Claim this court',
+  'ref.claim.claiming': 'Claiming...',
+  'ref.claim.wrongPin': 'That PIN is not right for this court. Check the court card, or ask an admin to read it out.',
+  'ref.claim.offline': 'Connect to claim a court. Scoring works offline after that.',
+  'ref.claim.failed': 'Could not claim the court. Try again in a moment.',
   'ref.court.title': 'Court queue',
 
   // Admin
