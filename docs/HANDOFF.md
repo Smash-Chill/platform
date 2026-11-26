@@ -266,3 +266,48 @@ Entry format:
     all developers.
 - Next step: P1.5 (Firebase client setup: emulators in development, persistent Firestore
   cache, configuration from environment variables).
+
+## 2026-11-26 · P1.5 · Firebase client setup
+- Done: `apps/web/src/firebase/config.ts` reads the six `VITE_FB_*` values plus
+  `VITE_FB_USE_EMULATORS` and fails loudly, naming any missing variable.
+  `apps/web/src/firebase/app.ts` is the only place that calls `initializeApp`, and
+  exports `auth`, `db` and `rtdb`. Firestore uses `persistentLocalCache` with
+  `persistentMultipleTabManager`. `main.tsx` imports it for its side effect, so Firebase
+  is ready before any screen asks. `.env.example` is committed and documents all three
+  ways to fill it in; `.env.local` holds emulator defaults and is git-ignored.
+- Decisions:
+  - A hard guard: if `VITE_FB_USE_EMULATORS` is true and the project ID does not start
+    with `demo-`, the app throws at startup. "Never point local development at prod"
+    is now enforced rather than remembered.
+  - Multi-tab persistent cache, because an admin keeps the control page open beside other
+    tabs and the single-tab manager would leave the rest without a cache. The cache is
+    also what keeps reloads from spending Firestore reads (D-02).
+  - `VITE_FB_DATABASE_URL` uses the `demo-snc-default-rtdb` subdomain locally, because
+    that subdomain is what sets the Realtime Database namespace and it has to match the
+    emulator's own namespace. A mismatch silently creates a second namespace with no
+    rules, which is the trap recorded in the P1.4 entry.
+  - Emulator ports are duplicated in `config.ts` with a comment that they must match
+    `firebase/firebase.json`. Importing the JSON across the workspace boundary would need
+    extra Vite file-system permissions for little gain.
+  - App Check stays out until P6.5 (D-17).
+- Dependency audit, decided not to "fix": `npm audit` reports 4 high-severity advisories
+  in `@grpc/grpc-js`, pulled in transitively by `@firebase/firestore`. They do not apply
+  to us and must not be auto-fixed:
+  - `npm audit fix --force` would downgrade `firebase` to 9.14.0, four majors back.
+  - `@grpc/grpc-js` is Firestore's Node transport. Checked the built bundle: zero
+    occurrences of `@grpc/grpc-js`, `getAuthContext`, `ChannelCredentials` or `http2`.
+    The only matches are Firestore's own `grpcFlowControlWindow` option and a GRPC
+    status-code mapper, so the vulnerable code never reaches a browser.
+  - Both advisories concern a gRPC *server* (unauthorized certificates via
+    `getAuthContext`, server error text sent to clients). We run no server
+    (non-negotiable 2). Recheck when the Phase 7 scripts add `firebase-admin`.
+- Verified: typecheck clean; `vite build` succeeds. **Bundle is now 993 KB raw, 303 KB
+  gzipped**, up from 84 KB before Firebase, and Vite warns about the 500 KB chunk limit.
+  Record this as the Phase 5 starting point: NFR "fast on a mid-range phone on 4G" will
+  need route-level code splitting, and the TV board should not be downloading admin code.
+- Not verified: no browser has loaded the app against the emulators yet, so anonymous
+  sign-in and a rules-denied read are still unproven end to end. P4.1 exercises both for
+  real with the referee claim.
+- Next step: P1.6 (root scripts: dev, emulators, test, test:rules, typecheck, lint,
+  build, seed), which should drive the emulators with `firebase emulators:exec` so no
+  stray processes are left behind.

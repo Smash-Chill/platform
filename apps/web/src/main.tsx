@@ -1,6 +1,8 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.tsx';
+// Side-effect import: initializes Firebase once, before any screen asks for it.
+import './firebase/app.ts';
 import './index.css';
 
 const container = document.getElementById('root');
