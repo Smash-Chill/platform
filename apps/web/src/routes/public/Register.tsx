@@ -1,5 +1,319 @@
-import { Shell } from '../../components/Shell.tsx';
+import { addDoc, serverTimestamp } from 'firebase/firestore';
+import { useState } from 'react';
+import { useParams } from 'react-router';
+import { normalizePhone, type Category, type Gender, type Level } from '@snc/engine';
+import { col } from '../../data/firestore.ts';
+import { useNow } from '../../hooks/useNow.ts';
+import { usePublicTournament } from '../../hooks/usePublicTournament.ts';
+import { useT } from '../../i18n/index.tsx';
 
+interface PlayerForm {
+  name: string;
+  phone: string;
+  gender: Gender;
+  level: Level;
+}
+
+const emptyPlayer = (): PlayerForm => ({ name: '', phone: '', gender: 'M', level: 'C' });
+
+/**
+ * Registration form (P6.5, UI_SPEC.md section 1, FR-REG).
+ *
+ * The rules decide whether a submission is accepted: the window is checked against the
+ * tournament document and the server clock, and every admin-owned field must arrive at
+ * its empty value (SECURITY.md section 5). This form's job is to make a valid submission
+ * easy and an invalid one impossible to send, not to be the gate.
+ *
+ * App Check is not initialized yet: enforcement stays off until the reCAPTCHA Enterprise
+ * key exists (D-17, P0.4). When it is added, it belongs here and in the console — the
+ * form is the one public write in the whole app.
+ *
+ * The confirmation deliberately echoes nothing back. A shared phone at a venue should not
+ * leave somebody's number on screen (non-negotiable 8).
+ */
 export function Register() {
-  return <Shell titleKey="public.register.title" task="P6.5" />;
+  const t = useT();
+  const { tid = '' } = useParams();
+  const data = usePublicTournament(tid);
+
+  const [categoryId, setCategoryId] = useState('');
+  const [players, setPlayers] = useState<PlayerForm[]>([emptyPlayer()]);
+  const [needsPartner, setNeedsPartner] = useState(false);
+  const [side, setSide] = useState('');
+  const [note, setNote] = useState('');
+  const [consent, setConsent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+
+  const category: Category | undefined = data.categories.find((row) => row.id === categoryId)?.data;
+  const doubles = category?.kind === 'doubles';
+  // Ticking state, so a form left open past the closing time switches to closed.
+  const now = useNow();
+  const open =
+    data.tournament !== null &&
+    data.tournament.status === 'registration' &&
+    now >= data.tournament.registrationOpensAt &&
+    now <= data.tournament.registrationClosesAt;
+
+  /** Mirrors the rules, plus the category rules the rules cannot check. */
+  function problem(): string | null {
+    if (category === undefined) return t('register.chooseCategory');
+    const needed = doubles && !needsPartner ? 2 : 1;
+    const active = players.slice(0, needed);
+    if (active.some((player) => player.name.trim() === '')) return t('register.nameRequired');
+    if (active.some((player) => !/^\+?[0-9]{10,13}$/.test(player.phone.replace(/\D/g, ''))))
+      return t('register.phoneInvalid');
+    if (category.genderRule === 'mixed' && needed === 2) {
+      const genders = active.map((player) => player.gender);
+      if (!(genders.includes('M') && genders.includes('F'))) return t('register.mixedRule');
+    }
+    if (category.genderRule === 'men' && active.some((player) => player.gender !== 'M'))
+      return t('register.menOnly');
+    if (category.genderRule === 'women' && active.some((player) => player.gender !== 'F'))
+      return t('register.womenOnly');
+    if ((data.tournament?.sides ?? []).length > 0 && side === '') return t('register.sideRequired');
+    if (note.length > 200) return t('register.noteTooLong');
+    if (!consent) return t('register.consentRequired');
+    return null;
+  }
+
+  async function submit() {
+    const found = problem();
+    if (found !== null) {
+      setFailure(found);
+      return;
+    }
+    setBusy(true);
+    setFailure(null);
+    const needed = doubles && !needsPartner ? 2 : 1;
+    try {
+      await addDoc(col.registrations(tid), {
+        categoryId,
+        players: players.slice(0, needed).map((player) => ({
+          name: player.name.trim(),
+          phone: normalizePhone(player.phone),
+          gender: player.gender,
+          level: player.level,
+        })),
+        needsPartner: doubles && needsPartner,
+        ...(side === '' ? {} : { side }),
+        ...(note.trim() === '' ? {} : { note: note.trim() }),
+        consent: true,
+        status: 'pending',
+        feePaid: false,
+        feeReference: '',
+        matchedPlayerIds: [],
+        reviewedBy: '',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      } as never);
+      setDone(true);
+    } catch (error) {
+      console.error('Registration failed', error);
+      setFailure(t('register.failed'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (done) {
+    return (
+      <section className="mx-auto w-full max-w-xl px-4 py-10">
+        <h1 className="text-[clamp(1.4rem,4.5vw,2rem)] font-semibold">{t('register.doneTitle')}</h1>
+        <p className="mt-3 opacity-80">{t('register.done')}</p>
+      </section>
+    );
+  }
+
+  if (data.tournament !== null && !open) {
+    return (
+      <section className="mx-auto w-full max-w-xl px-4 py-10">
+        <h1 className="text-[clamp(1.4rem,4.5vw,2rem)] font-semibold">
+          {t('register.closedTitle')}
+        </h1>
+        <p className="mt-3 opacity-80">{t('register.closed')}</p>
+      </section>
+    );
+  }
+
+  const field = 'min-h-12 w-full rounded-lg border border-current/25 bg-transparent px-3';
+  const needed = doubles && !needsPartner ? 2 : 1;
+
+  return (
+    <section className="mx-auto w-full max-w-xl px-4 py-6">
+      <h1 className="text-[clamp(1.4rem,4.5vw,2rem)] font-semibold tracking-tight">
+        {t('public.register.title')}
+      </h1>
+      <p className="mt-1 opacity-70">{data.tournament?.name ?? ''}</p>
+
+      <form
+        className="mt-6 flex flex-col gap-6"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void submit();
+        }}
+      >
+        <label className="flex flex-col gap-1">
+          <span className="text-sm opacity-70">{t('register.category')}</span>
+          <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className={field}>
+            <option value="">{t('register.chooseCategory')}</option>
+            {data.categories
+              .filter((row) => row.data.status === 'open')
+              .map((row) => (
+                <option key={row.id} value={row.id}>
+                  {row.data.name}
+                </option>
+              ))}
+          </select>
+        </label>
+
+        {doubles && (
+          <label className="flex items-center gap-3">
+            <input
+              type="checkbox"
+              checked={needsPartner}
+              onChange={(e) => setNeedsPartner(e.target.checked)}
+              className="size-5"
+            />
+            <span>{t('register.needPartner')}</span>
+          </label>
+        )}
+
+        {players.slice(0, needed).map((player, index) => (
+          <fieldset key={index} className="flex flex-col gap-3">
+            <legend className="text-sm font-medium uppercase tracking-wide opacity-60">
+              {needed === 1 ? t('register.yourDetails') : t('register.playerN', { n: index + 1 })}
+            </legend>
+            <input
+              value={player.name}
+              onChange={(e) =>
+                setPlayers((list) =>
+                  list.map((row, i) => (i === index ? { ...row, name: e.target.value } : row)),
+                )
+              }
+              placeholder={t('register.name')}
+              className={field}
+            />
+            <input
+              value={player.phone}
+              onChange={(e) =>
+                setPlayers((list) =>
+                  list.map((row, i) => (i === index ? { ...row, phone: e.target.value } : row)),
+                )
+              }
+              placeholder={t('register.phone')}
+              inputMode="tel"
+              className={field}
+            />
+            <div className="flex gap-3">
+              <select
+                value={player.gender}
+                onChange={(e) =>
+                  setPlayers((list) =>
+                    list.map((row, i) =>
+                      i === index ? { ...row, gender: e.target.value as Gender } : row,
+                    ),
+                  )
+                }
+                className={field}
+              >
+                <option value="M">{t('register.male')}</option>
+                <option value="F">{t('register.female')}</option>
+                <option value="X">{t('register.genderX')}</option>
+              </select>
+              <select
+                value={player.level}
+                onChange={(e) =>
+                  setPlayers((list) =>
+                    list.map((row, i) =>
+                      i === index ? { ...row, level: e.target.value as Level } : row,
+                    ),
+                  )
+                }
+                className={field}
+              >
+                {(['A', 'B', 'C', 'D'] as const).map((level) => (
+                  <option key={level} value={level}>
+                    {t(`register.level${level}`)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {index === 0 && players.length < 2 && (
+              <button
+                type="button"
+                onClick={() => setPlayers((list) => [...list, emptyPlayer()])}
+                className="hidden"
+                aria-hidden
+              />
+            )}
+          </fieldset>
+        ))}
+
+        {needed === 2 && players.length < 2 && (
+          <button
+            type="button"
+            onClick={() => setPlayers((list) => [...list, emptyPlayer()])}
+            className="min-h-12 rounded-lg border border-current/25"
+          >
+            {t('register.addPartner')}
+          </button>
+        )}
+
+        {(data.tournament?.sides ?? []).length > 0 && (
+          <label className="flex flex-col gap-1">
+            <span className="text-sm opacity-70">{t('register.side')}</span>
+            <select value={side} onChange={(e) => setSide(e.target.value)} className={field}>
+              <option value="">{t('register.chooseSide')}</option>
+              {(data.tournament?.sides ?? []).map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+
+        <label className="flex flex-col gap-1">
+          <span className="text-sm opacity-70">{t('register.note')}</span>
+          <textarea
+            value={note}
+            onChange={(e) => setNote(e.target.value.slice(0, 200))}
+            rows={2}
+            className="w-full rounded-lg border border-current/25 bg-transparent p-3"
+          />
+          <span className="text-sm opacity-60">{t('register.noteCount', { n: 200 - note.length })}</span>
+        </label>
+
+        <section className="rounded-lg border border-current/20 p-4 text-sm">
+          <h2 className="font-medium">{t('register.privacyTitle')}</h2>
+          <p className="mt-2 opacity-80">{t('register.privacy')}</p>
+          <label className="mt-3 flex items-start gap-3">
+            <input
+              type="checkbox"
+              checked={consent}
+              onChange={(e) => setConsent(e.target.checked)}
+              className="mt-0.5 size-5"
+            />
+            <span>{t('register.consent')}</span>
+          </label>
+        </section>
+
+        {failure !== null && (
+          <p role="alert" className="rounded-lg border border-red-500/50 bg-red-500/10 p-3">
+            {failure}
+          </p>
+        )}
+
+        <button
+          type="submit"
+          disabled={busy}
+          className="min-h-tap rounded-lg bg-current/10 font-semibold disabled:opacity-40"
+        >
+          {busy ? t('register.submitting') : t('register.submit')}
+        </button>
+      </form>
+    </section>
+  );
 }

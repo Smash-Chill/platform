@@ -1,5 +1,191 @@
-import { Shell } from '../../components/Shell.tsx';
+import { onSnapshot } from 'firebase/firestore';
+import { useEffect, useRef, useState } from 'react';
+import {
+  exportTemplate,
+  importTemplate,
+  type Template,
+  type ValidationError,
+} from '@snc/engine';
+import { AdminGate } from '../../components/AdminGate.tsx';
+import { col } from '../../data/firestore.ts';
+import {
+  createTemplate,
+  defaultTemplates,
+  removeTemplate,
+} from '../../data/templates.ts';
+import { useT } from '../../i18n/index.tsx';
 
+interface Row {
+  readonly id: string;
+  readonly data: Template;
+}
+
+/**
+ * Templates (P6.3, UI_SPEC.md section 4).
+ *
+ * Export produces a file that imports back to an identical template, and import shows
+ * every validation error at once with its path, because an admin fixing a hand-edited
+ * file should not have to submit it five times to find five problems (ENGINE.md
+ * section 11).
+ *
+ * Editing stage options in a form is deliberately not here: the shapes are validated on
+ * import and the two defaults cover what the club runs. An admin who needs something
+ * different exports, edits the JSON, and imports it back — which the round trip
+ * guarantees is lossless.
+ */
 export function AdminTemplates() {
-  return <Shell titleKey="admin.templates.title" task="P6.3" />;
+  return <AdminGate>{(session) => <Templates email={session.email} />}</AdminGate>;
+}
+
+function Templates({ email }: { readonly email: string }) {
+  const t = useT();
+  const [rows, setRows] = useState<readonly Row[]>([]);
+  const [errors, setErrors] = useState<readonly ValidationError[]>([]);
+  const [message, setMessage] = useState<string | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  useEffect(
+    () =>
+      onSnapshot(col.templates(), (snapshot) =>
+        setRows(snapshot.docs.map((d) => ({ id: d.id, data: d.data() }))),
+      ),
+    [],
+  );
+
+  function download(row: Row) {
+    const json = exportTemplate(row.data);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `${row.data.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.json`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function upload(file: File) {
+    setErrors([]);
+    setMessage(null);
+    const result = importTemplate(await file.text());
+    if (!result.valid) {
+      setErrors(result.errors);
+      return;
+    }
+    await createTemplate({ ...result.template, updatedBy: email });
+    setMessage(t('templates.imported', { name: result.template.name }));
+  }
+
+  async function addDefaults() {
+    for (const template of defaultTemplates(email)) {
+      await createTemplate(template);
+    }
+    setMessage(t('templates.defaultsAdded'));
+  }
+
+  return (
+    <section className="mx-auto w-full max-w-3xl px-4 py-6">
+      <h1 className="text-[clamp(1.5rem,5vw,2.25rem)] font-semibold tracking-tight">
+        {t('admin.templates.title')}
+      </h1>
+      <p className="mt-2 opacity-75">{t('templates.intro')}</p>
+
+      <div className="mt-5 flex flex-wrap gap-3">
+        <button
+          type="button"
+          onClick={() => void addDefaults()}
+          className="min-h-12 rounded-lg bg-current/10 px-4 font-medium"
+        >
+          {t('templates.addDefaults')}
+        </button>
+        <button
+          type="button"
+          onClick={() => fileInput.current?.click()}
+          className="min-h-12 rounded-lg border border-current/25 px-4"
+        >
+          {t('templates.import')}
+        </button>
+        <input
+          ref={fileInput}
+          type="file"
+          accept="application/json,.json"
+          className="hidden"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (file !== undefined) void upload(file);
+            event.target.value = '';
+          }}
+        />
+      </div>
+
+      {message !== null && (
+        <p className="mt-4 rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3">
+          {message}
+        </p>
+      )}
+
+      {errors.length > 0 && (
+        <div role="alert" className="mt-4 rounded-lg border border-red-500/50 bg-red-500/10 p-4">
+          <p className="font-medium">{t('templates.importFailed', { count: errors.length })}</p>
+          <ul className="mt-2 flex flex-col gap-1 text-sm">
+            {errors.map((error, index) => (
+              <li key={index}>
+                <span className="font-mono opacity-70">{error.path || '(root)'}</span>{' '}
+                {error.message}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <ul className="mt-7 flex flex-col gap-3">
+        {rows.map((row) => (
+          <li key={row.id} className="rounded-lg border border-current/15 p-4">
+            <div className="flex flex-wrap items-baseline gap-x-3">
+              <span className="font-medium">{row.data.name}</span>
+              <span className="text-sm opacity-60">
+                {t('templates.version', { version: row.data.version })}
+              </span>
+            </div>
+            <p className="mt-1 text-sm opacity-75">{row.data.description}</p>
+            <ul className="mt-2 flex flex-col gap-1 text-sm opacity-80">
+              {row.data.categories.map((category) => (
+                <li key={category.name}>
+                  {category.name} · {category.kind} ·{' '}
+                  {t('templates.stages', { count: category.stages.length })}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-3 flex flex-wrap gap-3 text-sm">
+              <button type="button" onClick={() => download(row)} className="underline">
+                {t('templates.export')}
+              </button>
+              <button
+                type="button"
+                onClick={() => void createTemplate({ ...row.data, name: `${row.data.name} (copy)`, updatedBy: email })}
+                className="underline"
+              >
+                {t('templates.duplicate')}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (window.confirm(t('templates.confirmDelete', { name: row.data.name }))) {
+                    void removeTemplate(row.id);
+                  }
+                }}
+                className="underline opacity-70"
+              >
+                {t('templates.delete')}
+              </button>
+            </div>
+          </li>
+        ))}
+        {rows.length === 0 && (
+          <li className="rounded-lg border border-current/15 p-4 opacity-70">
+            {t('templates.none')}
+          </li>
+        )}
+      </ul>
+    </section>
+  );
 }

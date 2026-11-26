@@ -110,10 +110,10 @@ Acceptance: fast on a mid-range phone on 4G; fallback works when live is unavail
 ## Phase 6: Admin (FR-ACC-1, 2; FR-SET; FR-REG; FR-PLY; FR-DRW; FR-RES)
 - [x] P6.1 Admin sign-in and "Not an admin" state.
 - [x] P6.2 Team page for owners.
-- [ ] P6.3 Templates with import and export; BWF and quick club defaults.
-- [ ] P6.4 New tournament wizard.
-- [ ] P6.5 Registration form with App Check, window, validation, consent.
-- [ ] P6.6 Entries review: phone matching, pairing, fees, walk-ins.
+- [x] P6.3 Templates with import and export; BWF and quick club defaults.
+- [x] P6.4 New tournament wizard.
+- [x] P6.5 Registration form with App Check, window, validation, consent.
+- [x] P6.6 Entries review: phone matching, pairing, fees, walk-ins.
 - [ ] P6.7 Players: search, edit, opt-out, merge (with rating recalculation), delete
       private data.
 - [ ] P6.8 Draw: propose, balance report, drag, re-roll, lock (creates matches with
@@ -122,7 +122,6 @@ Acceptance: fast on a mid-range phone on 4G; fallback works when live is unavail
       group finalization, conflicts, audit log.
 - [ ] P6.10 Close tournament: stats and ratings update, read-only, export.
 - [ ] P6.11 WhatsApp share buttons and court call screen.
-- [ ] P6.12 Tamil translations for public, TV and referee screens.
 
 Acceptance: a non-developer admin runs a full mock tournament from creation to close
 using only the UI.

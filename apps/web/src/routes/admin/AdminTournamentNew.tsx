@@ -1,5 +1,256 @@
-import { Shell } from '../../components/Shell.tsx';
+import { addDoc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router';
+import { Timestamp } from 'firebase/firestore';
+import type { Template } from '@snc/engine';
+import { AdminGate } from '../../components/AdminGate.tsx';
+import { col, ref } from '../../data/firestore.ts';
+import { useT } from '../../i18n/index.tsx';
 
+/**
+ * New tournament wizard (P6.4, UI_SPEC.md section 4).
+ *
+ * One page with ordered sections rather than multi-step navigation. An admin setting up
+ * on a phone the evening before an event wants to see everything they have entered, and
+ * a wizard that hides earlier answers makes a mistake in step one invisible by step four.
+ *
+ * The review block at the end states what will be created in plain language, because
+ * locking a draw later is the irreversible step and the shape of it is decided here.
+ */
 export function AdminTournamentNew() {
-  return <Shell titleKey="admin.tournamentNew.title" task="P6.4" />;
+  return <AdminGate>{(session) => <Wizard email={session.email} />}</AdminGate>;
+}
+
+const slugify = (value: string): string =>
+  value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+
+function Wizard({ email }: { readonly email: string }) {
+  const t = useT();
+  const navigate = useNavigate();
+  const [templates, setTemplates] = useState<readonly { id: string; data: Template }[]>([]);
+
+  const today = new Date().toISOString().slice(0, 10);
+  const [name, setName] = useState('');
+  const [date, setDate] = useState(today);
+  const [venue, setVenue] = useState('');
+  const [courtCount, setCourtCount] = useState(4);
+  const [sides, setSides] = useState('');
+  const [opensAt, setOpensAt] = useState(`${today}T18:00`);
+  const [closesAt, setClosesAt] = useState(`${today}T21:00`);
+  const [templateId, setTemplateId] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+
+  useEffect(
+    () =>
+      onSnapshot(col.templates(), (snapshot) =>
+        setTemplates(snapshot.docs.map((d) => ({ id: d.id, data: d.data() }))),
+      ),
+    [],
+  );
+
+  const template = templates.find((row) => row.id === templateId);
+  const courts = Array.from({ length: courtCount }, (_, index) => String(index + 1));
+  const ready = name.trim() !== '' && venue.trim() !== '' && template !== undefined;
+
+  async function create() {
+    if (template === undefined) return;
+    setBusy(true);
+    setFailure(null);
+    try {
+      const created = await addDoc(col.tournaments(), {
+        name: name.trim(),
+        slug: slugify(name),
+        date,
+        venue: venue.trim(),
+        // Registration opens the tournament; the draw and running statuses come later.
+        status: 'registration',
+        registrationOpensAt: Timestamp.fromMillis(new Date(opensAt).getTime()),
+        registrationClosesAt: Timestamp.fromMillis(new Date(closesAt).getTime()),
+        courts,
+        sides: sides
+          .split(',')
+          .map((side) => side.trim())
+          .filter((side) => side !== ''),
+        footerMessages: [],
+        languages: ['en'],
+        createdBy: email,
+        version: 1,
+        updatedAt: serverTimestamp(),
+      } as never);
+
+      // Categories are copied from the template, not referenced: editing a template
+      // later must never change a tournament that is already running.
+      for (const category of template.data.categories) {
+        await setDoc(ref.category(created.id, slugify(category.name)), {
+          name: category.name,
+          kind: category.kind,
+          genderRule: category.genderRule,
+          ...(category.levelRule === undefined ? {} : { levelRule: category.levelRule }),
+          ...(category.maxEntries === undefined ? {} : { maxEntries: category.maxEntries }),
+          stages: category.stages,
+          status: 'open',
+          updatedAt: serverTimestamp(),
+        } as never);
+      }
+
+      void navigate(`/admin/t/${created.id}/entries`);
+    } catch (error) {
+      console.error('Could not create the tournament', error);
+      setFailure(t('wizard.failed'));
+      setBusy(false);
+    }
+  }
+
+  const field = 'min-h-12 rounded-lg border border-current/25 bg-transparent px-3 w-full';
+
+  return (
+    <section className="mx-auto w-full max-w-2xl px-4 py-6">
+      <h1 className="text-[clamp(1.5rem,5vw,2.25rem)] font-semibold tracking-tight">
+        {t('admin.tournamentNew.title')}
+      </h1>
+
+      <form
+        className="mt-6 flex flex-col gap-6"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void create();
+        }}
+      >
+        <fieldset className="flex flex-col gap-3">
+          <legend className="text-sm font-medium uppercase tracking-wide opacity-60">
+            {t('wizard.details')}
+          </legend>
+          <label className="flex flex-col gap-1">
+            <span className="text-sm opacity-70">{t('wizard.name')}</span>
+            <input value={name} onChange={(e) => setName(e.target.value)} className={field} />
+          </label>
+          <div className="flex flex-wrap gap-3">
+            <label className="flex flex-1 flex-col gap-1">
+              <span className="text-sm opacity-70">{t('wizard.date')}</span>
+              <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={field} />
+            </label>
+            <label className="flex flex-1 flex-col gap-1">
+              <span className="text-sm opacity-70">{t('wizard.courts')}</span>
+              <input
+                type="number"
+                min={1}
+                max={20}
+                value={courtCount}
+                onChange={(e) => setCourtCount(Math.max(1, Math.min(20, Number(e.target.value))))}
+                className={field}
+              />
+            </label>
+          </div>
+          <label className="flex flex-col gap-1">
+            <span className="text-sm opacity-70">{t('wizard.venue')}</span>
+            <input value={venue} onChange={(e) => setVenue(e.target.value)} className={field} />
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="text-sm opacity-70">{t('wizard.sides')}</span>
+            <input
+              value={sides}
+              onChange={(e) => setSides(e.target.value)}
+              placeholder="CSK, S&C"
+              className={field}
+            />
+            <span className="text-sm opacity-60">{t('wizard.sidesNote')}</span>
+          </label>
+        </fieldset>
+
+        <fieldset className="flex flex-col gap-3">
+          <legend className="text-sm font-medium uppercase tracking-wide opacity-60">
+            {t('wizard.registrationWindow')}
+          </legend>
+          <div className="flex flex-wrap gap-3">
+            <label className="flex flex-1 flex-col gap-1">
+              <span className="text-sm opacity-70">{t('wizard.opens')}</span>
+              <input
+                type="datetime-local"
+                value={opensAt}
+                onChange={(e) => setOpensAt(e.target.value)}
+                className={field}
+              />
+            </label>
+            <label className="flex flex-1 flex-col gap-1">
+              <span className="text-sm opacity-70">{t('wizard.closes')}</span>
+              <input
+                type="datetime-local"
+                value={closesAt}
+                onChange={(e) => setClosesAt(e.target.value)}
+                className={field}
+              />
+            </label>
+          </div>
+          <p className="text-sm opacity-60">{t('wizard.windowNote')}</p>
+        </fieldset>
+
+        <fieldset className="flex flex-col gap-3">
+          <legend className="text-sm font-medium uppercase tracking-wide opacity-60">
+            {t('wizard.template')}
+          </legend>
+          {templates.length === 0 ? (
+            <p className="opacity-75">{t('wizard.noTemplates')}</p>
+          ) : (
+            <select
+              value={templateId}
+              onChange={(e) => setTemplateId(e.target.value)}
+              className={field}
+            >
+              <option value="">{t('wizard.chooseTemplate')}</option>
+              {templates.map((row) => (
+                <option key={row.id} value={row.id}>
+                  {row.data.name}
+                </option>
+              ))}
+            </select>
+          )}
+        </fieldset>
+
+        {template !== undefined && (
+          <section className="rounded-lg border border-current/20 p-4">
+            <h2 className="text-sm font-medium uppercase tracking-wide opacity-60">
+              {t('wizard.review')}
+            </h2>
+            <ul className="mt-2 flex flex-col gap-1 text-sm">
+              <li>{t('wizard.reviewCourts', { count: courts.length })}</li>
+              {template.data.categories.map((category) => {
+                const groups = category.stages.find((stage) => stage.type === 'groups');
+                const knockout = category.stages.find((stage) => stage.type === 'knockout');
+                return (
+                  <li key={category.name}>
+                    <strong>{category.name}</strong>:{' '}
+                    {groups !== undefined && 'groupCount' in groups && groups.groupCount !== null
+                      ? t('wizard.reviewGroups', {
+                          groups: groups.groupCount,
+                          perGroup: groups.qualify.perGroup,
+                        })
+                      : t('wizard.reviewNoGroups')}
+                    {knockout !== undefined ? `, ${t('wizard.reviewKnockout')}` : ''}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
+
+        {failure !== null && (
+          <p role="alert" className="rounded-lg border border-red-500/50 bg-red-500/10 p-3">
+            {failure}
+          </p>
+        )}
+
+        <button
+          type="submit"
+          disabled={!ready || busy}
+          className="min-h-tap rounded-lg bg-current/10 font-semibold disabled:opacity-40"
+        >
+          {busy ? t('wizard.creating') : t('wizard.create')}
+        </button>
+      </form>
+    </section>
+  );
 }
