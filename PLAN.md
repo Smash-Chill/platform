@@ -122,6 +122,10 @@ Acceptance: fast on a mid-range phone on 4G; fallback works when live is unavail
       group finalization, conflicts, audit log.
 - [x] P6.10 Close tournament: stats and ratings update, read-only, export.
 - [x] P6.11 WhatsApp share buttons and court call screen.
+- [ ] P6.12 Tamil translations for public, TV and referee screens.
+      **Dropped on the owner's instruction, 27 November 2026.** Not built, and not
+      planned. Every string still goes through the translation layer, so adding a
+      language later is one dictionary file and no screen changes. See D-18.
 
 Acceptance: a non-developer admin runs a full mock tournament from creation to close
 using only the UI.

@@ -1046,3 +1046,52 @@ Entry format:
 - Next step: Phase 6, the admin screens. P6.1 is admin sign-in and the "Not an admin"
   state. Phase 6 is the largest phase by task count and its acceptance is that a
   non-developer admin runs a full mock tournament from creation to close using only the UI.
+
+## 2026-11-27 · Phase 6 · admin screens, 11 of 12 built and one dropped
+- Done: P6.1 to P6.11. 283 engine tests, lint and typecheck clean, initial bundle
+  82 KB gzipped.
+- **P6.12 Tamil was dropped on the owner's instruction (27 November 2026).** Recorded in
+  PLAN.md, UI_SPEC.md, REQUIREMENTS.md (FR-SCR-6) and as an update to D-18, rather than
+  only in a commit message. The translation layer stays: every string is in one file, so
+  a language added later is a dictionary and no screen changes. Of the 386 strings, about
+  185 are what a player, spectator or referee reads; the rest are admin screens a future
+  translation need not cover.
+- **A mistake of mine in the project's own record.** Commit `cddf826` deleted the P6.12
+  line from PLAN.md instead of leaving it, so for three commits the plan claimed Phase 6
+  had eleven tasks. Restored with the decision attached. A scripted edit to PLAN.md needs
+  checking against the file afterwards, not just for the line it meant to change.
+- Decisions worth carrying forward:
+  - Admin screens all render inside `AdminGate`, so one place decides what a signed-out
+    visitor, a signed-in stranger and a deactivated admin see. The role is derived, not
+    written into state from an effect, which would briefly show "Not an admin" to an
+    owner.
+  - Adding an admin writes Firestore **and** the Realtime Database mirror. One without
+    the other gives an admin who can read matches but not write a live score.
+  - The wizard copies a template into the tournament rather than referencing it: editing
+    a format must never change a running event.
+  - Locking a draw is one batch, so a category locks completely or not at all. The engine
+    decides everything; the writer only swaps the bracket's own match keys for the
+    document IDs Firestore assigns on write.
+  - Every control-page action increases the version and writes an audit entry in the same
+    batch. That version increase *is* the mechanism behind the referee conflict banner.
+  - Rotating a PIN writes both databases, or a revoked device could still write scores.
+  - Closing rebuilds ratings from the whole history rather than nudging them, because Elo
+    is path dependent and a mid-event correction or merge changes earlier results. The
+    status change is written last, so a part-way failure leaves the tournament open and
+    the close simply repeatable.
+- Deviations from UI_SPEC.md, deliberate:
+  - Moving an entry between groups is a select, not drag and drop. An admin doing this on
+    a phone at a venue cannot drag reliably, and a select works with a keyboard and a
+    screen reader for free.
+  - Template stage editing is export, edit JSON, import — which the round trip guarantees
+    is lossless — rather than a form for every stage option.
+- Verified beyond typecheck: the draw path was exercised against the seeded emulator data
+  (12 entries into 3 balanced groups, spread 0, 18 league and 6 knockout matches, 24
+  queue slots, knockout correctly queued after every league match).
+- **Not verified in a browser.** No admin screen has been clicked. Phase 6's acceptance is
+  that a non-developer admin runs a full mock tournament from creation to close using only
+  the UI, and that is an owner's test, not something typecheck can stand in for.
+- Still open for an owner: App Check (P0.4, needed before the registration form is public),
+  a square PWA icon, P4.8 install verification over HTTPS, and Phase 0's P0.1, P0.5, P0.6.
+- Next step: Phase 7, operations and handover. P7.1 deploys to Cloudflare and snc-prod on
+  merge to main, which is also what makes the PWA and App Check testable.

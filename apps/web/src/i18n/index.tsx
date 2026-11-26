@@ -14,10 +14,13 @@ export type TranslationKey = keyof typeof en;
 export type Dictionary = Readonly<Record<TranslationKey, string>>;
 
 /**
- * P6.12 widens this to `'en' | 'ta'`. Because `dictionaries` below is typed
- * `Record<Lang, Dictionary>`, adding Tamil to this union will not compile until a Tamil
- * dictionary exists with every key present. That is deliberate: a half-translated
- * referee screen is worse than an English one.
+ * English only. Tamil was dropped on the owner's instruction (27 November 2026); see
+ * PLAN.md P6.12.
+ *
+ * The mechanism is left in place because it costs nothing and is the useful half: adding
+ * a language to this union will not compile until its dictionary holds every key, so a
+ * half-translated screen is a CI failure rather than a gap somebody finds court-side
+ * (D-18).
  */
 export type Lang = 'en';
 

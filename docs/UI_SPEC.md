@@ -2,7 +2,9 @@
 
 General rules for every screen:
 - Mobile-first, then scale up. Test on a mid-range Android phone and an iPhone.
-- All text through the translation layer (English first, Tamil in Phase 6).
+- All text through the translation layer. English only: Tamil was dropped on the
+  owner's instruction (27 November 2026, PLAN.md P6.12). The layer stays, so adding a
+  language later means writing one dictionary file, not touching every screen.
 - Light and dark modes for public and admin screens; TV and referee screens use a fixed
   high-contrast dark theme.
 - Every live screen shows a connection indicator: green (connected), amber (reconnecting),
