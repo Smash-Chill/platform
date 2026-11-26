@@ -311,3 +311,42 @@ Entry format:
 - Next step: P1.6 (root scripts: dev, emulators, test, test:rules, typecheck, lint,
   build, seed), which should drive the emulators with `firebase emulators:exec` so no
   stray processes are left behind.
+
+## 2026-11-26 · P1.6 · root scripts
+- Done: all eight scripts named in CLAUDE.md exist at the root and every one was run.
+  `dev`, `build` and `typecheck` delegate to the workspaces (`typecheck` and `test` use
+  `--workspaces --if-present`, so new workspaces are picked up without editing this
+  file). `lint` is `eslint .` over the whole repo. `emulators` and `test:rules` pass
+  `--config firebase/firebase.json --project demo-snc`, so nobody types that by hand.
+  `seed` points at `scripts/seed.mjs`, a stub that exits 1 naming P3.6, which keeps the
+  script name stable as CLAUDE.md requires.
+- Decisions:
+  - `test:rules` uses `firebase emulators:exec`, not `emulators:start`. It starts the
+    emulators, runs the tests and shuts them down, so the stray processes left behind in
+    P1.4 cannot happen again, and CI behaves the same as a laptop. Verified: ports were
+    free afterwards.
+  - It runs with `--passWithNoTests` so the script is green until P3.5 writes the real
+    rules tests, instead of failing for the next five tasks. P3.5 should drop that flag
+    once tests exist, otherwise an empty suite would silently pass forever.
+  - ESLint flat config, deliberately small: `js.configs.recommended` plus
+    `typescript-eslint` recommended, the react-hooks rules for the app only, and a short
+    list covering what types cannot see (`no-explicit-any`, `consistent-type-imports`,
+    `eqeqeq`, `prefer-const`). Strict TypeScript already catches most of what a large
+    rule set would.
+  - The engine's lint block declares no globals at all, so a stray `window` or `process`
+    in `packages/engine` fails lint as well as typecheck. That is non-negotiable 2 made
+    mechanical.
+  - Rejected oxlint, which would have been one dependency instead of five: ESLint is what
+    a future developer will already know, which matters more here than install size.
+- Verified, each script actually run: `lint` clean across the repo; `typecheck` clean in
+  both workspaces; `test` 12 passing; `test:rules` starts the emulators, runs vitest,
+  exits 0 and shuts them down; `build` succeeds; `seed` exits 1 with its pointer to
+  P3.6; `dev` serves 200 on `/` and on deep routes such as `/t/x/standings/g1`,
+  confirming the single-page-app fallback.
+- Gotcha for the next developer: Vite 8 binds `localhost` as IPv6 only, so
+  `curl http://127.0.0.1:5173` fails while `http://localhost:5173` and
+  `http://[::1]:5173` work. The emulator ports are IPv4 as usual.
+- Also: the stray emulators from P1.4 were stopped by PID.
+- Next step: P1.7 (CI workflow: install, lint, typecheck, test on every pull request),
+  which is the last task in Phase 1. It needs `actions/setup-java` pinned to 21 so a
+  runner image change cannot break `test:rules`.

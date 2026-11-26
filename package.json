@@ -14,13 +14,21 @@
     "packages/engine"
   ],
   "scripts": {
-    "dev": "echo \"not implemented until P1.6\" && exit 1",
-    "emulators": "echo \"not implemented until P1.6\" && exit 1",
-    "test": "echo \"not implemented until P1.6\" && exit 1",
-    "test:rules": "echo \"not implemented until P1.6\" && exit 1",
-    "typecheck": "echo \"not implemented until P1.6\" && exit 1",
-    "lint": "echo \"not implemented until P1.6\" && exit 1",
-    "build": "echo \"not implemented until P1.6\" && exit 1",
-    "seed": "echo \"not implemented until P1.6\" && exit 1"
+    "dev": "npm run dev -w @snc/web",
+    "emulators": "firebase emulators:start --config firebase/firebase.json --project demo-snc",
+    "test": "npm run test --workspaces --if-present",
+    "test:rules": "firebase emulators:exec --config firebase/firebase.json --project demo-snc --only firestore,database \"vitest run --root firebase/tests --passWithNoTests\"",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "eslint .",
+    "build": "npm run build -w @snc/web",
+    "seed": "node scripts/seed.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.15.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.14.0",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
   }
 }

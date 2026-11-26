@@ -44,7 +44,7 @@ GitHub). More owners may join later; see docs/HANDOFF.md for the steps.
 - [x] P1.4 Firebase folder with emulator config and deny-all rules for both databases.
 - [x] P1.5 Firebase client setup: emulators in development, persistent Firestore cache,
       configuration from environment variables.
-- [ ] P1.6 Root scripts: dev, emulators, test, test:rules, typecheck, lint, build, seed.
+- [x] P1.6 Root scripts: dev, emulators, test, test:rules, typecheck, lint, build, seed.
 - [ ] P1.7 CI workflow: install, lint, typecheck, test on every pull request.
 
 Acceptance: the app runs against the emulators; CI is green.
