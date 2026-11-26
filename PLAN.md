@@ -65,7 +65,7 @@ Acceptance: the app runs against the emulators; CI is green.
 Acceptance: every listed test case exists by name and passes.
 
 ## Phase 3: Data and rules (DATA_MODEL.md, SECURITY.md)
-- [ ] P3.1 Typed data access for every Firestore collection and RTDB path.
+- [x] P3.1 Typed data access for every Firestore collection and RTDB path.
 - [ ] P3.2 Firestore rules meeting SECURITY.md sections 2, 4 and 5.
 - [ ] P3.3 Realtime Database rules meeting SECURITY.md section 6.
 - [ ] P3.4 Firestore indexes from DATA_MODEL.md section 5.
