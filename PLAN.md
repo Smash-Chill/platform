@@ -53,7 +53,7 @@ Acceptance: the app runs against the emulators; CI is green.
 - [x] P2.1 Scoring, flags, undo, history compression and replay (section 1).
 - [x] P2.2 Fixtures (section 2).
 - [x] P2.3 Group draw and balance report (section 3).
-- [ ] P2.4 Rating (section 4).
+- [x] P2.4 Rating (section 4).
 - [ ] P2.5 Standings with tie-breaks and admin tie decisions (section 5).
 - [ ] P2.6 Qualification (section 6).
 - [ ] P2.7 Bracket with slot references (section 7).

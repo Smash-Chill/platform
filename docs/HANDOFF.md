@@ -521,3 +521,38 @@ Entry format:
   from backups and the suite re-run.
 - Verified: lint clean, typecheck clean, 96 tests pass, all 5 listed cases present by name.
 - Next step: P2.4, rating (ENGINE.md section 4).
+
+## 2026-11-26 · P2.4 · rating
+- Done: `packages/engine/src/rating.ts` with `expectedScore`, `kFactor`, `isRatedMatch`,
+  `applyRatedMatch`, `recalculateRatings`, `entryStrength` and `STARTING_RATINGS`.
+  Tests first; the five cases from ENGINE.md section 4 are the describe names verbatim.
+  119 tests pass in the engine.
+- **A contradiction in the document, resolved and recorded in ENGINE.md section 4:** "K
+  is 32 for players with fewer than 30 rated matches, 24 after that" is per player, while
+  the doubles bullet says "both players receive the same change". Those disagree when
+  partners straddle 30 matches. Read as: the change is not split or weighted between
+  partners, each takes the full change for the side's result using their own K. Partners
+  with equal experience move identically, which is the listed test; a newcomer partnered
+  with a veteran moves further, which is the point of the K rule. If the club wants
+  literally identical partner changes, that is a rating-design change, not a bug.
+- Other decisions:
+  - A retirement is rated when points were played and not otherwise, which is what the
+    document's "retirements before the first point" implies. `RatedMatch` therefore
+    carries `pointsPlayed`; the caller derives it from the stored history.
+  - `recalculateRatings` gives a player with no level on record the C baseline rather
+    than skipping them, because dropping a player would silently change their opponents'
+    ratings too. `DEFAULT_LEVEL` is exported so the admin screens can say so.
+  - Ratings are not rounded. Rounding each step would make a full recalculation disagree
+    with the stepwise result, which is the one property the last listed test pins down.
+  - `applyRatedMatch` throws when a player has no rating, rather than inventing one. At
+    tournament close, a missing player is a data problem an admin must see.
+- **A second weak test found by mutation checking.** Replacing the pair average with the
+  pair *sum* broke no test, because every doubles case used symmetric ratings
+  (1600+1200 against 1400+1400), where the sum and the average give the same expected
+  score. Added an asymmetric case: 1600+1600 against 1200+1200 gains 2.91 by average and
+  would gain 0.32 by sum. The mutation now fails.
+- Mutation checks that did fail correctly: K always 32 fails 3 tests; not rating a
+  retirement after play started fails 1.
+- Verified: lint clean, typecheck clean, 119 tests pass, all 5 listed cases present by
+  name.
+- Next step: P2.5, standings with tie-breaks and admin tie decisions (ENGINE.md section 5).

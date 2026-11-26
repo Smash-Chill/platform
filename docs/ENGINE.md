@@ -122,6 +122,10 @@ Rules:
 - K is 32 for players with fewer than 30 rated matches, 24 after that.
 - Doubles: a side's rating is the average of its two players; both players receive the
   same change.
+  Settled in P2.4: "the same change" means the change is not split or weighted between
+  partners, each takes the full change for the side result, using their own K. Partners
+  with the same experience therefore move identically. A newcomer partnered with a
+  veteran moves further, which is what the K rule is for.
 - Walkovers, retirements before the first point, and cancelled matches are not rated.
 - Ratings update when a tournament closes, processing matches in finish order.
 - Ratings can be recalculated from all history (used after a player merge).
