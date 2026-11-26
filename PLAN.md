@@ -56,7 +56,7 @@ Acceptance: the app runs against the emulators; CI is green.
 - [x] P2.4 Rating (section 4).
 - [x] P2.5 Standings with tie-breaks and admin tie decisions (section 5).
 - [x] P2.6 Qualification (section 6).
-- [ ] P2.7 Bracket with slot references (section 7).
+- [x] P2.7 Bracket with slot references (section 7).
 - [ ] P2.8 Resolver (section 8).
 - [ ] P2.9 Playability, court queue and next match (section 9).
 - [ ] P2.10 Conflict detection (section 10).

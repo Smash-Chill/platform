@@ -624,3 +624,39 @@ Entry format:
 - Verified: lint clean, typecheck clean, 159 tests pass with exit status 0, the listed
   case present by name.
 - Next step: P2.7, bracket with slot references (ENGINE.md section 7).
+
+## 2026-11-26 · P2.7 · bracket with slot references
+- Done: `packages/engine/src/bracket.ts` with `buildBracket`, `seedPairs` and
+  `roundName`. Tests first; the four cases from ENGINE.md section 7 are the describe
+  names verbatim. 186 tests pass.
+- The seeding rule was derived, then checked against the document before building on it:
+  each match at size M splits into two at size 2M, taken in alternating order. That
+  reproduces the stated 16 placement exactly, including `5 v 12` before `4 v 13`, which
+  the textbook recursive construction does not. A test asserts the whole 16 placement, so
+  the rule cannot drift.
+- **Match keys versus document IDs:** the engine emits its own keys (`r1m1`, `r2m1`,
+  `3rd`) and `winnerOf` and `loserOf` reference those. The caller at draw lock (P6.8)
+  substitutes real match IDs as it writes the documents, because Firestore assigns IDs
+  only on write. Anyone reading P6.8 needs to know this.
+- Readings the document left open:
+  - With random seeding, byes still go to the top slots and only the qualifiers are
+    shuffled; "byes go to the top seeds" is stated for the bracket, not for one method.
+  - A third-place match needs two semi-finals. With fewer entries the round does not
+    exist, so it is skipped with a warning rather than inventing a reference.
+  - Crossover only has to place each runner-up in the half opposite its own group winner.
+    That alone gives "no same-group pair in the first round", because a runner-up can then
+    only meet a winner or runner-up from the other half.
+- **A fourth weak test found by mutation checking, and this one was a near miss.**
+  Making crossover ignore the opposite-half rule broke nothing, because in a 12-from-6
+  bracket the runner-up slots happen to be the exact complement of the winners' halves,
+  so even assigning them in order satisfies the rule by luck. Checked 10-from-5 instead:
+  there the in-order assignment puts g2 and g4 in the same half as their own group
+  winner. Added that case, and the mutation now fails. The document's own example is the
+  one configuration that cannot catch this bug.
+- Mutation checks that failed correctly: a non-alternating seeding order fails 3;
+  creating matches against byes fails 4; crossover using seed references instead of
+  group-rank references fails 1.
+- Verified: lint clean, typecheck clean, 186 tests pass with exit status 0, all 4 listed
+  cases present by name.
+- Next step: P2.8, the resolver (ENGINE.md section 8), which turns these references into
+  entries from results.
