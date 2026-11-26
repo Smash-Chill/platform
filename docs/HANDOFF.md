@@ -458,3 +458,35 @@ Entry format:
     failed 9 tests, so the suite genuinely constrains the behaviour rather than merely
     executing it. The implementation was restored from a backup and the suite re-run.
 - Next step: P2.2, fixtures (ENGINE.md section 2).
+
+## 2026-11-26 · P2.2 · fixtures, and a seeded random module
+- Pull request #1 was merged (a merge commit, not a squash, so the per-task commits
+  survive in history for the handover record). Phase 1 is on `main`; work continues on
+  `phase-2-engine`.
+- Done: `packages/engine/src/random.ts` (mulberry32 plus Fisher-Yates) and
+  `fixtures.ts` (`generateFixtures`). Tests first again; the five cases from ENGINE.md
+  section 2 are the describe names verbatim. 71 tests pass across the engine.
+- Decisions:
+  - Randomness is a separate module because P2.3's group draw needs the same seeded
+    generator. `drawSeed` on a group is what makes a locked draw reproducible, so
+    `Math.random` is unusable here: an admin reloading the page must see the same draw.
+    The comment in `random.ts` says plainly that it is not for anything security-related;
+    court PINs need a cryptographic source.
+  - The bye is `null` in the slot array rather than a sentinel string, so it cannot
+    collide with a real entry ID.
+  - `generateFixtures` reports counts for every entry including one that rested in every
+    round produced, so a caller can tell "rested" from "not in this stage".
+  - A number k is capped at the rounds available rather than treated as an error. Asking
+    for 99 rounds of a 4-entry group gives the full 3.
+- **Finding, recorded in ENGINE.md section 2:** the uneven-counts warning can never fire.
+  The document says a spread above one is "possible with odd group sizes and partial
+  rounds", but under the circle method each entry takes the bye at most once across the
+  rounds produced, so the spread is at most one by construction. The check is implemented
+  and reported anyway, because a later draw method or a hand-edited group could break
+  that property. The document now says so rather than implying a case that cannot occur.
+- Verified: lint clean, typecheck clean, 71 tests pass. A script confirmed all 5 listed
+  cases are present by name. Mutation check: removing the seeded shuffle fails 2 tests,
+  so the determinism cases are not vacuous; the file was restored and the suite re-run.
+- Next step: P2.3, group draw and balance report (ENGINE.md section 3), which uses
+  `random.ts` and the `drawMethod` and `drawConstraints` settings from DATA_MODEL.md
+  section 4.

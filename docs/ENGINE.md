@@ -69,6 +69,12 @@ round-by-round pairings using the circle method.
 - Also report the number of matches per entry, and a warning when counts differ by more
   than one (possible with odd group sizes and partial rounds).
 
+Note from P2.1 and P2.2: with the circle method the spread cannot actually exceed one.
+Each entry takes the bye at most once across the rounds produced, so counts differ by at
+most one and the warning never fires for these inputs. It is implemented and reported
+anyway, because a later draw method or a hand-edited group could break that property,
+and an admin should hear about it before locking rather than after.
+
 Tests:
 - 8 entries, k = 4: 16 matches, every entry plays 4, no repeated pair.
 - 8 entries, full: 28 matches, 7 each.

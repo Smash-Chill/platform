@@ -13,4 +13,6 @@ export * from './types/firestore.ts';
 export * from './types/realtime.ts';
 
 // Behaviour (ENGINE.md), section by section through Phase 2.
+export * from './random.ts';
 export * from './scoring.ts';
+export * from './fixtures.ts';

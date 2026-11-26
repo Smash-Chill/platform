@@ -51,7 +51,7 @@ Acceptance: the app runs against the emulators; CI is green.
 
 ## Phase 2: Engine (tests first, ENGINE.md)
 - [x] P2.1 Scoring, flags, undo, history compression and replay (section 1).
-- [ ] P2.2 Fixtures (section 2).
+- [x] P2.2 Fixtures (section 2).
 - [ ] P2.3 Group draw and balance report (section 3).
 - [ ] P2.4 Rating (section 4).
 - [ ] P2.5 Standings with tie-breaks and admin tie decisions (section 5).
