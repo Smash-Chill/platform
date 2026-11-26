@@ -58,7 +58,7 @@ Acceptance: the app runs against the emulators; CI is green.
 - [x] P2.6 Qualification (section 6).
 - [x] P2.7 Bracket with slot references (section 7).
 - [x] P2.8 Resolver (section 8).
-- [ ] P2.9 Playability, court queue and next match (section 9).
+- [x] P2.9 Playability, court queue and next match (section 9).
 - [ ] P2.10 Conflict detection (section 10).
 - [ ] P2.11 Template validation, export and import (section 11).
 

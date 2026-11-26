@@ -22,3 +22,4 @@ export * from './standings.ts';
 export * from './qualification.ts';
 export * from './bracket.ts';
 export * from './resolver.ts';
+export * from './queue.ts';

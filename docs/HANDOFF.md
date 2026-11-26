@@ -690,3 +690,34 @@ Entry format:
 - Verified: lint clean, typecheck clean, 210 tests pass with exit status 0, all 4 listed
   cases present by name.
 - Next step: P2.9, playability and court queue (ENGINE.md section 9).
+
+## 2026-11-26 · P2.9 · playability, court queues and next match
+- Done: `packages/engine/src/queue.ts` with `matchPlayability`, `nextMatch`,
+  `buildCourtQueues` and `validateRest`. 231 tests pass.
+- Readings the document left open:
+  - Rest is counted in **global queue slots**, not per court. A slot is one position in
+    the overall playing order, so with four courts the matches in slots 0 to 3 are
+    roughly simultaneous. Counting per court would let an entry play twice at once.
+  - A match with unresolved entries carries no rest constraint, because there is nobody
+    to measure. Knockout matches queue freely and are checked again by `nextMatch` once
+    their slots resolve.
+  - A bye slot is not playable. The resolver advances that pairing without a match, so
+    this only guards hand-edited data.
+- **Two real findings while building this:**
+  - Greedy rest-filling pulled knockout matches ahead of league matches, because an
+    unresolved knockout match is always "rested enough" and the greedy step took the
+    first eligible candidate. That broke "knockout matches follow after the league
+    matches of their category". Fixed by running greedy in two phases, league then
+    knockout, carrying rest state across. Within a phase the greedy choice is still free.
+  - **My rest test was impossible, not wrong code.** With four entries, slots 0 and 1
+    use all four, so slot 2 must reuse somebody who just played: rest of one slot cannot
+    be achieved at any court count. The document's case says "when the fixture allows
+    it", and four entries do not. The test now uses six entries, the smallest size where
+    it is achievable, built with the engine's own fixture generator. Worth remembering
+    before trusting a rest warning: with small groups the warning may be unavoidable
+    rather than a scheduling mistake.
+- Mutation checks, all caught: greedy ignoring rest fails 1; pending slots treated as
+  playable fails 2; ignoring an entry already live fails 1; ignoring rest in playability
+  fails 1; putting every match on one court fails 2.
+- Verified: lint clean, typecheck clean, 231 tests pass with exit status 0.
+- Next step: P2.10, conflict detection (ENGINE.md section 10).
