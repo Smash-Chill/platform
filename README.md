@@ -25,7 +25,7 @@ multi-admin design.
 ## How development works
 
 1. Complete Phase 0 in `PLAN.md` (accounts, owned by the club Gmail).
-2. Each developer installs Node LTS, the Firebase CLI, Java (for the emulators) and
+2. Each developer installs Node LTS, the Firebase CLI, Java 21 or newer (for the emulators) and
    Claude Code.
 3. Open the repo root in a terminal, run Claude Code, and type `/next`. Claude picks the
    next task from `PLAN.md`, proposes a plan, waits for approval, then builds and tests it.

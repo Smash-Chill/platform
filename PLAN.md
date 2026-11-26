@@ -28,7 +28,8 @@ screens: it proves the hardest promises (speed, offline, PIN) early.
 - [ ] P0.5 Cloudflare account owned by the club Gmail.
 - [ ] P0.6 Backup key pair generated; public key stored as an org secret; private key
       held by both owners outside GitHub.
-- [ ] P0.7 Developers install Node LTS, Firebase CLI, Java and Claude Code.
+- [ ] P0.7 Developers install Node LTS, Firebase CLI, Java 21 or newer and Claude Code.
+      firebase-tools 15 refuses to start the emulators on Java before 21.
 
 Acceptance: every service has two human owners; nothing depends on one person.
 Owners: the club Gmail (primary) and Darshan's personal account (co-owner; primary on

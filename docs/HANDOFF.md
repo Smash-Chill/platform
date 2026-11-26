@@ -201,3 +201,35 @@ Entry format:
   via reCAPTCHA Enterprise, D-17), P0.5 and P0.6.
 - Next step: P1.4 (firebase folder with emulator config and deny-all rules for both
   databases).
+
+## 2026-11-26 · P1.4 · firebase folder, deny-all rules (verification blocked)
+- Done: `firebase/` now holds `firebase.json` (pinned emulator ports: auth 9099,
+  Firestore 8080, Realtime Database 9000, UI 4000, singleProjectMode), `.firebaserc`,
+  `firestore.rules` and `database.rules.json` both denying every read and write, and an
+  empty `firestore.indexes.json` for P3.4 to fill.
+- Decisions:
+  - The emulators run under the project ID `demo-snc`. Firebase treats a `demo-` prefix
+    specially and refuses to reach any real cloud project with it, which turns "never
+    point local development at prod" from a rule people must remember into something the
+    tooling enforces.
+  - `.firebaserc` names only `dev`. Prod is deliberately absent, so a stray
+    `firebase deploy` from a laptop cannot resolve it; CI passes
+    `--project snc-prod-73911` explicitly (OPERATIONS.md section 2).
+  - Deny-all from the start means there is never a window where a database is open.
+  - `firebase.json` lives in `firebase/` to match the layout table in CLAUDE.md, so CLI
+    calls need `--config firebase/firebase.json`. P1.6 wraps that in the root
+    `emulators` script and P7.1 in the deploy workflow, so nobody types it by hand.
+  - Rules tests stay in P3.5, where SECURITY.md section 7 lists the cases and
+    `@firebase/rules-unit-testing` is worth adding. A throwaway deny-all test now would
+    be deleted in Phase 3.
+- **Blocker: P1.4 is not ticked.** The files exist and all JSON parses, but the
+  emulators have never started, so the rules files are unproven. `firebase-tools` 15
+  refuses to run on Java before 21 ("no longer supports Java version before 21") and
+  this machine has Temurin 17 only, which is also the only JDK installed. Install a JDK
+  21 or newer (for example `winget install EclipseAdoptium.Temurin.21.JDK`), then run
+  `firebase emulators:start --config firebase/firebase.json --project demo-snc` and
+  confirm both rules files compile and the ports listen. PLAN.md P0.7 and README.md now
+  say Java 21 or newer instead of just Java.
+- Next step: finish the P1.4 verification once Java 21 is installed, then P1.5 (Firebase
+  client setup, which needs the snc-dev config already recorded in this log's P0.4
+  entries).
