@@ -350,3 +350,42 @@ Entry format:
 - Next step: P1.7 (CI workflow: install, lint, typecheck, test on every pull request),
   which is the last task in Phase 1. It needs `actions/setup-java` pinned to 21 so a
   runner image change cannot break `test:rules`.
+
+## 2026-11-26 · P1.7 · CI workflow (written, never yet run)
+- Done: `.github/workflows/ci.yml` with two jobs. `checks` runs `npm ci`, lint,
+  typecheck, test and build. `rules` pins Temurin 21 with `actions/setup-java`, caches
+  the emulator JARs and runs `npm run test:rules`. Triggers are every pull request plus
+  pushes to `main`, with `concurrency` cancelling superseded runs and
+  `permissions: contents: read`, since CI only reads: deploys are P7.1.
+- Decisions:
+  - **`firebase-tools` is now a root devDependency**, pinned at 15.37.0. Before this,
+    `test:rules` silently depended on whatever CLI a developer had installed globally,
+    and a CI runner has none. A fresh clone plus `npm ci` now has everything, which is
+    the "survive the original developers leaving" requirement applied to tooling.
+    Verified `test:rules` still passes using the local `node_modules/.bin/firebase`.
+  - Java 21 pinned explicitly rather than relying on the runner image, so an image change
+    cannot break the rules tests the week before an event.
+  - Node comes from `.nvmrc` via `node-version-file`, so the version lives in one place.
+  - Rules tests are a separate job: they need Java and a large emulator download, and
+    keeping them apart means a lint failure reports in seconds.
+  - `build` was added to the `checks` job even though PLAN.md lists only install, lint,
+    typecheck and test. A build break should not reach `main` when the check costs
+    half a second.
+  - Actions are pinned by major tag, not commit SHA. SHA pinning is stricter but makes
+    every bump a manual lookup; for a private club repository with two owners the major
+    tag is the reasonable trade.
+- **P1.7 is not ticked.** The workflow has never executed: nothing has been pushed to
+  `github.com/Smash-Chill/platform` yet, so there has been no pull request. Every
+  command it runs passes locally, and the lockfile does contain the 17 Linux native
+  binary entries that `npm ci` on ubuntu-latest needs (checked, because a lockfile built
+  only on Windows can be missing them). But "CI is green" is Phase 1's acceptance test
+  and it stays unproven until a real run.
+- Open questions / blockers:
+  - Pushing `main` and opening the first pull request needs an owner's go-ahead; it is
+    the first time this code leaves the laptop.
+  - The `gh` CLI is not installed on this machine, so the pull request has to be opened
+    in the browser or `gh` installed first.
+  - P0.2 still lists branch protection on `main` as outstanding. Once CI has run once,
+    the `checks` and `rules` jobs are the two status checks to require.
+- Next step: push, open a pull request, confirm both jobs pass, then tick P1.7 and close
+  out Phase 1. After that Phase 2 begins: the engine, tests first, from ENGINE.md.
