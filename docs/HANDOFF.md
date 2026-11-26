@@ -589,3 +589,38 @@ Entry format:
 - Next step: P2.6, qualification (ENGINE.md section 6). Note that section 5 mentions Q
   marks only appearing once a group is finalized; that belongs to P2.6 and
   `computeStandings` deliberately does not mark qualifiers.
+
+## 2026-11-26 · P2.6 · qualification
+- Done: `packages/engine/src/qualification.ts` with `computeQualifiers`. Tests first; the
+  single listed case from ENGINE.md section 6 is the describe name verbatim. 159 tests
+  pass in the engine.
+- Comparisons across groups are per match, never raw totals, because groups differ in
+  size (46 entries in 6 groups gives four 8s and two 7s) and a raw figure would reward
+  whoever had an extra match to accumulate in.
+- Readings the document left open, written at the top of the file:
+  - Only finalized groups count. An unfinalized group is reported in `pendingGroups`
+    rather than guessed at, which lets a screen show provisional marks separately.
+  - A finalized group whose qualifying places are still tied goes into
+    `unresolvedGroups` and contributes nobody. Finalizing is supposed to resolve ties, so
+    a tie across the cut is a data problem an admin must see, not something to break
+    arbitrarily.
+  - Identical records fall back to group ID then entry ID, so seeding is reproducible and
+    not dependent on the order the caller passed the tables in.
+- **Two process mistakes of mine this task, both worth recording:**
+  - My first per-match test was simply wrong: it gave the two thirds different win
+    ratios, and win ratio is compared before point difference, so the implementation was
+    right and the test's expectation was not. Fixed the test, not the code.
+  - A scripted edit to the test file left a duplicated closing brace, so
+    `qualification.test.ts` failed to parse and contributed **zero** tests. My grep
+    filter showed "142 passed" and hid the failure, exactly like the `gh run watch`
+    problem in P1.7. Lesson, now applied: check the exit status and the per-file list,
+    never a filtered tail. The suite count dropping from 159 to 142 was the only visible
+    symptom.
+- Mutation checks: point difference before win ratio fails 1; letting unfinalized groups
+  through fails 2; seeding by place in reverse fails 6. Raw totals instead of per match
+  initially failed **nothing**, because the discriminating test still gave the bigger
+  group more raw wins. Rewrote it so per match says b2-3 (ratios 0.667 against 0.5) while
+  raw totals would say b1-3 (3 wins against 2); the mutation now fails.
+- Verified: lint clean, typecheck clean, 159 tests pass with exit status 0, the listed
+  case present by name.
+- Next step: P2.7, bracket with slot references (ENGINE.md section 7).
