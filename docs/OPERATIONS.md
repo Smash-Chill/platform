@@ -2,7 +2,9 @@
 
 ## 1. Accounts
 
-All accounts are owned by smashandchill@gmail.com with a second human owner.
+All accounts are owned by smashandchill26@gmail.com with a second human owner.
+(The plain `smashandchill@gmail.com` was not available; the real address carries the 26.
+This is the address hard-coded as an owner in both rules files, so it must match exactly.)
 
 | Service | Purpose | Who has access |
 |---|---|---|

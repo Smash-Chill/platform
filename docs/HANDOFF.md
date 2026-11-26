@@ -84,3 +84,28 @@ Entry format:
   providers, Firestore edition and region, and the second project owner.
 - Next step: P1.2 (web app shells for every route in ARCHITECTURE.md section 4, with the
   translation layer).
+
+## 2026-11-26 · P0.4 · Phase 0 verification by CLI
+- Done: `firebase login` completed as the club Gmail, which is
+  `smashandchill26@gmail.com` (not `smashandchill@gmail.com`; the plain address was not
+  available). OPERATIONS.md section 1 corrected. This address is hard-coded as an owner
+  in both rules files in P3.2, so it must match exactly.
+- Verified by CLI for both projects: both visible to the club account;
+  Firestore `(default)` is STANDARD edition, FIRESTORE_NATIVE, in `asia-south1`;
+  one WEB app `snc-web` registered in each. Verified earlier by public API probe:
+  Firestore and Realtime Database both deny unauthenticated reads, and Realtime Database
+  is in `asia-southeast1`.
+- Still unverified, because neither the Firebase CLI nor any public endpoint exposes
+  them: the Spark plan, the enabled auth providers, and the second project owner. These
+  need the console. The auth provider probe over the Identity Toolkit REST API was
+  blocked by the Claude Code permission classifier, which is correct behaviour; it is not
+  worth working around for a one-off check.
+- Open questions / blockers:
+  - `snc-prod` has Firestore delete protection DISABLED. Recommend enabling it on prod:
+    `firebase firestore:databases:update "(default)" --delete-protection ENABLED
+    --project snc-prod-73911`. Awaiting the owner's go-ahead.
+  - P3.2 needs the exact Google address of the second owner (Darshan's personal account)
+    for the rules files.
+  - Phase 0 remainder: P0.1, P0.4 (App Check via reCAPTCHA Enterprise, see D-17), P0.5,
+    P0.6.
+- Next step: unchanged, P1.2.
