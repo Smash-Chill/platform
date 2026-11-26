@@ -660,3 +660,33 @@ Entry format:
   cases present by name.
 - Next step: P2.8, the resolver (ENGINE.md section 8), which turns these references into
   entries from results.
+
+## 2026-11-26 · P2.8 · resolver
+- Done: `packages/engine/src/resolver.ts` with `resolveMatches` and `ordinal`. Tests
+  first; the four cases from ENGINE.md section 8 are the describe names verbatim. 210
+  tests pass.
+- Standings and qualification are inputs, not recomputed here, so the app computes them
+  once per tournament and the resolver stays pure arithmetic over references.
+- Readings the document left open:
+  - A match's recorded played entries win over its slot resolution, because they are
+    written at Start precisely so history is fixed (D-06). When a later correction would
+    change the slots, that is a conflict for P2.10 to report, not something to hide here.
+  - A reference to a missing match or group stays pending with a label rather than
+    throwing; a screen holding partial data must still render.
+  - A circular reference resolves to pending rather than recursing forever. The engine
+    cannot build one, but a hand-edited document could.
+- **Two of my test expectations were wrong again, not the code.** The third-place test
+  had the wrong semifinal loser (qf4 was won by B, so p8 reached sf2 and lost it; p7 went
+  out in the quarter-final). Worth noting as a pattern: when a test about reference
+  chains fails, check the chain by hand before touching the implementation.
+- **A fifth weak test found by mutation checking.** Removing the "group must be
+  finalized" check broke nothing, because the unfinalized groups in those tests had no
+  rankings to return, so the lookup came back undefined either way. Added a group that is
+  unfinalized *with* a full ranking, which is the real FR-RES-4 case: the table is
+  computable but positions must not resolve until an admin finalizes. The mutation now
+  fails.
+- Mutation checks that failed correctly: ignoring stage finalization for seed references
+  fails 1; ignoring recorded played entries fails 1; removing the cycle guard fails 1.
+- Verified: lint clean, typecheck clean, 210 tests pass with exit status 0, all 4 listed
+  cases present by name.
+- Next step: P2.9, playability and court queue (ENGINE.md section 9).
