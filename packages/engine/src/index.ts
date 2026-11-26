@@ -18,3 +18,4 @@ export * from './scoring.ts';
 export * from './fixtures.ts';
 export * from './draw.ts';
 export * from './rating.ts';
+export * from './standings.ts';

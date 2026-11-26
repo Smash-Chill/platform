@@ -556,3 +556,36 @@ Entry format:
 - Verified: lint clean, typecheck clean, 119 tests pass, all 5 listed cases present by
   name.
 - Next step: P2.5, standings with tie-breaks and admin tie decisions (ENGINE.md section 5).
+
+## 2026-11-26 · P2.5 · standings with tie-breaks and admin decisions
+- Done: `packages/engine/src/standings.ts` with `computeStandings`. Tests first; the six
+  cases from ENGINE.md section 5 are the describe names verbatim. 142 tests pass.
+- Implemented as successive bucket refinement rather than one comparator chain, because
+  head-to-head applies only to a bucket of exactly two. A comparator cannot express that:
+  it would have to know how many entries share the current key.
+- Readings the document left open, written at the top of `standings.ts`:
+  - A tied bucket shares the top rank, competition style (three level at the front are
+    all rank 1 and the next is rank 4), and `tied` says the order inside a bucket is not
+    meaningful.
+  - Within a tied bucket, entries are listed by seed then ID. That makes "a group with no
+    finished matches lists entries in seed order" fall out rather than being special-cased,
+    and keeps the table independent of the caller's array order.
+  - A tie-break of `admin` stops refinement: anything after it in the list is unreachable.
+  - An admin decision is applied only to a bucket it fully covers; a partial decision
+    cannot order a bucket, so the tie stands and the admin is asked again.
+  - For a retirement every recorded game counts to whoever had more points in it,
+    including the abandoned one, and all recorded points count ("points as played").
+- Unrelated matches are filtered out, never rejected: a screen holds every match of the
+  tournament and must not fail because one looks odd. Matches naming entries outside the
+  group, from another stage, unfinished, or with no winner are all skipped.
+- **A third weak test found by mutation checking.** Making `admin` not stop refinement
+  broke nothing, because every admin test had `admin` last in the list, where stopping
+  and continuing are indistinguishable. Added a case with `['wins', 'admin', 'pointDiff']`
+  where point difference would have separated the tie (+4 against +28): the tie must
+  stand and the admin must be asked. The mutation now fails it.
+- Mutation checks that failed correctly: head-to-head applied to any bucket size fails 3;
+  removing the full-games walkover credit fails 1; giving tied rows distinct ranks fails 3.
+- Verified: lint clean, typecheck clean, 142 tests pass, all 6 listed cases present by name.
+- Next step: P2.6, qualification (ENGINE.md section 6). Note that section 5 mentions Q
+  marks only appearing once a group is finalized; that belongs to P2.6 and
+  `computeStandings` deliberately does not mark qualifiers.
