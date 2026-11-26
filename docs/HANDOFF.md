@@ -233,3 +233,36 @@ Entry format:
 - Next step: finish the P1.4 verification once Java 21 is installed, then P1.5 (Firebase
   client setup, which needs the snc-dev config already recorded in this log's P0.4
   entries).
+
+## 2026-11-26 · P1.4 · emulator verification completed
+- Done: P1.4 is now ticked. Java 21 (Temurin 21.0.13) was installed with winget; its
+  installer set machine-level `JAVA_HOME` and `PATH`, so new terminals pick it up and
+  JDK 17 can stay. The emulators then started cleanly on the pinned ports: auth 9099,
+  Firestore 8080, Realtime Database 9000, UI 4000.
+- Verified, and worth recording because two obvious tests are misleading:
+  - Firestore denies a read and a write for an authenticated non-admin user, and the
+    error names our own file: `false for 'get' @ L12`, where line 12 of
+    `firebase/firestore.rules` is the `allow read, write: if false;` line. That proves
+    the file is loaded and compiled, not merely present.
+  - Realtime Database denies an unauthenticated read on the real namespace,
+    `demo-snc-default-rtdb`.
+  - **Misleading test 1:** the Firestore emulator REST API treats a request with no
+    `Authorization` header as admin, so it bypasses rules. Use an unsigned JWT
+    (`alg: none`, `aud` equal to the project ID) to get rules evaluated.
+  - **Misleading test 2:** a Realtime Database REST call with the wrong `?ns=` (for
+    example `demo-snc` instead of `demo-snc-default-rtdb`) silently creates a new
+    namespace with no rules, and every write to it succeeds. A permissive-looking
+    result there means the namespace is wrong, not that the rules are open.
+  - The `demo-` project prefix behaved as intended: the emulator logged that attempts to
+    reach non-emulated services for this project will fail.
+- Open questions / blockers:
+  - The emulators were started detached from a background shell and are still running.
+    Stopping them needs the java and firebase-tools processes killed, which the Claude
+    Code permission classifier blocked, so an owner has to close them (for example
+    `taskkill /IM java.exe /F`) or reboot. P1.6 should drive the emulators with
+    `firebase emulators:exec`, which starts them, runs the tests and shuts them down, so
+    this never recurs.
+  - P0.7 still unticked: Java 21 is now installed on this machine, but the task covers
+    all developers.
+- Next step: P1.5 (Firebase client setup: emulators in development, persistent Firestore
+  cache, configuration from environment variables).

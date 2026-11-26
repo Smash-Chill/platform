@@ -41,7 +41,7 @@ GitHub). More owners may join later; see docs/HANDOFF.md for the steps.
 - [x] P1.2 Web app with React, Vite, strict TypeScript, Tailwind, React Router; empty
       shells for every route in ARCHITECTURE.md section 4; translation layer in place.
 - [x] P1.3 Engine package with Vitest; domain types from DATA_MODEL.md.
-- [ ] P1.4 Firebase folder with emulator config and deny-all rules for both databases.
+- [x] P1.4 Firebase folder with emulator config and deny-all rules for both databases.
 - [ ] P1.5 Firebase client setup: emulators in development, persistent Firestore cache,
       configuration from environment variables.
 - [ ] P1.6 Root scripts: dev, emulators, test, test:rules, typecheck, lint, build, seed.
