@@ -884,3 +884,33 @@ Entry format:
 - `apps/web` gained a `dev:lan` script (`vite --host`), because Vite binds localhost only
   and a phone on the venue Wi-Fi cannot reach that.
 - Next step: P4.2 court queue and P4.3 scoring screen.
+
+## 2026-11-26 · P4.2 · court queue, and the seed now locks a draw
+- Done: `useCourtQueue` in `apps/web/src/hooks/useTournamentLive.ts` and the `/ref/:tid/:courtId`
+  queue screen. The screen shows the next playable match with names and a rules summary,
+  and for anything ahead of it that cannot start, the reason from the engine: "Waiting
+  for Winner of M12", "Arun & Bala are on court 2", "Chandru need 1 more slot of rest".
+- **The seed had to change, and this is worth reading before P6.8.** P3.6 deliberately
+  seeded no matches, because matches come from locking a draw. That left the Phase 4
+  referee screen with nothing to score, while PLAN.md builds the live path *before* the
+  admin screens on purpose. The seed now locks the first category's draw using the
+  engine's own `generateFixtures` and `buildCourtQueues`, so the seeded data is built by
+  the same code the draw screen will use rather than by a second implementation that
+  could disagree. 18 matches across 4 courts. The second category is left unlocked, so
+  P6.8 still has something to lock.
+- Node 24 strips TypeScript types natively, so `scripts/seed.mjs` imports `@snc/engine`
+  directly. No build step, and the script cannot drift from the engine.
+- Decision worth knowing: **rest is reconstructed, not stored.** ENGINE.md measures rest
+  in global queue slots, but only the per-court `queueOrder` exists in Firestore. Courts
+  are assigned round-robin at draw lock, so slot k on the i-th court is
+  (k - 1) * courts + i. An admin who moves matches between courts by hand breaks that
+  assumption, which makes a rest reason advisory rather than wrong: it changes which
+  match the screen offers first, never whether a match can be played at all. If that
+  turns out to matter at a venue, the fix is to store the global slot on the match.
+- Also: `minRestSlots` is hard-coded to 1 in the hook. The stage's value is snapshotted
+  per match in P6.8; until then there is nothing to read it from.
+- Verified: lint clean, typecheck clean, 283 engine tests, the route serves, and the
+  seeded data is real (18 matches, 5/5/4/4 across the four courts). **Not verified in a
+  browser**, same as P4.1.
+- Next step: P4.3 scoring screen, which needs P4.5's Start write to be reachable at all,
+  so those two will land together.

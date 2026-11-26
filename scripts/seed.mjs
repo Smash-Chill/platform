@@ -17,6 +17,10 @@ import { randomBytes } from 'node:crypto';
 import { deleteApp, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { getDatabase } from 'firebase-admin/database';
+// The real engine, so the seeded draw is built by the same code the admin screens will
+// use at draw lock (P6.8) rather than by a second implementation that could disagree.
+// Node strips the TypeScript types natively.
+import { buildCourtQueues, generateFixtures } from '@snc/engine';
 
 const PROJECT_ID = process.env.GCLOUD_PROJECT ?? 'demo-snc';
 const TOURNAMENT_ID = 'demo-tournament';
@@ -276,6 +280,65 @@ async function main() {
     );
   });
 
+  // --- matches: a locked draw for the first category --------------------------
+  // P3.6 did not seed matches, on the grounds that they come from locking a draw. That
+  // left the Phase 4 referee screen with nothing to score, and PLAN.md builds the live
+  // path *before* the admin screens on purpose. So the seed locks one category's draw
+  // here, using the engine's own fixture and queue code.
+  const firstCategory = categories[0];
+  const fixtureMatches = [];
+  let matchNumber = 0;
+
+  for (let g = 0; g < groupsPerCategory; g += 1) {
+    const groupId = `${firstCategory.id}-group-${String(g + 1)}`;
+    const entryIds = Array.from({ length: 4 }, (_, i) =>
+      `${firstCategory.id}-entry-${String(g + 1 + i * groupsPerCategory).padStart(2, '0')}`,
+    );
+    const report = generateFixtures(entryIds, 'full', 2000 + g);
+    for (const fixture of report.matches) {
+      matchNumber += 1;
+      fixtureMatches.push({
+        id: `match-${String(matchNumber).padStart(3, '0')}`,
+        number: matchNumber,
+        categoryId: firstCategory.id,
+        groupId,
+        round: fixture.round,
+        entryA: fixture.a,
+        entryB: fixture.b,
+        isKnockout: false,
+        minRestSlots: 1,
+      });
+    }
+  }
+
+  const plan = buildCourtQueues(fixtureMatches, COURTS);
+  const slotByMatch = new Map(plan.slots.map((slot) => [slot.matchId, slot]));
+
+  for (const fixture of fixtureMatches) {
+    const slot = slotByMatch.get(fixture.id);
+    batch.set(db.doc(`tournaments/${TOURNAMENT_ID}/matches/${fixture.id}`), {
+      number: fixture.number,
+      categoryId: fixture.categoryId,
+      stageId: 'groups',
+      groupId: fixture.groupId,
+      round: fixture.round,
+      roundName: `Round ${String(fixture.round)}`,
+      courtId: slot?.courtId ?? COURTS[0],
+      queueOrder: slot?.queueOrder ?? 1,
+      // League matches hold fixed entries; knockout slots are references (D-06).
+      slotA: { type: 'entry', entryId: fixture.entryA },
+      slotB: { type: 'entry', entryId: fixture.entryB },
+      // The rules are snapshotted into the match at draw lock (non-negotiable 7).
+      rules: BWF_SCORING,
+      status: 'scheduled',
+      locked: false,
+      version: 1,
+      refereeName: '',
+      declaredBy: '',
+      updatedAt: now,
+    });
+  }
+
   await batch.commit();
 
   // --- Realtime Database ----------------------------------------------------
@@ -311,7 +374,14 @@ async function main() {
   console.log(`  players: ${players.length}, registrations: ${registrationStatuses.length}`);
   console.log('  court PINs:');
   for (const courtId of COURTS) console.log(`    court ${courtId}: ${pins[courtId]}`);
-  console.log('\nMatches are not seeded: they are created by locking a draw (P6.8).');
+  console.log(`  matches: ${String(fixtureMatches.length)} across ${String(COURTS.length)} courts`);
+  if (plan.warnings.length > 0) {
+    console.log('  queue warnings:');
+    for (const warning of plan.warnings) console.log(`    ${warning}`);
+  }
+  console.log(
+    '\nOnly the first category has a locked draw; the second is left unlocked for P6.8.',
+  );
 
   // The Realtime Database client holds a socket open, so Node would never exit and
   // `emulators:exec` would wait for ever. Closing the app releases it.
