@@ -161,3 +161,43 @@ Entry format:
     P1.2, and asserting that a placeholder renders is low value. Revisit when the Phase 4
     referee screen has behaviour worth testing.
 - Next step: P1.3 (engine package with Vitest and the domain types from DATA_MODEL.md).
+
+## 2026-11-26 · P1.3 · engine package, Vitest and the domain types
+- Done: `packages/engine` has its own strict tsconfig (no DOM lib, so a stray browser
+  API cannot compile), a Vitest config running in plain Node, and `test`, `test:watch`
+  and `typecheck` scripts. Domain types from DATA_MODEL.md in four files: `common.ts`
+  (time, ID aliases, the closed string sets), `stage.ts` (stage config, scoring rules,
+  template), `firestore.ts` (every document shape, slot references, match result),
+  `realtime.ts` (live record, claim, secret, admin mirror, path helpers). `src/index.ts`
+  re-exports all four.
+- Decisions:
+  - Time is `Instant`, epoch milliseconds; see D-19. This is the one choice here that
+    constrains later work, because P3.1 owns the only conversion.
+  - IDs are plain `string` aliases, not branded types, on the owner's instruction to keep
+    things simple. The aliases still document intent at no cost. If an ID mix-up ever
+    does cause a wrong bracket resolution, branding is the fix to reach for.
+  - Each closed set ships as a `const` array plus the type derived from it, with one
+    shared `isOneOf` guard rather than a guard per union. P2.11 validates imported
+    template JSON against these arrays and P3.1 checks them when decoding.
+  - Unions are string literals, never TypeScript `enum`: TypeScript 7 treats `enum` as
+    non-erasable syntax, and literals match the stored strings exactly.
+  - `StageConfig` is a discriminated union on `type`, so a switch over league, groups and
+    knockout is exhaustive at compile time.
+  - `GroupsStage` holds both `groupCount` and `groupSize` as `number | null`, since
+    DATA_MODEL.md says one of the two. Enforcing exactly one is P2.11 validation, not
+    something the type can state.
+  - Realtime paths come from `realtimePaths` helpers so a path is never spelled by hand
+    in two places, and admin emails encode dots as commas in one function.
+- Docs corrected in this commit: DATA_MODEL.md said every document has an updated-at time
+  "unless noted" but noted no exceptions; it now names auditLog and courtClaims as the
+  two, and records that the engine uses epoch milliseconds.
+- Verified: `npm run typecheck -w @snc/engine` clean; `npm test -w @snc/engine` 12 tests
+  pass; a temporary file in the web app imported engine types and values and typechecked,
+  proving the raw-TypeScript workspace link from P1.1 works in both directions. The
+  temporary file was removed.
+- Also: the repository was renamed to `C:\dev\SnC`, so the `&` problem from P1.2 is gone
+  and `npm run` scripts work normally again. P1.6 is unblocked.
+- Open questions / blockers: none for Phase 1. Phase 0 still needs P0.1, P0.4 (App Check
+  via reCAPTCHA Enterprise, D-17), P0.5 and P0.6.
+- Next step: P1.4 (firebase folder with emulator config and deny-all rules for both
+  databases).

@@ -3,7 +3,11 @@
 Field types are described in words; Claude Code turns them into TypeScript types in the
 engine package, which then become the single source of truth. "Time" means a Firestore
 timestamp (or a server timestamp number in Realtime Database). Every Firestore document
-also has an updated-at time unless noted.
+also has an updated-at time, except auditLog (append only, it carries its own `at`)
+and courtClaims (written whole and replaced, it carries `claimedAt`).
+
+In the engine package every time is `Instant`, epoch milliseconds in UTC, because the
+engine imports no Firebase (D-19). The data layer converts at the boundary.
 
 ## 1. Firestore: top level
 

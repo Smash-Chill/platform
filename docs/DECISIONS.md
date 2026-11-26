@@ -24,6 +24,7 @@ the old one; do not edit history.
 | D-16 | No player logins in v1 | Accepted |
 | D-17 | App Check uses reCAPTCHA Enterprise, not reCAPTCHA v3 | Accepted |
 | D-18 | Hand-rolled translation layer with typed keys | Accepted |
+| D-19 | Engine time is epoch milliseconds, not Firestore Timestamp | Accepted |
 
 ---
 
@@ -193,3 +194,16 @@ the old one; do not edit history.
 - **Consequences:** Plurals and date or number formatting are not handled. Add them with
   `Intl` when a screen actually needs them. Keys are flat, so the file needs grouping
   discipline by comment, which `en.ts` follows.
+
+## D-19 Engine time is epoch milliseconds
+- **Chosen:** `Instant = number`, epoch milliseconds in UTC, for every time in the
+  engine's domain types. The data layer converts Firestore `Timestamp` and Realtime
+  Database server time to and from it at the boundary, in one place.
+- **Rejected:** Firestore `Timestamp` in the domain types (the engine would have to
+  import Firebase, breaking non-negotiable 2 and making every engine test need a Firebase
+  stub); `Date` (mutable, and it serialises differently in JSON exports and backups).
+- **Why:** The engine must stay pure so it runs identically in the app, the TV board, the
+  referee phone and the backup scripts. A number compares, sorts and serialises with no
+  library.
+- **Consequences:** Conversion happens in exactly one place (P3.1). A raw `Timestamp`
+  reaching engine code is a bug, not a type the engine should learn to accept.

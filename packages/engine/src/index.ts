@@ -4,7 +4,10 @@
 // app, the TV board, the referee screen and the backup scripts all share one
 // implementation of the rules. Anything random takes a seed.
 //
-// Domain types arrive in P1.3 (from docs/DATA_MODEL.md) and behaviour in Phase 2
-// (from docs/ENGINE.md). This file is intentionally empty until then.
+// P1.3 adds the domain types from DATA_MODEL.md; the behaviour in ENGINE.md arrives in
+// Phase 2, section by section.
 
-export {};
+export * from './types/common.ts';
+export * from './types/stage.ts';
+export * from './types/firestore.ts';
+export * from './types/realtime.ts';
