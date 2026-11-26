@@ -21,6 +21,8 @@ export type ClaimFailure =
   | 'invalidPin'
   | 'invalidName'
   | 'wrongPin'
+  /** Reached the network but not the server: wrong host, emulator down, captive portal. */
+  | 'unreachable'
   | 'unknown';
 
 export type ClaimOutcome =
@@ -69,11 +71,27 @@ export async function claimCourt(options: {
     return { ok: true, deviceId: user.uid };
   } catch (error) {
     const code = (error as { code?: string }).code ?? '';
+    const message = error instanceof Error ? error.message : String(error);
+
+    // Always log the code. A claim that fails for an unexpected reason is the single
+    // worst moment to be guessing: this is a referee court-side with a match waiting.
+    console.error(`Claim failed [${code || 'no code'}]: ${message}`, error);
+
     if (code.includes('permission-denied') || code.includes('PERMISSION_DENIED')) {
       return { ok: false, failure: 'wrongPin' };
     }
     if (!navigator.onLine) return { ok: false, failure: 'offline' };
-    console.error('Claim failed', error);
+
+    // Distinguished from 'unknown' deliberately. The first time this happened the app was
+    // asking 127.0.0.1 for the emulators while running on a phone, and a generic "try
+    // again" told nobody anything.
+    if (
+      code.includes('unavailable') ||
+      code.includes('network') ||
+      /network|fetch|failed to connect|ECONNREFUSED/i.test(message)
+    ) {
+      return { ok: false, failure: 'unreachable' };
+    }
     return { ok: false, failure: 'unknown' };
   }
 }

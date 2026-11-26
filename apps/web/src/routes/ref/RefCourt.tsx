@@ -1,6 +1,11 @@
+import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import type { QueuedMatch } from '@snc/engine';
+import { startMatch } from '../../data/matches.ts';
+import { deviceId } from '../../firebase/auth.ts';
+import { useRememberedName } from '../../hooks/useRememberedName.ts';
 import { useCourtQueue } from '../../hooks/useTournamentLive.ts';
+import { ScoringView } from './ScoringView.tsx';
 import { useOnline } from '../../hooks/useOnline.ts';
 import { useT } from '../../i18n/index.tsx';
 
@@ -43,8 +48,63 @@ export function RefCourt() {
     courtId,
   );
 
+  const [refereeName] = useRememberedName();
+  const [starting, setStarting] = useState(false);
+  const [startFailure, setStartFailure] = useState<string | null>(null);
+
   const blockedById = new Map(blocked.map((item) => [item.matchId, item.reason]));
   const upcoming = queue.filter((match) => match.status === 'scheduled').slice(0, 6);
+
+  async function start() {
+    if (next === null || next.a.state !== 'entry' || next.b.state !== 'entry') return;
+    const device = deviceId();
+    if (device === null) {
+      setStartFailure(t('ref.court.notSignedIn'));
+      return;
+    }
+    const match = matchById.get(next.id);
+    if (match === undefined) return;
+
+    setStarting(true);
+    setStartFailure(null);
+    const outcome = await startMatch({
+      tournamentId: tid,
+      matchId: next.id,
+      courtId,
+      entryA: next.a.entryId,
+      entryB: next.b.entryId,
+      refereeName,
+      deviceId: device,
+      currentVersion: match.version,
+    });
+    setStarting(false);
+    if (!outcome.ok) {
+      setStartFailure(
+        outcome.failure === 'stale' ? t('ref.court.startRejected') : t('ref.court.startFailed'),
+      );
+    }
+  }
+
+  // A live match owns the whole screen: nothing else should compete with the score.
+  if (liveMatch !== null) {
+    return (
+      <ScoringView
+        tournamentId={tid}
+        courtId={courtId}
+        matchId={liveMatch.id}
+        matchNumber={liveMatch.data.number}
+        rules={liveMatch.data.rules}
+        nameA={entryNames.get(liveMatch.data.playedEntryA ?? '') ?? '—'}
+        nameB={entryNames.get(liveMatch.data.playedEntryB ?? '') ?? '—'}
+        refereeName={liveMatch.data.refereeName === '' ? refereeName : liveMatch.data.refereeName}
+        deviceId={deviceId()}
+        version={liveMatch.data.version}
+        onFinished={() => {
+          // Nothing to do: the listener moves this court back to its queue.
+        }}
+      />
+    );
+  }
 
   return (
     <section className="mx-auto w-full max-w-3xl px-4 py-5">
@@ -63,24 +123,7 @@ export function RefCourt() {
 
       {loading && <p className="mt-6 opacity-70">{t('ref.court.loading')}</p>}
 
-      {!loading && liveMatch !== null && (
-        <article className="mt-6 rounded-xl border border-emerald-400/50 bg-emerald-400/10 p-5">
-          <p className="text-sm font-medium uppercase tracking-wide opacity-80">
-            {t('ref.court.inProgress')}
-          </p>
-          <p className="mt-2 text-[clamp(1.25rem,4vw,1.75rem)] font-semibold">
-            M{liveMatch.data.number}
-          </p>
-          <p className="mt-1 opacity-80">
-            {entryNames.get(liveMatch.data.playedEntryA ?? '') ?? '—'}
-            {' vs '}
-            {entryNames.get(liveMatch.data.playedEntryB ?? '') ?? '—'}
-          </p>
-          <p className="mt-4 text-sm opacity-70">{t('ref.court.scoringNext')}</p>
-        </article>
-      )}
-
-      {!loading && liveMatch === null && next !== null && (
+      {!loading && next !== null && (
         <article className="mt-6 rounded-xl border border-white/25 p-5">
           <p className="text-sm font-medium uppercase tracking-wide opacity-70">
             {t('ref.court.nextMatch')}
@@ -98,11 +141,24 @@ export function RefCourt() {
               {rulesSummary(matchById.get(next.id)!.rules)}
             </p>
           )}
-          <p className="mt-5 text-sm opacity-60">{t('ref.court.startNext')}</p>
+          {startFailure !== null && (
+            <p role="alert" className="mt-4 rounded-lg border border-red-500/60 bg-red-500/10 p-3">
+              {startFailure}
+            </p>
+          )}
+
+          <button
+            type="button"
+            disabled={starting || refereeName.trim() === ''}
+            onClick={() => void start()}
+            className="mt-5 min-h-tap w-full rounded-xl bg-white text-[clamp(1.1rem,4vw,1.5rem)] font-semibold text-neutral-950 disabled:opacity-40"
+          >
+            {starting ? t('ref.court.starting') : t('ref.court.start')}
+          </button>
         </article>
       )}
 
-      {!loading && liveMatch === null && next === null && queue.length > 0 && (
+      {!loading && next === null && queue.length > 0 && (
         <p className="mt-6 rounded-xl border border-white/20 p-5 opacity-85">
           {t('ref.court.nothingPlayable')}
         </p>

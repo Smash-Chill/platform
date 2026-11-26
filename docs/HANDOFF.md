@@ -914,3 +914,42 @@ Entry format:
   browser**, same as P4.1.
 - Next step: P4.3 scoring screen, which needs P4.5's Start write to be reachable at all,
   so those two will land together.
+
+## 2026-11-26 · P4.3 and P4.5 · scoring, start and finish
+- Done together, because the scoring screen is unreachable without a Start write, and
+  shipping them apart would mean a screen nobody can open.
+- `data/matches.ts` holds `startMatch`, `finishMatch` and `writeLiveScore`.
+  `hooks/useScoring.ts` drives the engine. `routes/ref/ScoringView.tsx` is the screen.
+  123 rules tests, 283 engine tests, lint and typecheck clean.
+- **A bug the emulators and rules would have caught only at a venue:** the referee name
+  is written trimmed when a court is claimed, and the rules require the name on a Start
+  to equal the name on the claim. Sending an untrimmed name would have had the server
+  refuse every start with a bare permission error. Both `startMatch` and `finishMatch`
+  now trim. Worth remembering whenever a rule compares a stored string to a sent one.
+- A new rules test covers the *exact batch the app sends*: the match update and the audit
+  entry together. Each write in a batch is evaluated separately but the batch fails as a
+  whole, which is an interaction the isolated tests could not show.
+- Decisions:
+  - Writes use the raw document path rather than the typed converter, because the rules
+    allow a referee only a fixed list of fields and a converter wants a whole document.
+    The field lists in `matches.ts` must match `firestore.rules` exactly.
+  - A tap updates local state *first* and writes afterwards. The referee must never wait
+    for the network to see their own point (ARCHITECTURE.md section 5.3), and the write
+    carries the absolute score so a retry cannot double-count (D-05).
+  - Only the newest live write's result is shown. An older write landing later would move
+    the board backwards, so each one carries a sequence number and a stale reply is
+    ignored.
+  - Start also writes a 0-0 live record, so a match appears on the board immediately.
+    Without it a spectator sees nothing until the first rally ends, which looks broken.
+  - Swapping ends is presentation only. A stays A in every record, so a swap cannot
+    corrupt a result.
+  - Finish is enabled only when the engine says the match is over, and the confirmation
+    shows the final score so a mis-tap is visible before it is saved.
+  - Wake lock is best effort and silent when unsupported; it is re-requested when the
+    page becomes visible, because the browser drops it whenever the page is hidden.
+  - A rejected write says the score is kept on this phone. The local copy genuinely is
+    kept; surviving a reload is P4.4 and the banner for an admin correction is P4.6.
+- **Still not verified in a browser.** Everything above is typechecked, linted, built and
+  covered by rules tests, but no tap has been recorded on a real phone.
+- Next step: P4.4 offline (state on the phone first, restore after reload, resend on
+  reconnect), then P4.6 conflict banner, P4.7 board, P4.8 PWA.

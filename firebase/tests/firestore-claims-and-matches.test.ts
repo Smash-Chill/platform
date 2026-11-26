@@ -2,7 +2,7 @@
 // claims, referee match writes, PIN rotation and the audit log.
 
 import { assertFails, assertSucceeds, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { doc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { doc, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import {
   COURT,
@@ -391,5 +391,64 @@ describe('A referee can append an audit entry only for their own court; nobody c
     });
     const ownerDb = asEmail(env, OWNER_EMAIL).firestore();
     await assertFails(updateDoc(doc(ownerDb, auditPath('fixed')), { action: 'lock' }));
+  });
+});
+
+// The app starts a match by writing the match update and the audit entry in one batch
+// (apps/web/src/data/matches.ts). Each write in a batch is evaluated separately, but a
+// batch fails as a whole, so this checks the combination the app actually sends rather
+// than the two writes in isolation.
+describe('The exact batch the app sends to start a match is accepted', () => {
+  it('accepts the match update and its audit entry together', async () => {
+    await claim(DEVICE, COURT);
+    const db = asDevice(env, DEVICE).firestore();
+    const batch = writeBatch(db);
+
+    batch.update(doc(db, matchPath('scheduled')), {
+      status: 'live',
+      playedEntryA: 'e1',
+      playedEntryB: 'e2',
+      refereeName: 'Priya',
+      startedAt: serverTimestamp(),
+      version: 2,
+      updatedAt: serverTimestamp(),
+    });
+    batch.set(doc(db, `tournaments/${TOURNAMENT}/auditLog/scheduled-start`), {
+      at: serverTimestamp(),
+      by: DEVICE,
+      byName: 'Priya',
+      role: 'referee',
+      action: 'start',
+      courtId: COURT,
+      matchId: 'scheduled',
+    });
+
+    await assertSucceeds(batch.commit());
+  });
+
+  it('fails the whole batch when the audit entry names another court', async () => {
+    await claim(DEVICE, COURT);
+    const db = asDevice(env, DEVICE).firestore();
+    const batch = writeBatch(db);
+
+    batch.update(doc(db, matchPath('scheduled')), {
+      status: 'live',
+      playedEntryA: 'e1',
+      playedEntryB: 'e2',
+      refereeName: 'Priya',
+      startedAt: serverTimestamp(),
+      version: 2,
+      updatedAt: serverTimestamp(),
+    });
+    batch.set(doc(db, `tournaments/${TOURNAMENT}/auditLog/bad`), {
+      at: serverTimestamp(),
+      by: DEVICE,
+      byName: 'Priya',
+      role: 'referee',
+      action: 'start',
+      courtId: OTHER_COURT,
+    });
+
+    await assertFails(batch.commit());
   });
 });

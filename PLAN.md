@@ -78,10 +78,10 @@ Acceptance: `/rules-review` reports no gaps; all rules tests pass.
 ## Phase 4: Live path (FR-ACC-3, 5, 6, 7; FR-LIV; FR-SCR-1)
 - [ ] P4.1 Referee claim screen with QR preselection, PIN, name, error states.
 - [x] P4.2 Court queue with playable next match and reasons for unplayable ones.
-- [ ] P4.3 Scoring screen with rules, flags, undo, swap ends, wake lock, sync status.
+- [x] P4.3 Scoring screen with rules, flags, undo, swap ends, wake lock, sync status.
 - [ ] P4.4 Offline: state saved on the phone first, absolute live writes, restore after
       reload, resend on reconnect.
-- [ ] P4.5 Start and finish (including walkover and retired) with version and lock
+- [x] P4.5 Start and finish (including walkover and retired) with version and lock
       checks, history saved with the result, audit entries.
 - [ ] P4.6 Conflict banner and taken-over state.
 - [ ] P4.7 TV board with single-court mode, auto-reload, connection indicator.

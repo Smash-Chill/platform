@@ -172,8 +172,10 @@ export function RefClaim() {
             {t(
               failure === 'wrongPin'
                 ? 'ref.claim.wrongPin'
-                : failure === 'offline'
-                  ? 'ref.claim.offline'
+                : failure === 'unreachable'
+                  ? 'ref.claim.unreachable'
+                  : failure === 'offline'
+                    ? 'ref.claim.offline'
                   : failure === 'invalidPin'
                     ? 'ref.claim.pinFormat'
                     : failure === 'invalidName'

@@ -4,6 +4,8 @@
 // rules, not from hiding the config. They live in environment variables so that one
 // build pipeline can target the emulators, snc-dev and snc-prod without code changes.
 
+const env = import.meta.env;
+
 /** Ports must match firebase/firebase.json. Changing one means changing both. */
 export const EMULATOR_PORTS = {
   auth: 9099,
@@ -11,7 +13,20 @@ export const EMULATOR_PORTS = {
   database: 9000,
 } as const;
 
-export const EMULATOR_HOST = '127.0.0.1';
+/**
+ * Where the emulators are.
+ *
+ * Derived from the page's own hostname, not hard-coded to 127.0.0.1. Testing on a phone
+ * means loading the app from the laptop's address on the venue Wi-Fi, and 127.0.0.1 on
+ * the phone is the phone itself, so every Firebase call failed with a bare network error
+ * that looked like a rules problem. Whatever host served the page is also running the
+ * emulators.
+ *
+ * VITE_FB_EMULATOR_HOST overrides it, for the case where they are somewhere else.
+ */
+export const EMULATOR_HOST: string =
+  env.VITE_FB_EMULATOR_HOST ??
+  (typeof window === 'undefined' ? '127.0.0.1' : window.location.hostname);
 
 export interface FirebaseConfig {
   readonly apiKey: string;
@@ -34,8 +49,6 @@ function required(name: string, value: string | undefined): string {
   }
   return value;
 }
-
-const env = import.meta.env;
 
 export const useEmulators: boolean = env.VITE_FB_USE_EMULATORS === 'true';
 
