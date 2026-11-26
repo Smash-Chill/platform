@@ -422,3 +422,39 @@ Entry format:
     and P0.6.
 - Next step: merge #1, then Phase 2 begins with P2.1, the scoring engine, tests first
   from ENGINE.md section 1. Every test case listed there must exist by name.
+
+## 2026-11-26 · P2.1 · scoring, flags, undo, history
+- Branch: `phase-2-engine`, cut from the Phase 1 branch (pull request #1 still open).
+- Done: `packages/engine/src/scoring.ts` with `createMatchState`, `applyPoint`,
+  `undoPoint`, `matchFlags`, `validateGameScore`, `compressHistory`, `replayHistory`,
+  plus `isGameWon` and `gamesToWinMatch`. Tests were written first, in
+  `scoring.test.ts`, whose describe blocks are the eight cases in ENGINE.md section 1
+  verbatim. 49 tests pass.
+- Three readings the document left open, now settled in code and in ENGINE.md section 1:
+  - The decider, for change-ends, is `gameNo === bestOf`. Best of 1 makes game 1 the
+    decider.
+  - Deuce off ignores `goldenPointAt` entirely, because the admin wording "Deuce off
+    (golden point at 20-all)" maps to plain deuce off and the two settings would
+    otherwise contradict each other.
+  - The compressed history joins games with `|`. The stored field is a single string, but
+    without a boundary a history cannot be replayed: 21-19 and 19-21 would look identical.
+- Implementation decisions:
+  - `undoPoint` replays every point but the last through `applyPoint`, rather than trying
+    to reverse the state in place. Game boundaries, the finished flag and the winner are
+    then rebuilt by the same code that set them, so undo cannot drift from forward play.
+    A match is a few hundred points, so the cost is irrelevant.
+  - `changeEndsNow` is true only when one side is exactly at the change-ends score and
+    the other is below it. That makes it fire at 11-10 and stay quiet at 11-11 and 12-11,
+    so "fires once" needs no extra state to remember that it already fired.
+  - `replayHistory` throws rather than returning a result object. A corrupt history is a
+    broken record an admin must see, not a value to pass around.
+  - On match end the final game moves into `games` and the live score resets to 0-0, so
+    the last game is never counted twice by a screen reading both.
+- Verified: lint clean, typecheck clean in both workspaces, 49 tests pass. Two extra
+  checks beyond running the suite:
+  - A script compared the Tests list in ENGINE.md section 1 against the test file: all
+    8 cases present by name, none missing.
+  - A mutation check: replacing the two-point deuce margin with "first to the target"
+    failed 9 tests, so the suite genuinely constrains the behaviour rather than merely
+    executing it. The implementation was restored from a backup and the suite re-run.
+- Next step: P2.2, fixtures (ENGINE.md section 2).

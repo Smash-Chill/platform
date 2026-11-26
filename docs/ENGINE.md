@@ -37,6 +37,16 @@ storage (for example a string of A and B characters per game) and saved with the
 The engine can replay a history into scores and must reject a history that is
 impossible under the rules.
 
+Three readings the behaviour above left open, settled in P2.1:
+
+- The decider, for change-ends, is the last game the rules allow (game number equals
+  best-of). For best of 1 that is game 1.
+- Deuce off ignores any golden point setting: first to the target wins. The admin wording
+  "Deuce off (golden point at 20-all)" is plain deuce off.
+- The compressed history joins games with a vertical bar, for example AABB|BBAA. Without
+  a boundary a stored history cannot be replayed, because 21-19 and 19-21 would look the
+  same.
+
 Tests:
 - 21-19 ends in every mode. 21-20 ends only with deuce off.
 - Deuce on: 22-20 ends; 21-20 continues; with golden point 29, 29-29 then 30-29 ends.

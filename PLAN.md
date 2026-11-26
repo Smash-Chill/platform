@@ -50,7 +50,7 @@ GitHub). More owners may join later; see docs/HANDOFF.md for the steps.
 Acceptance: the app runs against the emulators; CI is green.
 
 ## Phase 2: Engine (tests first, ENGINE.md)
-- [ ] P2.1 Scoring, flags, undo, history compression and replay (section 1).
+- [x] P2.1 Scoring, flags, undo, history compression and replay (section 1).
 - [ ] P2.2 Fixtures (section 2).
 - [ ] P2.3 Group draw and balance report (section 3).
 - [ ] P2.4 Rating (section 4).

@@ -11,3 +11,6 @@ export * from './types/common.ts';
 export * from './types/stage.ts';
 export * from './types/firestore.ts';
 export * from './types/realtime.ts';
+
+// Behaviour (ENGINE.md), section by section through Phase 2.
+export * from './scoring.ts';
