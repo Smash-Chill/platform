@@ -60,8 +60,18 @@ export type Resolved =
 
 export interface MatchResolution {
   readonly matchId: string;
+  /** Effective: the recorded played entry when there is one, else the slot resolution. */
   readonly a: Resolved;
   readonly b: Resolved;
+  /**
+   * What the slot references resolve to *now*, ignoring what was recorded as played.
+   *
+   * Conflict detection (P2.10) compares this against the played entries. Without it the
+   * comparison could never find anything, because `a` and `b` already prefer the played
+   * entry in order to keep history fixed (D-06).
+   */
+  readonly slotA: Resolved;
+  readonly slotB: Resolved;
   /** The entry that won, once known. A bye hands it to the other slot. */
   readonly winnerEntryId: string | null;
   readonly loserEntryId: string | null;
@@ -178,6 +188,8 @@ export function resolveMatches(input: ResolverInput): Map<string, MatchResolutio
       matchId: match.id,
       a: playedA === undefined ? a : { state: 'entry', entryId: playedA },
       b: playedB === undefined ? b : { state: 'entry', entryId: playedB },
+      slotA: a,
+      slotB: b,
       winnerEntryId,
       loserEntryId,
     };

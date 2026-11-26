@@ -721,3 +721,33 @@ Entry format:
   fails 1; putting every match on one court fails 2.
 - Verified: lint clean, typecheck clean, 231 tests pass with exit status 0.
 - Next step: P2.10, conflict detection (ENGINE.md section 10).
+
+## 2026-11-26 · P2.10 · conflict detection
+- Done: `packages/engine/src/conflicts.ts` with `detectConflicts`, covering a played
+  entry that no longer matches the bracket, a slot that no longer resolves, the same
+  entry live twice, a live match on a court whose claim moved, and stale referee writes.
+  244 tests pass.
+- **An integration bug the tests caught, and the fix changes the resolver's API.**
+  `resolveMatches` deliberately reports the *recorded played* entry as a slot's
+  resolution, so history stays fixed (D-06). That made conflict detection impossible:
+  comparing the played entry against that value could never disagree. `MatchResolution`
+  now carries both — `a` and `b` are the effective values with the played override, and
+  `slotA` and `slotB` are what the references resolve to now. Conflict detection compares
+  against `slotA` and `slotB`. Anyone adding a resolver caller should know which of the
+  two they want.
+- Readings the document left open:
+  - Only started or finished matches are compared; a reopened match still carrying stale
+    played entries is not a conflict, because it is going to be replayed.
+  - A slot that no longer resolves at all is its own conflict kind
+    (`playedEntryUnresolved`), not silently ignored: the match was played against
+    somebody the bracket can no longer justify.
+  - Stale referee writes are passed in rather than detected here. Only the app knows a
+    write was rejected for a stale version (D-07); the engine's job is to put it in the
+    same list so one screen shows everything an admin must deal with.
+- Mutation checks: not reporting a changed played entry fails 3; not reporting an
+  unresolved slot fails 1; flagging a single live match as a duplicate fails 2. Comparing
+  scheduled matches too initially failed **nothing**, because the scheduled match in those
+  tests had nothing recorded; added the reopened-with-stale-entries case, and it now fails.
+- Verified: lint clean, typecheck clean, 244 tests pass with exit status 0.
+- Next step: P2.11, template validation, export and import (ENGINE.md section 11), the
+  last task in Phase 2.
