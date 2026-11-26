@@ -798,3 +798,53 @@ Entry format:
 - Next step: Phase 3, data and rules. P3.1 is typed data access for every Firestore
   collection and Realtime Database path, which is where `Instant` meets Firestore
   `Timestamp` (D-19) and where the only conversion between them belongs.
+
+## 2026-11-26 · Phase 3 · data, rules, indexes, tests and seed
+- Pull request #2 opened for Phase 2 before this work started.
+- Done: all six tasks P3.1 to P3.6. 279 engine tests, 121 rules tests, lint clean,
+  typecheck clean.
+- **Phase 3 acceptance:** all 22 items in SECURITY.md section 7 have a test and pass
+  (checked by script, not by eye), and `/rules-review` now reports no gaps.
+- P3.1: paths live in the engine as plain strings so the app, seed and backup scripts
+  name a document the same way; `apps/web/src/data/convert.ts` is the single Timestamp
+  boundary (D-19) and every collection has a converter built from it.
+- P3.2 and P3.3: rules written after the tests, which were confirmed failing against the
+  deny-all rules first.
+- **/rules-review found a real gap, now fixed and tested.** SECURITY.md section 5 says
+  every write to a completed tournament is denied except by owners, but only the admin
+  paths checked it. A referee device could still start or finish a match in a closed
+  tournament, a new claim could be made on one, and an admin could append to its audit
+  log. One predicate, `tournamentOpenToWrites`, now covers admins, referees, claims,
+  audit appends and public registrations. Reintroducing the gap fails 2 tests.
+- Three things the emulator caught that the documents did not say:
+  - **Firestore rejects nested arrays**, so a "list of score pairs" cannot be a list of
+    two-element arrays. Score pairs are stored as `{a, b}` maps in both databases; the
+    engine keeps tuples and the data layer converts. DATA_MODEL.md section 2 records it.
+  - **Realtime Database rules support no comments.** A `"//"` key parses as a path name.
+    The explanations live in `firebase/README.md`, which also records that the owner
+    emails are repeated in several expressions because these rules have no functions, so
+    both rules files must change in the same pull request.
+  - Rules have no `toInt()`; integer checks use a modulo.
+- Known limitation, recorded here because it cannot be fixed in rules: Realtime Database
+  rules cannot see a Firestore document, so a live write to a *completed* tournament
+  cannot be refused there. The Firestore side is closed, so a score could be written to
+  `live` with no match to attach it to. The control page and conflict detection are where
+  that would show.
+- App Check is deliberately absent from the rules: for Firestore it is enforced per
+  product in the console and stays off until P6.5 (D-17). Referencing `request.app` would
+  block local development and every rules test.
+- P3.6 seed: 2 admins, 1 tournament, 2 categories, 6 groups, 4 courts with
+  cryptographically generated PINs, 5 registrations in different states, 24 players.
+  Verified against the emulator afterwards: the public `players` document holds no phone
+  field and no phone-shaped text; phones exist only in `playerPrivate` and `playerPhones`.
+  Owners are deliberately *not* seeded, because they live in the rules files (D-09).
+  The script refuses to run unless the emulator host variables are set and the project is
+  a `demo-` one, the same guard the web app uses.
+- Two notes for whoever runs the seed: the Admin SDK logs a `MetadataLookupWarning` when
+  it looks for cloud credentials it does not need against the emulators, which is
+  harmless; and the script must call `deleteApp` or Node never exits, because the
+  Realtime Database client holds a socket open. That hung `emulators:exec` for ten
+  minutes before it was diagnosed.
+- Also: matches are not seeded. They are created by locking a draw (P6.8).
+- Next step: Phase 4, the live path. P4.1 is the referee claim screen. Phase 4's
+  acceptance needs real phones at a real venue, not emulators.

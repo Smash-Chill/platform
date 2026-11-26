@@ -49,9 +49,14 @@ service cloud.firestore {
         : '';
     }
 
-    // A completed tournament is read-only except for owners (section 5).
+    // A completed tournament is read-only except for owners (section 5). This applies to
+    // every writer, not only admins: a referee device and an audit append are writes too.
+    function tournamentOpenToWrites(tid) {
+      return isOwner() || tournamentStatus(tid) != 'completed';
+    }
+
     function adminMayWrite(tid) {
-      return isOwner() || (isAdmin() && tournamentStatus(tid) != 'completed');
+      return isAdmin() && tournamentOpenToWrites(tid);
     }
 
     function claimPath(tid, courtId) {
@@ -151,6 +156,7 @@ service cloud.firestore {
             'feePaid', 'feeReference', 'matchedPlayerIds', 'reviewedBy', 'createdAt'
           ])
           && tournamentStatus(tid) != ''
+          && tournamentStatus(tid) != 'completed'
           && request.time >= get(/databases/$(database)/documents/tournaments/$(tid)).data.registrationOpensAt
           && request.time <= get(/databases/$(database)/documents/tournaments/$(tid)).data.registrationClosesAt
           && request.resource.data.status == 'pending'
@@ -177,7 +183,8 @@ service cloud.firestore {
           || (request.auth != null && resource.data.deviceId == request.auth.uid);
 
         allow write: if adminMayWrite(tid)
-          || (request.auth != null
+          || (tournamentOpenToWrites(tid)
+              && request.auth != null
               && request.resource.data.keys().hasOnly(['deviceId', 'pin', 'refereeName', 'claimedAt'])
               && request.resource.data.keys().hasAll(['deviceId', 'pin', 'refereeName', 'claimedAt'])
               && request.resource.data.deviceId == request.auth.uid
@@ -201,7 +208,8 @@ service cloud.firestore {
           || refereeFinish(tid);
 
         function refereeBasics(tid) {
-          return resource.data.locked == false
+          return tournamentOpenToWrites(tid)
+            && resource.data.locked == false
             && versionIncreasedByOne()
             && holdsClaim(tid, resource.data.courtId)
             && request.resource.data.courtId == resource.data.courtId
@@ -249,14 +257,14 @@ service cloud.firestore {
       match /auditLog/{logId} {
         allow read: if isAdmin();
         allow update, delete: if false;
-        allow create: if
+        allow create: if tournamentOpenToWrites(tid) && (
           (isAdmin() && request.resource.data.at == request.time)
           || (request.auth != null
               && request.resource.data.role == 'referee'
               && request.resource.data.by == request.auth.uid
               && 'courtId' in request.resource.data
               && holdsClaim(tid, request.resource.data.courtId)
-              && request.resource.data.at == request.time);
+              && request.resource.data.at == request.time));
       }
     }
   }

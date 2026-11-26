@@ -15,6 +15,7 @@ import {
   type FirestoreDataConverter,
   type Query,
   type QueryDocumentSnapshot,
+  type WithFieldValue,
 } from 'firebase/firestore';
 import {
   adminId,
@@ -102,7 +103,11 @@ const matchTimeConverter = converterFor<Match>(['updatedAt'], ['startedAt', 'fin
  */
 const matchConverter: FirestoreDataConverter<Match> = {
   toFirestore(value) {
-    const raw = matchTimeConverter.toFirestore(value) as Record<string, unknown>;
+    // The converter interface overloads toFirestore for set and for merge; both arrive
+    // here, and the time mapping treats them the same way.
+    const raw = matchTimeConverter.toFirestore(
+      value as WithFieldValue<Match>,
+    ) as Record<string, unknown>;
     const result = raw.result as { games?: readonly (readonly [number, number])[] } | undefined;
     if (result?.games !== undefined) {
       raw.result = { ...result, games: scorePairsToStored(result.games) };

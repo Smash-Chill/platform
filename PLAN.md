@@ -70,7 +70,7 @@ Acceptance: every listed test case exists by name and passes.
 - [x] P3.3 Realtime Database rules meeting SECURITY.md section 6.
 - [x] P3.4 Firestore indexes from DATA_MODEL.md section 5.
 - [x] P3.5 Rules tests for every item in SECURITY.md section 7 (write tests before rules).
-- [ ] P3.6 Seed script: owners, two admins, one tournament, two categories, six groups,
+- [x] P3.6 Seed script: owners, two admins, one tournament, two categories, six groups,
       four courts with PINs, sample registrations and players.
 
 Acceptance: `/rules-review` reports no gaps; all rules tests pass.

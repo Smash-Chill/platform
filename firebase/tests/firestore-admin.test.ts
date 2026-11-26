@@ -199,3 +199,113 @@ describe('Writes to a completed tournament are rejected for admins and allowed f
     );
   });
 });
+
+// Found by /rules-review: SECURITY.md section 5 says every write to a completed
+// tournament is denied except by owners, and that applies to referee devices and audit
+// appends too, not only to admin writes. Before this, those two paths let a closed
+// tournament be changed.
+describe('A completed tournament is closed to referees and audit appends as well', () => {
+  const CLOSED = 'closed';
+
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      await setDoc(doc(db, `tournaments/${CLOSED}/courtSecrets/1`), { pin: '123456' });
+      await setDoc(doc(db, `tournaments/${CLOSED}/courtClaims/1`), {
+        deviceId: 'device-one',
+        pin: '123456',
+        refereeName: 'Priya',
+        claimedAt: new Date(),
+      });
+      await setDoc(doc(db, `tournaments/${CLOSED}/matches/m9`), {
+        number: 9,
+        courtId: '1',
+        status: 'scheduled',
+        locked: false,
+        version: 1,
+        refereeName: '',
+        updatedAt: new Date(),
+      });
+    });
+  });
+
+  const asReferee = () =>
+    env.authenticatedContext('device-one', { firebase: { sign_in_provider: 'anonymous' } });
+
+  it('denies a referee starting a match in a completed tournament', async () => {
+    await assertFails(
+      updateDoc(doc(asReferee().firestore(), `tournaments/${CLOSED}/matches/m9`), {
+        status: 'live',
+        playedEntryA: 'e1',
+        playedEntryB: 'e2',
+        refereeName: 'Priya',
+        startedAt: serverTimestamp(),
+        version: 2,
+        updatedAt: serverTimestamp(),
+      }),
+    );
+  });
+
+  it('denies a new claim on a completed tournament', async () => {
+    await assertFails(
+      setDoc(doc(asReferee().firestore(), `tournaments/${CLOSED}/courtClaims/1`), {
+        deviceId: 'device-one',
+        pin: '123456',
+        refereeName: 'Priya',
+        claimedAt: serverTimestamp(),
+      }),
+    );
+  });
+
+  it('denies an admin appending to the audit log of a completed tournament', async () => {
+    await assertFails(
+      setDoc(doc(asEmail(env, ADMIN_EMAIL).firestore(), `tournaments/${CLOSED}/auditLog/x1`), {
+        at: serverTimestamp(),
+        by: ADMIN_EMAIL,
+        byName: 'Admin One',
+        role: 'admin',
+        action: 'correct',
+      }),
+    );
+  });
+
+  it('still lets an owner append to the audit log of a completed tournament', async () => {
+    await assertSucceeds(
+      setDoc(doc(asEmail(env, OWNER_EMAIL).firestore(), `tournaments/${CLOSED}/auditLog/x2`), {
+        at: serverTimestamp(),
+        by: OWNER_EMAIL,
+        byName: 'Owner',
+        role: 'owner',
+        action: 'close',
+      }),
+    );
+  });
+
+  it('denies a public registration to a completed tournament even with an open window', async () => {
+    await env.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), `tournaments/${CLOSED}`), {
+        name: 'Last year',
+        status: 'completed',
+        version: 1,
+        registrationOpensAt: new Date(Date.now() - 60 * 60 * 1000),
+        registrationClosesAt: new Date(Date.now() + 60 * 60 * 1000),
+      });
+    });
+    const db = env.unauthenticatedContext().firestore();
+    await assertFails(
+      setDoc(doc(db, `tournaments/${CLOSED}/registrations/r1`), {
+        categoryId: 'c1',
+        players: [{ name: 'A', phone: '+911111111111', gender: 'M', level: 'B' }],
+        needsPartner: false,
+        consent: true,
+        status: 'pending',
+        feePaid: false,
+        feeReference: '',
+        matchedPlayerIds: [],
+        reviewedBy: '',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      }),
+    );
+  });
+});
