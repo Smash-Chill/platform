@@ -84,3 +84,341 @@ Entry format:
   providers, Firestore edition and region, and the second project owner.
 - Next step: P1.2 (web app shells for every route in ARCHITECTURE.md section 4, with the
   translation layer).
+
+## 2026-11-26 · P0.4 · Phase 0 verification by CLI
+- Done: `firebase login` completed as the club Gmail, which is
+  `smashandchill26@gmail.com` (not `smashandchill@gmail.com`; the plain address was not
+  available). OPERATIONS.md section 1 corrected. This address is hard-coded as an owner
+  in both rules files in P3.2, so it must match exactly.
+- Verified by CLI for both projects: both visible to the club account;
+  Firestore `(default)` is STANDARD edition, FIRESTORE_NATIVE, in `asia-south1`;
+  one WEB app `snc-web` registered in each. Verified earlier by public API probe:
+  Firestore and Realtime Database both deny unauthenticated reads, and Realtime Database
+  is in `asia-southeast1`.
+- Still unverified, because neither the Firebase CLI nor any public endpoint exposes
+  them: the Spark plan, the enabled auth providers, and the second project owner. These
+  need the console. The auth provider probe over the Identity Toolkit REST API was
+  blocked by the Claude Code permission classifier, which is correct behaviour; it is not
+  worth working around for a one-off check.
+- Open questions / blockers:
+  - `snc-prod` has Firestore delete protection DISABLED. Recommend enabling it on prod:
+    `firebase firestore:databases:update "(default)" --delete-protection ENABLED
+    --project snc-prod-73911`. Awaiting the owner's go-ahead.
+  - P3.2 needs the exact Google address of the second owner (Darshan's personal account)
+    for the rules files.
+  - Phase 0 remainder: P0.1, P0.4 (App Check via reCAPTCHA Enterprise, see D-17), P0.5,
+    P0.6.
+- Next step: unchanged, P1.2.
+
+## 2026-11-26 · P0.4 · owner confirmed the console checks
+- Done: the owner verified in the console, for both projects, the three things no API
+  exposes: Spark / no-cost plan, auth providers limited to Google and Anonymous, and the
+  second account added as project Owner. The second owner is
+  `darshansadashiva@gmail.com`; both owner addresses are now recorded in OPERATIONS.md
+  section 1, which is the single source for the two addresses that P3.2 hard-codes into
+  the rules files.
+- P0.4 stays unticked for one reason only: App Check is not yet registered. Everything
+  else in that task is verified.
+- Open questions / blockers: Phase 0 remainder: P0.1, P0.4 (App Check), P0.5, P0.6.
+- Next step: P1.2.
+
+## 2026-11-26 · P1.2 · web app, routes and translation layer
+- Done: Vite + React + strict TypeScript + Tailwind + React Router in `apps/web`.
+  All 21 routes from ARCHITECTURE.md section 4 exist as shells, grouped under four
+  layouts: public and admin follow the system light or dark theme, TV and referee are
+  fixed high-contrast dark (UI_SPEC.md). Error boundary and a 404 page included, because
+  UI_SPEC.md asks for designed error states. Translation layer in `src/i18n` with every
+  string going through `useT()`. Also enabled Firestore delete protection on snc-prod.
+- Decisions:
+  - Translation layer hand-rolled with typed keys; see D-18 for why, it is the mechanism
+    that stops P6.12 shipping a half-translated Tamil screen.
+  - Tailwind 4 (CSS-first, `@tailwindcss/vite`, no `tailwind.config.js`).
+  - React Router in declarative mode (`BrowserRouter`), not framework mode: we are a
+    static SPA on Cloudflare with no SSR (D-03).
+  - Routes load eagerly. Code splitting per audience is worth measuring in Phase 5, not
+    guessing now.
+  - The `Shell` placeholder echoes the route parameters, so a misconfigured router is
+    visible rather than hidden behind a heading that looks right.
+  - Installed majors are newer than the docs assumed: React 19, React Router 8,
+    TypeScript 7, Vite 8, Tailwind 4. Router 8 still exports the declarative primitives
+    (checked) and the strict TypeScript 7 typecheck is clean.
+- Verified: `tsc --noEmit` clean under strict plus `noUncheckedIndexedAccess` and
+  `exactOptionalPropertyTypes`; `vite build` succeeds (266 KB, 84 KB gzipped); a script
+  compared the route table in ARCHITECTURE.md section 4 against `App.tsx` and found all
+  21 present, none missing, none extra.
+- Open questions / blockers:
+  - **The repository path contains `&` (`C:\dev\S&C`), which breaks every npm lifecycle
+    script on Windows.** npm writes `.bin` shims that run through `cmd.exe`, where `&`
+    separates commands, so `npm run typecheck` fails with
+    `'C\node_modules\.bin\' is not recognized`. Binaries had to be invoked directly
+    (`node node_modules/typescript/bin/tsc`). Fix: rename the working copy to a path with
+    no `&`, for example `C:\dev\SnC`. Linux CI is unaffected, but P1.6 defines the eight
+    root scripts and the daily development loop depends on them, so this should be fixed
+    before P1.6. Setting npm's `script-shell` to bash would also work but is per-machine
+    configuration that a future developer would have to rediscover, which conflicts with
+    the project's survive-the-developers goal.
+  - No component tests. That needs jsdom and testing-library, the docs list no cases for
+    P1.2, and asserting that a placeholder renders is low value. Revisit when the Phase 4
+    referee screen has behaviour worth testing.
+- Next step: P1.3 (engine package with Vitest and the domain types from DATA_MODEL.md).
+
+## 2026-11-26 · P1.3 · engine package, Vitest and the domain types
+- Done: `packages/engine` has its own strict tsconfig (no DOM lib, so a stray browser
+  API cannot compile), a Vitest config running in plain Node, and `test`, `test:watch`
+  and `typecheck` scripts. Domain types from DATA_MODEL.md in four files: `common.ts`
+  (time, ID aliases, the closed string sets), `stage.ts` (stage config, scoring rules,
+  template), `firestore.ts` (every document shape, slot references, match result),
+  `realtime.ts` (live record, claim, secret, admin mirror, path helpers). `src/index.ts`
+  re-exports all four.
+- Decisions:
+  - Time is `Instant`, epoch milliseconds; see D-19. This is the one choice here that
+    constrains later work, because P3.1 owns the only conversion.
+  - IDs are plain `string` aliases, not branded types, on the owner's instruction to keep
+    things simple. The aliases still document intent at no cost. If an ID mix-up ever
+    does cause a wrong bracket resolution, branding is the fix to reach for.
+  - Each closed set ships as a `const` array plus the type derived from it, with one
+    shared `isOneOf` guard rather than a guard per union. P2.11 validates imported
+    template JSON against these arrays and P3.1 checks them when decoding.
+  - Unions are string literals, never TypeScript `enum`: TypeScript 7 treats `enum` as
+    non-erasable syntax, and literals match the stored strings exactly.
+  - `StageConfig` is a discriminated union on `type`, so a switch over league, groups and
+    knockout is exhaustive at compile time.
+  - `GroupsStage` holds both `groupCount` and `groupSize` as `number | null`, since
+    DATA_MODEL.md says one of the two. Enforcing exactly one is P2.11 validation, not
+    something the type can state.
+  - Realtime paths come from `realtimePaths` helpers so a path is never spelled by hand
+    in two places, and admin emails encode dots as commas in one function.
+- Docs corrected in this commit: DATA_MODEL.md said every document has an updated-at time
+  "unless noted" but noted no exceptions; it now names auditLog and courtClaims as the
+  two, and records that the engine uses epoch milliseconds.
+- Verified: `npm run typecheck -w @snc/engine` clean; `npm test -w @snc/engine` 12 tests
+  pass; a temporary file in the web app imported engine types and values and typechecked,
+  proving the raw-TypeScript workspace link from P1.1 works in both directions. The
+  temporary file was removed.
+- Also: the repository was renamed to `C:\dev\SnC`, so the `&` problem from P1.2 is gone
+  and `npm run` scripts work normally again. P1.6 is unblocked.
+- Open questions / blockers: none for Phase 1. Phase 0 still needs P0.1, P0.4 (App Check
+  via reCAPTCHA Enterprise, D-17), P0.5 and P0.6.
+- Next step: P1.4 (firebase folder with emulator config and deny-all rules for both
+  databases).
+
+## 2026-11-26 · P1.4 · firebase folder, deny-all rules (verification blocked)
+- Done: `firebase/` now holds `firebase.json` (pinned emulator ports: auth 9099,
+  Firestore 8080, Realtime Database 9000, UI 4000, singleProjectMode), `.firebaserc`,
+  `firestore.rules` and `database.rules.json` both denying every read and write, and an
+  empty `firestore.indexes.json` for P3.4 to fill.
+- Decisions:
+  - The emulators run under the project ID `demo-snc`. Firebase treats a `demo-` prefix
+    specially and refuses to reach any real cloud project with it, which turns "never
+    point local development at prod" from a rule people must remember into something the
+    tooling enforces.
+  - `.firebaserc` names only `dev`. Prod is deliberately absent, so a stray
+    `firebase deploy` from a laptop cannot resolve it; CI passes
+    `--project snc-prod-73911` explicitly (OPERATIONS.md section 2).
+  - Deny-all from the start means there is never a window where a database is open.
+  - `firebase.json` lives in `firebase/` to match the layout table in CLAUDE.md, so CLI
+    calls need `--config firebase/firebase.json`. P1.6 wraps that in the root
+    `emulators` script and P7.1 in the deploy workflow, so nobody types it by hand.
+  - Rules tests stay in P3.5, where SECURITY.md section 7 lists the cases and
+    `@firebase/rules-unit-testing` is worth adding. A throwaway deny-all test now would
+    be deleted in Phase 3.
+- **Blocker: P1.4 is not ticked.** The files exist and all JSON parses, but the
+  emulators have never started, so the rules files are unproven. `firebase-tools` 15
+  refuses to run on Java before 21 ("no longer supports Java version before 21") and
+  this machine has Temurin 17 only, which is also the only JDK installed. Install a JDK
+  21 or newer (for example `winget install EclipseAdoptium.Temurin.21.JDK`), then run
+  `firebase emulators:start --config firebase/firebase.json --project demo-snc` and
+  confirm both rules files compile and the ports listen. PLAN.md P0.7 and README.md now
+  say Java 21 or newer instead of just Java.
+- Next step: finish the P1.4 verification once Java 21 is installed, then P1.5 (Firebase
+  client setup, which needs the snc-dev config already recorded in this log's P0.4
+  entries).
+
+## 2026-11-26 · P1.4 · emulator verification completed
+- Done: P1.4 is now ticked. Java 21 (Temurin 21.0.13) was installed with winget; its
+  installer set machine-level `JAVA_HOME` and `PATH`, so new terminals pick it up and
+  JDK 17 can stay. The emulators then started cleanly on the pinned ports: auth 9099,
+  Firestore 8080, Realtime Database 9000, UI 4000.
+- Verified, and worth recording because two obvious tests are misleading:
+  - Firestore denies a read and a write for an authenticated non-admin user, and the
+    error names our own file: `false for 'get' @ L12`, where line 12 of
+    `firebase/firestore.rules` is the `allow read, write: if false;` line. That proves
+    the file is loaded and compiled, not merely present.
+  - Realtime Database denies an unauthenticated read on the real namespace,
+    `demo-snc-default-rtdb`.
+  - **Misleading test 1:** the Firestore emulator REST API treats a request with no
+    `Authorization` header as admin, so it bypasses rules. Use an unsigned JWT
+    (`alg: none`, `aud` equal to the project ID) to get rules evaluated.
+  - **Misleading test 2:** a Realtime Database REST call with the wrong `?ns=` (for
+    example `demo-snc` instead of `demo-snc-default-rtdb`) silently creates a new
+    namespace with no rules, and every write to it succeeds. A permissive-looking
+    result there means the namespace is wrong, not that the rules are open.
+  - The `demo-` project prefix behaved as intended: the emulator logged that attempts to
+    reach non-emulated services for this project will fail.
+- Open questions / blockers:
+  - The emulators were started detached from a background shell and are still running.
+    Stopping them needs the java and firebase-tools processes killed, which the Claude
+    Code permission classifier blocked, so an owner has to close them (for example
+    `taskkill /IM java.exe /F`) or reboot. P1.6 should drive the emulators with
+    `firebase emulators:exec`, which starts them, runs the tests and shuts them down, so
+    this never recurs.
+  - P0.7 still unticked: Java 21 is now installed on this machine, but the task covers
+    all developers.
+- Next step: P1.5 (Firebase client setup: emulators in development, persistent Firestore
+  cache, configuration from environment variables).
+
+## 2026-11-26 · P1.5 · Firebase client setup
+- Done: `apps/web/src/firebase/config.ts` reads the six `VITE_FB_*` values plus
+  `VITE_FB_USE_EMULATORS` and fails loudly, naming any missing variable.
+  `apps/web/src/firebase/app.ts` is the only place that calls `initializeApp`, and
+  exports `auth`, `db` and `rtdb`. Firestore uses `persistentLocalCache` with
+  `persistentMultipleTabManager`. `main.tsx` imports it for its side effect, so Firebase
+  is ready before any screen asks. `.env.example` is committed and documents all three
+  ways to fill it in; `.env.local` holds emulator defaults and is git-ignored.
+- Decisions:
+  - A hard guard: if `VITE_FB_USE_EMULATORS` is true and the project ID does not start
+    with `demo-`, the app throws at startup. "Never point local development at prod"
+    is now enforced rather than remembered.
+  - Multi-tab persistent cache, because an admin keeps the control page open beside other
+    tabs and the single-tab manager would leave the rest without a cache. The cache is
+    also what keeps reloads from spending Firestore reads (D-02).
+  - `VITE_FB_DATABASE_URL` uses the `demo-snc-default-rtdb` subdomain locally, because
+    that subdomain is what sets the Realtime Database namespace and it has to match the
+    emulator's own namespace. A mismatch silently creates a second namespace with no
+    rules, which is the trap recorded in the P1.4 entry.
+  - Emulator ports are duplicated in `config.ts` with a comment that they must match
+    `firebase/firebase.json`. Importing the JSON across the workspace boundary would need
+    extra Vite file-system permissions for little gain.
+  - App Check stays out until P6.5 (D-17).
+- Dependency audit, decided not to "fix": `npm audit` reports 4 high-severity advisories
+  in `@grpc/grpc-js`, pulled in transitively by `@firebase/firestore`. They do not apply
+  to us and must not be auto-fixed:
+  - `npm audit fix --force` would downgrade `firebase` to 9.14.0, four majors back.
+  - `@grpc/grpc-js` is Firestore's Node transport. Checked the built bundle: zero
+    occurrences of `@grpc/grpc-js`, `getAuthContext`, `ChannelCredentials` or `http2`.
+    The only matches are Firestore's own `grpcFlowControlWindow` option and a GRPC
+    status-code mapper, so the vulnerable code never reaches a browser.
+  - Both advisories concern a gRPC *server* (unauthorized certificates via
+    `getAuthContext`, server error text sent to clients). We run no server
+    (non-negotiable 2). Recheck when the Phase 7 scripts add `firebase-admin`.
+- Verified: typecheck clean; `vite build` succeeds. **Bundle is now 993 KB raw, 303 KB
+  gzipped**, up from 84 KB before Firebase, and Vite warns about the 500 KB chunk limit.
+  Record this as the Phase 5 starting point: NFR "fast on a mid-range phone on 4G" will
+  need route-level code splitting, and the TV board should not be downloading admin code.
+- Not verified: no browser has loaded the app against the emulators yet, so anonymous
+  sign-in and a rules-denied read are still unproven end to end. P4.1 exercises both for
+  real with the referee claim.
+- Next step: P1.6 (root scripts: dev, emulators, test, test:rules, typecheck, lint,
+  build, seed), which should drive the emulators with `firebase emulators:exec` so no
+  stray processes are left behind.
+
+## 2026-11-26 · P1.6 · root scripts
+- Done: all eight scripts named in CLAUDE.md exist at the root and every one was run.
+  `dev`, `build` and `typecheck` delegate to the workspaces (`typecheck` and `test` use
+  `--workspaces --if-present`, so new workspaces are picked up without editing this
+  file). `lint` is `eslint .` over the whole repo. `emulators` and `test:rules` pass
+  `--config firebase/firebase.json --project demo-snc`, so nobody types that by hand.
+  `seed` points at `scripts/seed.mjs`, a stub that exits 1 naming P3.6, which keeps the
+  script name stable as CLAUDE.md requires.
+- Decisions:
+  - `test:rules` uses `firebase emulators:exec`, not `emulators:start`. It starts the
+    emulators, runs the tests and shuts them down, so the stray processes left behind in
+    P1.4 cannot happen again, and CI behaves the same as a laptop. Verified: ports were
+    free afterwards.
+  - It runs with `--passWithNoTests` so the script is green until P3.5 writes the real
+    rules tests, instead of failing for the next five tasks. P3.5 should drop that flag
+    once tests exist, otherwise an empty suite would silently pass forever.
+  - ESLint flat config, deliberately small: `js.configs.recommended` plus
+    `typescript-eslint` recommended, the react-hooks rules for the app only, and a short
+    list covering what types cannot see (`no-explicit-any`, `consistent-type-imports`,
+    `eqeqeq`, `prefer-const`). Strict TypeScript already catches most of what a large
+    rule set would.
+  - The engine's lint block declares no globals at all, so a stray `window` or `process`
+    in `packages/engine` fails lint as well as typecheck. That is non-negotiable 2 made
+    mechanical.
+  - Rejected oxlint, which would have been one dependency instead of five: ESLint is what
+    a future developer will already know, which matters more here than install size.
+- Verified, each script actually run: `lint` clean across the repo; `typecheck` clean in
+  both workspaces; `test` 12 passing; `test:rules` starts the emulators, runs vitest,
+  exits 0 and shuts them down; `build` succeeds; `seed` exits 1 with its pointer to
+  P3.6; `dev` serves 200 on `/` and on deep routes such as `/t/x/standings/g1`,
+  confirming the single-page-app fallback.
+- Gotcha for the next developer: Vite 8 binds `localhost` as IPv6 only, so
+  `curl http://127.0.0.1:5173` fails while `http://localhost:5173` and
+  `http://[::1]:5173` work. The emulator ports are IPv4 as usual.
+- Also: the stray emulators from P1.4 were stopped by PID.
+- Next step: P1.7 (CI workflow: install, lint, typecheck, test on every pull request),
+  which is the last task in Phase 1. It needs `actions/setup-java` pinned to 21 so a
+  runner image change cannot break `test:rules`.
+
+## 2026-11-26 · P1.7 · CI workflow (written, never yet run)
+- Done: `.github/workflows/ci.yml` with two jobs. `checks` runs `npm ci`, lint,
+  typecheck, test and build. `rules` pins Temurin 21 with `actions/setup-java`, caches
+  the emulator JARs and runs `npm run test:rules`. Triggers are every pull request plus
+  pushes to `main`, with `concurrency` cancelling superseded runs and
+  `permissions: contents: read`, since CI only reads: deploys are P7.1.
+- Decisions:
+  - **`firebase-tools` is now a root devDependency**, pinned at 15.37.0. Before this,
+    `test:rules` silently depended on whatever CLI a developer had installed globally,
+    and a CI runner has none. A fresh clone plus `npm ci` now has everything, which is
+    the "survive the original developers leaving" requirement applied to tooling.
+    Verified `test:rules` still passes using the local `node_modules/.bin/firebase`.
+  - Java 21 pinned explicitly rather than relying on the runner image, so an image change
+    cannot break the rules tests the week before an event.
+  - Node comes from `.nvmrc` via `node-version-file`, so the version lives in one place.
+  - Rules tests are a separate job: they need Java and a large emulator download, and
+    keeping them apart means a lint failure reports in seconds.
+  - `build` was added to the `checks` job even though PLAN.md lists only install, lint,
+    typecheck and test. A build break should not reach `main` when the check costs
+    half a second.
+  - Actions are pinned by major tag, not commit SHA. SHA pinning is stricter but makes
+    every bump a manual lookup; for a private club repository with two owners the major
+    tag is the reasonable trade.
+- **P1.7 is not ticked.** The workflow has never executed: nothing has been pushed to
+  `github.com/Smash-Chill/platform` yet, so there has been no pull request. Every
+  command it runs passes locally, and the lockfile does contain the 17 Linux native
+  binary entries that `npm ci` on ubuntu-latest needs (checked, because a lockfile built
+  only on Windows can be missing them). But "CI is green" is Phase 1's acceptance test
+  and it stays unproven until a real run.
+- Open questions / blockers:
+  - Pushing `main` and opening the first pull request needs an owner's go-ahead; it is
+    the first time this code leaves the laptop.
+  - The `gh` CLI is not installed on this machine, so the pull request has to be opened
+    in the browser or `gh` installed first.
+  - P0.2 still lists branch protection on `main` as outstanding. Once CI has run once,
+    the `checks` and `rules` jobs are the two status checks to require.
+- Next step: push, open a pull request, confirm both jobs pass, then tick P1.7 and close
+  out Phase 1. After that Phase 2 begins: the engine, tests first, from ENGINE.md.
+
+## 2026-11-26 · P1.7 · CI green, Phase 1 complete
+- Done: pushed for the first time. `main` starts at the docs commit, Phase 1 went up as
+  branch `phase-1-scaffold`, and pull request #1 is open at
+  https://github.com/Smash-Chill/platform/pull/1. Both CI jobs pass, so P1.7 is ticked
+  and Phase 1 meets its acceptance test. The `gh` CLI was installed per-user with winget
+  (the machine-wide MSI needs elevation and was cancelled; `--scope user` avoids it) and
+  authenticated as `darshansadashiva`.
+- **The first CI run failed, and the cause is worth remembering:** the rules job aborted
+  with `Root path does not exist ... firebase/tests`. The directory had been created
+  locally with `mkdir` and left empty, and git does not track empty directories, so it
+  was never committed. It passed on the laptop *because* of that, which is the exact
+  class of bug CI exists to catch. `firebase/tests/README.md` now keeps the directory
+  present and carries the two warnings P3.5 needs.
+- Second fix in the same commit: the run warned that `actions/checkout@v4` and
+  `actions/setup-node@v4` target the deprecated Node 20. The current majors turned out to
+  be far newer than assumed, so they were checked rather than guessed and pinned at
+  checkout v7, setup-node v7, setup-java v6, cache v6. Worth rechecking these before each
+  season, like the free-tier limits.
+- Note on reading CI results: `gh run watch` printed a passing job last and exited 0
+  through a pipe, while the run as a whole had failed. Always confirm with
+  `gh run view --json conclusion,jobs`, which reports per-job results.
+- Phase 1 acceptance: the app runs against the emulators (P1.4 and P1.5, with the rules
+  proven loaded by line number) and CI is green. Both halves now hold.
+- Open questions / blockers:
+  - Pull request #1 is open and unreviewed. Per CLAUDE.md an owner merges; Claude does
+    not. The two status checks are now named, so branch protection on `main` can finally
+    be configured, which is the outstanding half of P0.2: require a pull request plus
+    `Lint, typecheck and unit tests` and `Security rules tests`.
+  - Phase 0 still needs P0.1, P0.4 (App Check via reCAPTCHA Enterprise, D-17), P0.5
+    and P0.6.
+- Next step: merge #1, then Phase 2 begins with P2.1, the scoring engine, tests first
+  from ENGINE.md section 1. Every test case listed there must exist by name.

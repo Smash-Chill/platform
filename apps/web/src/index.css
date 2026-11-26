@@ -1,0 +1,13 @@
+@import 'tailwindcss';
+
+/* Referee tap targets must be at least 64 px tall (CLAUDE.md conventions). Phase 4
+   builds the real controls; this is the shared floor for anything tappable. */
+@theme {
+  --spacing-tap: 4rem;
+}
+
+html {
+  /* Stop iOS from zooming the referee screen on a double tap mid-rally. */
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
+}

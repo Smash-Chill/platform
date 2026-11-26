@@ -2,7 +2,18 @@
 
 ## 1. Accounts
 
-All accounts are owned by smashandchill@gmail.com with a second human owner.
+All accounts are owned by smashandchill26@gmail.com with a second human owner.
+
+The two owner addresses, hard-coded in both rules files (SECURITY.md section 1). They
+must match the Google accounts exactly; a typo locks the club out of its own platform.
+
+| Owner | Google address |
+|---|---|
+| Club account (primary) | smashandchill26@gmail.com |
+| Committee member (co-owner) | darshansadashiva@gmail.com |
+
+The plain `smashandchill@gmail.com` was not available, hence the 26. Changing either
+address needs a pull request to both rules files and a deploy.
 
 | Service | Purpose | Who has access |
 |---|---|---|

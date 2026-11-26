@@ -1,0 +1,13 @@
+// Public surface of the engine package.
+//
+// Everything here is pure, deterministic TypeScript with no Firebase imports, so the
+// app, the TV board, the referee screen and the backup scripts all share one
+// implementation of the rules. Anything random takes a seed.
+//
+// P1.3 adds the domain types from DATA_MODEL.md; the behaviour in ENGINE.md arrives in
+// Phase 2, section by section.
+
+export * from './types/common.ts';
+export * from './types/stage.ts';
+export * from './types/firestore.ts';
+export * from './types/realtime.ts';

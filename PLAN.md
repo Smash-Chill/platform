@@ -22,10 +22,14 @@ screens: it proves the hardest promises (speed, offline, PIN) early.
 - [ ] P0.4 In both projects: Auth with Google and Anonymous only; Firestore (Standard,
       nearest region); Realtime Database (nearest region); both locked; App Check
       registered for the web app.
+      Verified except App Check, which is the only thing left: providers, Spark plan,
+      Firestore (Standard, asia-south1), Realtime Database (asia-southeast1), both
+      locked, owners. Use reCAPTCHA Enterprise, not v3 Classic (D-17).
 - [ ] P0.5 Cloudflare account owned by the club Gmail.
 - [ ] P0.6 Backup key pair generated; public key stored as an org secret; private key
       held by both owners outside GitHub.
-- [ ] P0.7 Developers install Node LTS, Firebase CLI, Java and Claude Code.
+- [ ] P0.7 Developers install Node LTS, Firebase CLI, Java 21 or newer and Claude Code.
+      firebase-tools 15 refuses to start the emulators on Java before 21.
 
 Acceptance: every service has two human owners; nothing depends on one person.
 Owners: the club Gmail (primary) and Darshan's personal account (co-owner; primary on
@@ -34,14 +38,14 @@ GitHub). More owners may join later; see docs/HANDOFF.md for the steps.
 ## Phase 1: Scaffold
 - [x] P1.1 Monorepo with npm workspaces (apps/web, packages/engine); Node version pinned;
       lockfile committed.
-- [ ] P1.2 Web app with React, Vite, strict TypeScript, Tailwind, React Router; empty
+- [x] P1.2 Web app with React, Vite, strict TypeScript, Tailwind, React Router; empty
       shells for every route in ARCHITECTURE.md section 4; translation layer in place.
-- [ ] P1.3 Engine package with Vitest; domain types from DATA_MODEL.md.
-- [ ] P1.4 Firebase folder with emulator config and deny-all rules for both databases.
-- [ ] P1.5 Firebase client setup: emulators in development, persistent Firestore cache,
+- [x] P1.3 Engine package with Vitest; domain types from DATA_MODEL.md.
+- [x] P1.4 Firebase folder with emulator config and deny-all rules for both databases.
+- [x] P1.5 Firebase client setup: emulators in development, persistent Firestore cache,
       configuration from environment variables.
-- [ ] P1.6 Root scripts: dev, emulators, test, test:rules, typecheck, lint, build, seed.
-- [ ] P1.7 CI workflow: install, lint, typecheck, test on every pull request.
+- [x] P1.6 Root scripts: dev, emulators, test, test:rules, typecheck, lint, build, seed.
+- [x] P1.7 CI workflow: install, lint, typecheck, test on every pull request.
 
 Acceptance: the app runs against the emulators; CI is green.
 
