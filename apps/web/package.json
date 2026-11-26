@@ -1,0 +1,10 @@
+{
+  "name": "@snc/web",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The one React app: public site, /tv, /ref, /admin",
+  "type": "module",
+  "dependencies": {
+    "@snc/engine": "*"
+  }
+}

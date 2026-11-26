@@ -1,0 +1,26 @@
+{
+  "name": "@snc/platform",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Smash and Chill badminton tournament platform",
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "packageManager": "npm@11.11.0",
+  "workspaces": [
+    "apps/web",
+    "packages/engine"
+  ],
+  "scripts": {
+    "dev": "echo \"not implemented until P1.6\" && exit 1",
+    "emulators": "echo \"not implemented until P1.6\" && exit 1",
+    "test": "echo \"not implemented until P1.6\" && exit 1",
+    "test:rules": "echo \"not implemented until P1.6\" && exit 1",
+    "typecheck": "echo \"not implemented until P1.6\" && exit 1",
+    "lint": "echo \"not implemented until P1.6\" && exit 1",
+    "build": "echo \"not implemented until P1.6\" && exit 1",
+    "seed": "echo \"not implemented until P1.6\" && exit 1"
+  }
+}
