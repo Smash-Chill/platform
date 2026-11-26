@@ -109,3 +109,16 @@ Entry format:
   - Phase 0 remainder: P0.1, P0.4 (App Check via reCAPTCHA Enterprise, see D-17), P0.5,
     P0.6.
 - Next step: unchanged, P1.2.
+
+## 2026-11-26 · P0.4 · owner confirmed the console checks
+- Done: the owner verified in the console, for both projects, the three things no API
+  exposes: Spark / no-cost plan, auth providers limited to Google and Anonymous, and the
+  second account added as project Owner. The second owner is
+  `darshansadashiva@gmail.com`; both owner addresses are now recorded in OPERATIONS.md
+  section 1, which is the single source for the two addresses that P3.2 hard-codes into
+  the rules files.
+- P0.4 stays unticked for one reason only: App Check is not yet registered. Everything
+  else in that task is verified.
+- Open questions / blockers: Firestore delete protection on snc-prod still disabled,
+  awaiting the owner's go-ahead. Phase 0 remainder: P0.1, P0.4 (App Check), P0.5, P0.6.
+- Next step: P1.2.

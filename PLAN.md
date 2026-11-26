@@ -22,6 +22,9 @@ screens: it proves the hardest promises (speed, offline, PIN) early.
 - [ ] P0.4 In both projects: Auth with Google and Anonymous only; Firestore (Standard,
       nearest region); Realtime Database (nearest region); both locked; App Check
       registered for the web app.
+      Verified except App Check, which is the only thing left: providers, Spark plan,
+      Firestore (Standard, asia-south1), Realtime Database (asia-southeast1), both
+      locked, owners. Use reCAPTCHA Enterprise, not v3 Classic (D-17).
 - [ ] P0.5 Cloudflare account owned by the club Gmail.
 - [ ] P0.6 Backup key pair generated; public key stored as an org secret; private key
       held by both owners outside GitHub.
