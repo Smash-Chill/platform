@@ -158,7 +158,7 @@ SECURITY.md.
 | playedEntryA, playedEntryB | entry IDs, optional | Recorded at Start: who actually played |
 | rules | scoring rules snapshot | Copied at draw lock |
 | status | one of: scheduled, live, done, walkover, retired, cancelled | "Playable" is derived, not stored |
-| result | group: games (list of score pairs), winner (A or B), reason (text), history (compressed point sequence) | |
+| result | group: games (list of score pairs), winner (A or B), reason (text), history (compressed point sequence) | A score pair is stored as `{a, b}`, not as a two-element array: Firestore rejects nested arrays. The engine uses tuples and the data layer converts. |
 | locked | yes/no | Locked matches reject referee writes |
 | version | number | Every write increases it by exactly one |
 | refereeName | text | From the court claim |
@@ -215,7 +215,7 @@ Admin read. Append only. Nobody can edit or delete.
 | adminMirror/{encodedEmail} | yes | Rules only | Owners (app writes it with the Firestore admins change). Encode dots as commas. |
 | secrets/{tournamentId}/{courtId} | pin | Admins | Admins |
 | claims/{tournamentId}/{courtId} | deviceId, pin, refereeName, claimedAt | The claiming device, admins | Device with the right PIN; admins |
-| live/{tournamentId}/{courtId} | matchId, a, b, games (list of score pairs), gameNo, status (idle, live, done), by, updatedAt | Public | Device holding a valid claim for that court; admins |
+| live/{tournamentId}/{courtId} | matchId, a, b, games (list of {a, b} maps, as in Firestore), gameNo, status (idle, live, done), by, updatedAt | Public | Device holding a valid claim for that court; admins |
 
 The live record carries only scores and the match ID. Names come from the Firestore
 match that every screen already has loaded.

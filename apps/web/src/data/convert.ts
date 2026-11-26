@@ -48,3 +48,24 @@ export function withoutUndefined<T extends object>(value: T): Partial<T> {
   }
   return result as Partial<T>;
 }
+
+/**
+ * Score pairs cross the storage boundary as `{a, b}` maps, because Firestore rejects
+ * nested arrays and a list of two-element arrays is exactly that. The engine keeps
+ * tuples, which are far nicer to compute with, so the conversion lives here with the
+ * Timestamp one.
+ */
+export function scorePairsToStored(
+  pairs: readonly (readonly [number, number])[],
+): { a: number; b: number }[] {
+  return pairs.map(([a, b]) => ({ a, b }));
+}
+
+export function storedToScorePairs(value: unknown): [number, number][] {
+  if (!Array.isArray(value)) return [];
+  return value.map((entry) => {
+    if (Array.isArray(entry)) return [Number(entry[0] ?? 0), Number(entry[1] ?? 0)];
+    const pair = entry as { a?: unknown; b?: unknown };
+    return [Number(pair.a ?? 0), Number(pair.b ?? 0)];
+  });
+}

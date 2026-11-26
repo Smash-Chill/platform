@@ -51,7 +51,9 @@ export function liveRecordPayload(
     matchId: record.matchId,
     a: record.a,
     b: record.b,
-    games: record.games.map(([a, b]) => [a, b]),
+    // {a, b} maps, not nested arrays: Firestore rejects those and the two stores keep
+    // the same shape so one converter serves both.
+    games: record.games.map(([a, b]) => ({ a, b })),
     gameNo: record.gameNo,
     status: record.status,
     by: record.by,

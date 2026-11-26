@@ -1,6 +1,68 @@
 {
   "rules": {
     ".read": false,
-    ".write": false
+    ".write": false,
+
+    "adminMirror": {
+      ".read": false,
+      ".write": false,
+      "$encodedEmail": {
+        ".write": "auth != null && auth.token.email_verified == true && (auth.token.email.toLowerCase() == 'smashandchill26@gmail.com' || auth.token.email.toLowerCase() == 'darshansadashiva@gmail.com')",
+        ".validate": "newData.isBoolean()"
+      }
+    },
+
+    "secrets": {
+      "$tournamentId": {
+        "$courtId": {
+          ".read": "auth != null && auth.token.email_verified == true && (auth.token.email.toLowerCase() == 'smashandchill26@gmail.com' || auth.token.email.toLowerCase() == 'darshansadashiva@gmail.com' || root.child('adminMirror').child(auth.token.email.toLowerCase().replace('.', ',')).val() == true)",
+          ".write": "auth != null && auth.token.email_verified == true && (auth.token.email.toLowerCase() == 'smashandchill26@gmail.com' || auth.token.email.toLowerCase() == 'darshansadashiva@gmail.com' || root.child('adminMirror').child(auth.token.email.toLowerCase().replace('.', ',')).val() == true)",
+          "pin": { ".validate": "newData.isString() && newData.val().length == 6" },
+          "$other": { ".validate": false }
+        }
+      }
+    },
+
+    "claims": {
+      "$tournamentId": {
+        "$courtId": {
+          ".read": "auth != null && (data.child('deviceId').val() == auth.uid || (auth.token.email_verified == true && (auth.token.email.toLowerCase() == 'smashandchill26@gmail.com' || auth.token.email.toLowerCase() == 'darshansadashiva@gmail.com' || root.child('adminMirror').child(auth.token.email.toLowerCase().replace('.', ',')).val() == true)))",
+          ".write": "auth != null && (newData.child('deviceId').val() == auth.uid && newData.child('pin').val() == root.child('secrets').child($tournamentId).child($courtId).child('pin').val() || (auth.token.email_verified == true && (auth.token.email.toLowerCase() == 'smashandchill26@gmail.com' || auth.token.email.toLowerCase() == 'darshansadashiva@gmail.com' || root.child('adminMirror').child(auth.token.email.toLowerCase().replace('.', ',')).val() == true)))",
+          ".validate": "newData.hasChildren(['deviceId', 'pin', 'refereeName', 'claimedAt'])",
+          "deviceId": { ".validate": "newData.isString()" },
+          "pin": { ".validate": "newData.isString()" },
+          "refereeName": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40" },
+          "claimedAt": { ".validate": "newData.val() == now" },
+          "$other": { ".validate": false }
+        }
+      }
+    },
+
+    "live": {
+      "$tournamentId": {
+        ".read": true,
+        "$courtId": {
+          ".read": true,
+          ".write": "auth != null && (root.child('claims').child($tournamentId).child($courtId).child('deviceId').val() == auth.uid && root.child('claims').child($tournamentId).child($courtId).child('pin').val() == root.child('secrets').child($tournamentId).child($courtId).child('pin').val() || (auth.token.email_verified == true && (auth.token.email.toLowerCase() == 'smashandchill26@gmail.com' || auth.token.email.toLowerCase() == 'darshansadashiva@gmail.com' || root.child('adminMirror').child(auth.token.email.toLowerCase().replace('.', ',')).val() == true)))",
+          ".validate": "newData.hasChildren(['matchId', 'a', 'b', 'gameNo', 'status', 'by', 'updatedAt'])",
+          "matchId": { ".validate": "newData.isString()" },
+          "a": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 99 && newData.val() % 1 == 0" },
+          "b": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 99 && newData.val() % 1 == 0" },
+          "games": {
+            "$gameIndex": {
+              ".validate": "newData.hasChildren(['a', 'b'])",
+              "a": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 99" },
+              "b": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 99" },
+              "$other": { ".validate": false }
+            }
+          },
+          "gameNo": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 5" },
+          "status": { ".validate": "newData.isString() && (newData.val() == 'idle' || newData.val() == 'live' || newData.val() == 'done')" },
+          "by": { ".validate": "newData.val() == auth.uid || (auth.token.email_verified == true && newData.val() == auth.token.email)" },
+          "updatedAt": { ".validate": "newData.val() == now" },
+          "$other": { ".validate": false }
+        }
+      }
+    }
   }
 }

@@ -66,10 +66,10 @@ Acceptance: every listed test case exists by name and passes.
 
 ## Phase 3: Data and rules (DATA_MODEL.md, SECURITY.md)
 - [x] P3.1 Typed data access for every Firestore collection and RTDB path.
-- [ ] P3.2 Firestore rules meeting SECURITY.md sections 2, 4 and 5.
-- [ ] P3.3 Realtime Database rules meeting SECURITY.md section 6.
-- [ ] P3.4 Firestore indexes from DATA_MODEL.md section 5.
-- [ ] P3.5 Rules tests for every item in SECURITY.md section 7 (write tests before rules).
+- [x] P3.2 Firestore rules meeting SECURITY.md sections 2, 4 and 5.
+- [x] P3.3 Realtime Database rules meeting SECURITY.md section 6.
+- [x] P3.4 Firestore indexes from DATA_MODEL.md section 5.
+- [x] P3.5 Rules tests for every item in SECURITY.md section 7 (write tests before rules).
 - [ ] P3.6 Seed script: owners, two admins, one tournament, two categories, six groups,
       four courts with PINs, sample registrations and players.
 

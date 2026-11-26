@@ -37,7 +37,14 @@ import {
   type Tournament,
 } from '@snc/engine';
 import { db } from '../firebase/app.ts';
-import { fromInstant, toInstant, toOptionalInstant, withoutUndefined } from './convert.ts';
+import {
+  fromInstant,
+  scorePairsToStored,
+  storedToScorePairs,
+  toInstant,
+  toOptionalInstant,
+  withoutUndefined,
+} from './convert.ts';
 
 /** Fields that hold a time, per collection, so one list drives every converter. */
 type TimeFields<T> = readonly (keyof T & string)[];
@@ -87,7 +94,27 @@ const categoryConverter = converterFor<Category>(['updatedAt']);
 const registrationConverter = converterFor<Registration>(['createdAt', 'updatedAt']);
 const entryConverter = converterFor<Entry>(['updatedAt']);
 const groupConverter = converterFor<Group>(['updatedAt'], ['finalizedAt']);
-const matchConverter = converterFor<Match>(['updatedAt'], ['startedAt', 'finishedAt']);
+const matchTimeConverter = converterFor<Match>(['updatedAt'], ['startedAt', 'finishedAt']);
+
+/**
+ * The match converter also maps the games in a result, which are stored as {a, b} maps
+ * rather than nested arrays (DATA_MODEL.md section 2).
+ */
+const matchConverter: FirestoreDataConverter<Match> = {
+  toFirestore(value) {
+    const raw = matchTimeConverter.toFirestore(value) as Record<string, unknown>;
+    const result = raw.result as { games?: readonly (readonly [number, number])[] } | undefined;
+    if (result?.games !== undefined) {
+      raw.result = { ...result, games: scorePairsToStored(result.games) };
+    }
+    return raw;
+  },
+  fromFirestore(snapshot, options) {
+    const value = matchTimeConverter.fromFirestore(snapshot, options) as Match;
+    if (value.result === undefined) return value;
+    return { ...value, result: { ...value.result, games: storedToScorePairs(value.result.games) } };
+  },
+};
 const courtSecretConverter = converterFor<CourtSecret>(['rotatedAt', 'updatedAt']);
 const courtClaimConverter = converterFor<CourtClaim>(['claimedAt']);
 const auditEntryConverter = converterFor<AuditEntry>(['at']);
