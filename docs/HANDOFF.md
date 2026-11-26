@@ -389,3 +389,36 @@ Entry format:
     the `checks` and `rules` jobs are the two status checks to require.
 - Next step: push, open a pull request, confirm both jobs pass, then tick P1.7 and close
   out Phase 1. After that Phase 2 begins: the engine, tests first, from ENGINE.md.
+
+## 2026-11-26 · P1.7 · CI green, Phase 1 complete
+- Done: pushed for the first time. `main` starts at the docs commit, Phase 1 went up as
+  branch `phase-1-scaffold`, and pull request #1 is open at
+  https://github.com/Smash-Chill/platform/pull/1. Both CI jobs pass, so P1.7 is ticked
+  and Phase 1 meets its acceptance test. The `gh` CLI was installed per-user with winget
+  (the machine-wide MSI needs elevation and was cancelled; `--scope user` avoids it) and
+  authenticated as `darshansadashiva`.
+- **The first CI run failed, and the cause is worth remembering:** the rules job aborted
+  with `Root path does not exist ... firebase/tests`. The directory had been created
+  locally with `mkdir` and left empty, and git does not track empty directories, so it
+  was never committed. It passed on the laptop *because* of that, which is the exact
+  class of bug CI exists to catch. `firebase/tests/README.md` now keeps the directory
+  present and carries the two warnings P3.5 needs.
+- Second fix in the same commit: the run warned that `actions/checkout@v4` and
+  `actions/setup-node@v4` target the deprecated Node 20. The current majors turned out to
+  be far newer than assumed, so they were checked rather than guessed and pinned at
+  checkout v7, setup-node v7, setup-java v6, cache v6. Worth rechecking these before each
+  season, like the free-tier limits.
+- Note on reading CI results: `gh run watch` printed a passing job last and exited 0
+  through a pipe, while the run as a whole had failed. Always confirm with
+  `gh run view --json conclusion,jobs`, which reports per-job results.
+- Phase 1 acceptance: the app runs against the emulators (P1.4 and P1.5, with the rules
+  proven loaded by line number) and CI is green. Both halves now hold.
+- Open questions / blockers:
+  - Pull request #1 is open and unreviewed. Per CLAUDE.md an owner merges; Claude does
+    not. The two status checks are now named, so branch protection on `main` can finally
+    be configured, which is the outstanding half of P0.2: require a pull request plus
+    `Lint, typecheck and unit tests` and `Security rules tests`.
+  - Phase 0 still needs P0.1, P0.4 (App Check via reCAPTCHA Enterprise, D-17), P0.5
+    and P0.6.
+- Next step: merge #1, then Phase 2 begins with P2.1, the scoring engine, tests first
+  from ENGINE.md section 1. Every test case listed there must exist by name.
