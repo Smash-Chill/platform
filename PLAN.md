@@ -114,9 +114,9 @@ Acceptance: fast on a mid-range phone on 4G; fallback works when live is unavail
 - [x] P6.4 New tournament wizard.
 - [x] P6.5 Registration form with App Check, window, validation, consent.
 - [x] P6.6 Entries review: phone matching, pairing, fees, walk-ins.
-- [ ] P6.7 Players: search, edit, opt-out, merge (with rating recalculation), delete
+- [x] P6.7 Players: search, edit, opt-out, merge (with rating recalculation), delete
       private data.
-- [ ] P6.8 Draw: propose, balance report, drag, re-roll, lock (creates matches with
+- [x] P6.8 Draw: propose, balance report, drag, re-roll, lock (creates matches with
       references, rules snapshots and queues).
 - [ ] P6.9 Control page: courts and PINs, queues, matches (correct, lock, replay),
       group finalization, conflicts, audit log.

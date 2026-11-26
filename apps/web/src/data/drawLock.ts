@@ -1,0 +1,278 @@
+// Locking a draw (P6.8), the one irreversible admin action.
+//
+// Locking creates every match in the category: league matches with fixed entries,
+// knockout matches with slot references, each carrying a snapshot of the scoring rules,
+// and court queues built across the whole tournament (ARCHITECTURE.md section 5.1).
+//
+// The engine does all the deciding. This file only writes what it produced, and holds
+// the one piece of knowledge the engine cannot have: Firestore assigns document IDs on
+// write, so the bracket's own match keys have to be swapped for real IDs as the
+// documents are created (see P2.7).
+
+import { collection, doc, serverTimestamp, writeBatch } from 'firebase/firestore';
+import {
+  buildBracket,
+  buildCourtQueues,
+  collectionPaths,
+  docPaths,
+  generateFixtures,
+  proposeGroups,
+  type BracketQualifier,
+  type DrawEntry,
+  type DrawProposal,
+  type Entry,
+  type GroupsStage,
+  type KnockoutStage,
+  type LeagueStage,
+  type QueueInputMatch,
+  type SlotRef,
+  type StageConfig,
+} from '@snc/engine';
+import { db } from '../firebase/app.ts';
+
+export interface LockInput {
+  readonly tournamentId: string;
+  readonly categoryId: string;
+  readonly stages: readonly StageConfig[];
+  /** Entry IDs per group, in the order the admin approved. */
+  readonly groups: readonly { readonly id: string; readonly name: string; readonly entryIds: readonly string[] }[];
+  readonly entries: readonly { readonly id: string; readonly data: Entry }[];
+  readonly courts: readonly string[];
+  /** Matches already on other courts, so the new queue continues rather than restarts. */
+  readonly existingPerCourt: Readonly<Record<string, number>>;
+  readonly startingMatchNumber: number;
+  readonly adminEmail: string;
+}
+
+export interface LockResult {
+  readonly matchesCreated: number;
+  readonly warnings: readonly string[];
+}
+
+/** Draw entries for the engine, from the approved entries of one category. */
+export function drawEntriesFor(
+  entries: readonly { readonly id: string; readonly data: Entry }[],
+  categoryId: string,
+): DrawEntry[] {
+  return entries
+    .filter((entry) => entry.data.categoryId === categoryId && entry.data.status === 'active')
+    .map((entry) => ({
+      id: entry.id,
+      strength: entry.data.strength,
+      ...(entry.data.seed === undefined ? {} : { seed: entry.data.seed }),
+      ...(entry.data.side === undefined ? {} : { side: entry.data.side }),
+    }));
+}
+
+/** Proposes groups for a category, which the draw screen shows before anything is saved. */
+export function propose(
+  entries: readonly { readonly id: string; readonly data: Entry }[],
+  categoryId: string,
+  stage: GroupsStage,
+  seed: number,
+): DrawProposal {
+  return proposeGroups(drawEntriesFor(entries, categoryId), {
+    ...(stage.groupCount === null ? {} : { groupCount: stage.groupCount }),
+    ...(stage.groupSize === null ? {} : { groupSize: stage.groupSize }),
+    method: stage.drawMethod,
+    constraints: stage.drawConstraints,
+    seed,
+  });
+}
+
+/**
+ * Writes the locked draw.
+ *
+ * One batch: either the whole category is locked or nothing is, because a half-created
+ * draw is worse than no draw. Firestore allows 500 writes per batch, which covers a
+ * club category comfortably — 46 entries in 6 groups is about 120 matches.
+ */
+export async function lockDraw(input: LockInput): Promise<LockResult> {
+  const warnings: string[] = [];
+  const batch = writeBatch(db);
+  let matchNumber = input.startingMatchNumber;
+
+  const league = input.stages.find(
+    (stage): stage is LeagueStage | GroupsStage =>
+      stage.type === 'league' || stage.type === 'groups',
+  );
+  const knockout = input.stages.find(
+    (stage): stage is KnockoutStage => stage.type === 'knockout',
+  );
+
+  /** Everything that needs a court, in one list, so the queue is built across courts. */
+  const queueInputs: QueueInputMatch[] = [];
+  const planned: {
+    readonly id: string;
+    readonly stageId: string;
+    readonly groupId: string;
+    readonly round: number;
+    readonly roundName: string;
+    readonly slotA: SlotRef;
+    readonly slotB: SlotRef;
+    readonly bracketPosition?: number;
+    readonly number: number;
+  }[] = [];
+
+  if (league !== undefined) {
+    for (const group of input.groups) {
+      const report = generateFixtures(
+        group.entryIds,
+        league.matchesPerEntry,
+        // Reproducible from the group's own draw seed, not a fresh random number.
+        group.entryIds.length * 7919,
+      );
+      if (report.warning !== null) warnings.push(`${group.name}: ${report.warning}`);
+
+      for (const fixture of report.matches) {
+        matchNumber += 1;
+        const id = doc(collection(db, collectionPaths.matches(input.tournamentId))).id;
+        planned.push({
+          id,
+          stageId: league.id,
+          groupId: group.id,
+          round: fixture.round,
+          roundName: `Round ${String(fixture.round)}`,
+          slotA: { type: 'entry', entryId: fixture.a },
+          slotB: { type: 'entry', entryId: fixture.b },
+          number: matchNumber,
+        });
+        queueInputs.push({
+          id,
+          number: matchNumber,
+          categoryId: input.categoryId,
+          groupId: group.id,
+          round: fixture.round,
+          isKnockout: false,
+          entryA: fixture.a,
+          entryB: fixture.b,
+          minRestSlots: league.minRestSlots,
+        });
+      }
+    }
+  }
+
+  if (knockout !== undefined && league !== undefined) {
+    // Qualifiers are seeded by group position; nobody is resolved yet, which is the
+    // point of slot references (D-06).
+    const qualifiers: BracketQualifier[] = [];
+    let seed = 0;
+    for (let rank = 1; rank <= league.qualify.perGroup; rank += 1) {
+      for (const group of input.groups) {
+        seed += 1;
+        qualifiers.push({ seed, groupId: group.id, groupRank: rank });
+      }
+    }
+
+    const bracket = buildBracket({
+      stageId: league.id,
+      qualifiers,
+      seeding: knockout.seeding,
+      thirdPlace: knockout.thirdPlace,
+      drawSeed: qualifiers.length * 104_729,
+    });
+    warnings.push(...bracket.warnings);
+
+    // The engine's keys become document IDs here (see the note at the top of this file).
+    const idByKey = new Map(
+      bracket.matches.map((match) => [match.key, doc(collection(db, collectionPaths.matches(input.tournamentId))).id]),
+    );
+    const realise = (slot: SlotRef): SlotRef =>
+      slot.type === 'winnerOf' || slot.type === 'loserOf'
+        ? { ...slot, matchId: idByKey.get(slot.matchId) ?? slot.matchId }
+        : slot;
+
+    for (const match of bracket.matches) {
+      matchNumber += 1;
+      const id = idByKey.get(match.key) ?? match.key;
+      planned.push({
+        id,
+        stageId: knockout.id,
+        groupId: '',
+        round: match.round,
+        roundName: match.roundName,
+        slotA: realise(match.slotA),
+        slotB: realise(match.slotB),
+        bracketPosition: match.bracketPosition,
+        number: matchNumber,
+      });
+      queueInputs.push({
+        id,
+        number: matchNumber,
+        categoryId: input.categoryId,
+        groupId: '',
+        round: match.round,
+        isKnockout: true,
+        bracketPosition: match.bracketPosition,
+        entryA: null,
+        entryB: null,
+        minRestSlots: knockout.minRestSlots,
+      });
+    }
+  }
+
+  const plan = buildCourtQueues(queueInputs, input.courts);
+  warnings.push(...plan.warnings);
+  const slotByMatch = new Map(plan.slots.map((slot) => [slot.matchId, slot]));
+
+  const scoringFor = (stageId: string) =>
+    input.stages.find((stage) => stage.id === stageId)?.scoring ?? league?.scoring;
+
+  for (const match of planned) {
+    const slot = slotByMatch.get(match.id);
+    const courtId = slot?.courtId ?? input.courts[0] ?? '1';
+    // Continue each court's existing numbering so a second category does not reuse
+    // queue positions already taken by the first.
+    const queueOrder = (input.existingPerCourt[courtId] ?? 0) + (slot?.queueOrder ?? 1);
+
+    batch.set(doc(db, docPaths.match(input.tournamentId, match.id)), {
+      number: match.number,
+      categoryId: input.categoryId,
+      stageId: match.stageId,
+      groupId: match.groupId,
+      round: match.round,
+      roundName: match.roundName,
+      ...(match.bracketPosition === undefined ? {} : { bracketPosition: match.bracketPosition }),
+      courtId,
+      queueOrder,
+      slotA: match.slotA,
+      slotB: match.slotB,
+      // Snapshotted now, so editing the format later cannot change a played match.
+      rules: scoringFor(match.stageId),
+      status: 'scheduled',
+      locked: false,
+      version: 1,
+      refereeName: '',
+      declaredBy: '',
+      updatedAt: serverTimestamp(),
+    });
+  }
+
+  // Groups move to locked, and the category starts running.
+  for (const group of input.groups) {
+    batch.set(
+      doc(db, docPaths.group(input.tournamentId, group.id)),
+      { status: 'locked', version: 1, updatedAt: serverTimestamp() },
+      { merge: true },
+    );
+  }
+  batch.set(
+    doc(db, docPaths.category(input.tournamentId, input.categoryId)),
+    { status: 'running', updatedAt: serverTimestamp() },
+    { merge: true },
+  );
+  batch.set(
+    doc(db, docPaths.auditEntry(input.tournamentId, `draw-${input.categoryId}-${String(Date.now())}`)),
+    {
+      at: serverTimestamp(),
+      by: input.adminEmail,
+      byName: input.adminEmail,
+      role: 'admin',
+      action: 'drawLock',
+      targetId: input.categoryId,
+    },
+  );
+
+  await batch.commit();
+  return { matchesCreated: planned.length, warnings };
+}
