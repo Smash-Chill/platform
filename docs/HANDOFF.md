@@ -751,3 +751,50 @@ Entry format:
 - Verified: lint clean, typecheck clean, 244 tests pass with exit status 0.
 - Next step: P2.11, template validation, export and import (ENGINE.md section 11), the
   last task in Phase 2.
+
+## 2026-11-26 · P2.11 · templates, and Phase 2 complete
+- Done: `packages/engine/src/templates.ts` with `validateTemplate`, `exportTemplate`,
+  `importTemplate` and `TEMPLATE_SCHEMA_VERSION`. 268 tests pass in the engine.
+- Imported JSON is the one place data from outside the app reaches the engine, so the
+  input is `unknown` until checked and every rejection names a path such as
+  `categories[0].stages[0].tieBreaks[0]`.
+- Readings the document left open:
+  - Validation collects every error rather than throwing on the first, so an admin
+    fixing a file sees the whole list instead of one problem per attempt.
+  - Import refuses a file from a newer schema version, because it may carry settings this
+    build does not understand and would silently drop.
+  - Export fixes field order and sorts nothing, so export, import, export is
+    byte-identical. A test asserts that, not just that the objects match.
+- Mutation checks, all six caught: accepting both or neither of group count and group
+  size fails 2; qualification larger than the group fails 1; knockout without enough
+  qualifiers fails 1; unknown tie-break fails 2; a newer schema fails 1; validation never
+  failing at all fails 18.
+
+## 2026-11-26 · Phase 2 complete
+- All eleven tasks P2.1 to P2.11 are ticked. 268 tests, lint clean, typecheck clean in
+  both workspaces, web build succeeds.
+- **Phase 2 acceptance verified by script, not by eye: 47 of 47 test cases listed in
+  ENGINE.md are present by name.** The script lives in the handoff history rather than
+  the repo; it parses each section's `Tests:` block, splitting bullets, and for sections 9
+  to 11 splitting the single semicolon-separated sentence, then searches the test files.
+  Worth re-running at the end of any phase that adds engine behaviour.
+- Modules, all pure with no Firebase import: `scoring`, `fixtures`, `random`, `draw`,
+  `rating`, `standings`, `qualification`, `bracket`, `resolver`, `queue`, `conflicts`,
+  `templates`.
+- **What mutation testing bought.** Running the listed cases alone would have passed
+  seven implementations that were wrong in ways the documented examples cannot detect:
+  snake dealing degraded to round-robin; a doubles pair rated by sum instead of average;
+  `admin` not stopping tie-break refinement; raw totals instead of per-match comparison;
+  crossover ignoring the opposite-half rule (the document's own 12-from-6 example is the
+  one configuration that cannot catch it); group positions resolving before finalization;
+  and conflict detection skipping its status check. Every one of those is now covered by
+  a test that fails when the behaviour is broken. Treat "the listed cases pass" as a
+  floor, not a guarantee.
+- **Two mistakes worth remembering.** A scripted edit left a duplicated brace, so a test
+  file silently contributed zero tests while a filtered grep still printed a passing
+  line; always check the exit status and the per-file list. And three of my test
+  expectations were wrong rather than the code, each time about a chain of references or
+  a fixture that was impossible: work the chain by hand before changing an implementation.
+- Next step: Phase 3, data and rules. P3.1 is typed data access for every Firestore
+  collection and Realtime Database path, which is where `Instant` meets Firestore
+  `Timestamp` (D-19) and where the only conversion between them belongs.
