@@ -33,6 +33,13 @@ export const en = {
 
   // TV board
   'tv.board.title': 'Live board',
+  'tv.court': 'Court',
+  'tv.idle': 'No match',
+  'tv.matchesDone': 'matches done',
+  'tv.connected': 'Live',
+  'tv.disconnected': 'Reconnecting',
+  'tv.upNext': 'Up next',
+  'tv.noCourts': 'No courts are set up for this tournament yet.',
 
   // Referee
   'ref.claim.title': 'Choose a court',
@@ -96,6 +103,13 @@ export const en = {
   'score.synced': 'Synced',
   'score.waiting': 'Waiting for signal',
   'score.rejected': 'An admin changed this match. Your score is kept on this phone for review.',
+  'score.conflictBanner': 'An admin changed this match. Your last changes were kept on this phone for review, and scoring is now read-only. Ask an admin before carrying on.',
+  'score.restored': 'Score recovered from this phone.',
+  'score.takenOver': 'Court taken over',
+  'score.takenOverBy': 'Taken over by {name} at {time}.',
+  'score.takenOverUnknown': 'Another device has claimed this court.',
+  'score.takenOverKept': 'Anything you scored is still saved on this phone. Tell an admin if points are missing.',
+  'score.claimAgain': 'Claim the court again',
   'score.writeFailed': 'Could not save. The score is safe on this phone; it will be sent when the connection returns.',
 
   // Admin

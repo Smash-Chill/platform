@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Smash and Chill">
+  <!-- Placeholder mark. assets/Logo.jpeg is 864x1536, so it cannot be used as an icon
+       without a square crop; see docs/HANDOFF.md. -->
+  <rect width="512" height="512" rx="96" fill="#0f172a"/>
+  <circle cx="256" cy="196" r="62" fill="none" stroke="#ffffff" stroke-width="22"/>
+  <path d="M188 246 L256 414 L324 246" fill="none" stroke="#ffffff" stroke-width="22" stroke-linejoin="round"/>
+  <path d="M212 300 H300" stroke="#ffffff" stroke-width="16" stroke-linecap="round"/>
+</svg>

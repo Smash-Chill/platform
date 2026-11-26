@@ -1,0 +1,19 @@
+{
+  "name": "Smash and Chill",
+  "short_name": "S&C",
+  "description": "Live badminton scoring and tournament information for the Smash and Chill club.",
+  "start_url": "/ref",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

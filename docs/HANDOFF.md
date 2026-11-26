@@ -953,3 +953,50 @@ Entry format:
   covered by rules tests, but no tap has been recorded on a real phone.
 - Next step: P4.4 offline (state on the phone first, restore after reload, resend on
   reconnect), then P4.6 conflict banner, P4.7 board, P4.8 PWA.
+
+## 2026-11-26 · P4.4, P4.6, P4.7, P4.8 · offline, conflicts, board, PWA
+- P4.4 offline: `data/scoreStore.ts` writes the match state to localStorage on every
+  point, **before** any network write, so the phone is always the first place a point
+  lands. The state is restored synchronously on mount, so a reload shows the recovered
+  score rather than flashing 0-0. A pending write is resent on the browser's `online`
+  event; because scores are absolute (D-05) the latest state is enough and there is no
+  queue of points to replay in order. This is the one place browser storage is
+  load-bearing rather than a convenience, so every access is still guarded: a phone in
+  private mode scores fine, it just cannot recover after a reload.
+- P4.6: `useClaimWatch` reads a permission failure on the claim as the *answer* rather
+  than an error. The rules let a device read only a claim that names it, so when another
+  phone takes the court the listener starts failing, and that is precisely what has
+  happened. The taken-over screen therefore has to cope without the other referee's name,
+  because it cannot read it.
+  A rejected write (the version moved under us) sets a conflict, scoring goes read-only
+  and the banner says the local copy was kept for review (D-07).
+- P4.7 board: driven by the Realtime Database, so a board left on all day costs nothing
+  against the Firestore quota (D-02). Everything is sized in viewport units, so the same
+  component is a tile among four on a laptop and a full-screen scoreboard in single-court
+  mode (`/tv/:tid?court=3`). Connection indicator, match progress, up next, and a reload
+  every six hours so a board left running for days picks up a deploy.
+  **Deviation from UI_SPEC.md section 2:** the board does not yet show group tables. They
+  need the standings pages that Phase 5 builds; the live scores, up next and progress are
+  here. Worth revisiting in P5.1.
+- P4.8 PWA: hand-rolled manifest and service worker rather than `vite-plugin-pwa`, to
+  avoid a dependency. It caches at runtime instead of precaching a build manifest, which
+  needs no plugin and gives the same result from the second visit onward. Navigation is
+  network-first with a cached-shell fallback; assets are cache-first because they are
+  content-hashed. Firebase traffic is never cached: a stale score is worse than an error.
+- **Two things about P4.8 that need an owner, which is why it is not ticked:**
+  - **A service worker needs a secure context.** `localhost` is exempt but a LAN address
+    is not, so installing to the home screen cannot be tested over
+    `http://10.196.207.43:5173`. Either enable
+    `chrome://flags#unsafely-treat-insecure-origin-as-secure` for that origin on the test
+    phone, or wait for the Cloudflare deploy in P7.1 and test over HTTPS. The acceptance
+    line "referee screen opens with no signal after first install" is therefore not
+    verifiable here.
+  - **The icon is a placeholder.** `assets/Logo.jpeg` is 864x1536, so it cannot be a PWA
+    icon without a square crop. `apps/web/public/icon.svg` is a plain vector mark; iOS
+    home-screen icons also want a PNG. An owner should supply a square crop as 192 and
+    512 PNGs.
+  - `start_url` is `/ref`, because the installed app is for referees (D-04). Installing
+    from a public page therefore opens the referee screen, which is deliberate.
+- Verified: lint clean, typecheck clean, 283 engine tests, 123 rules tests, production
+  build serves the manifest, worker and icon with the right content types. **No tap, no
+  reload and no install has been exercised in a browser.**

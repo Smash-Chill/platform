@@ -46,6 +46,13 @@ export default tseslint.config(
     languageOptions: { globals: {} },
   },
 
+  // The service worker is neither a browser page nor Node: it has its own globals
+  // (self, caches, clients) and no DOM.
+  {
+    files: ['apps/web/public/sw.js'],
+    languageOptions: { globals: globals.serviceworker },
+  },
+
   // Config files and scripts run in Node.
   {
     files: ['**/*.config.{js,ts}', 'scripts/**/*.{js,mjs}', 'eslint.config.js'],

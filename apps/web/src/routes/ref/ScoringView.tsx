@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { MatchSide, ScoringRules } from '@snc/engine';
 import { finishMatch, type FinishKind } from '../../data/matches.ts';
+import { useClaimWatch } from '../../hooks/useClaimWatch.ts';
 import { useScoring } from '../../hooks/useScoring.ts';
 import { useWakeLock } from '../../hooks/useWakeLock.ts';
 import { useT } from '../../i18n/index.tsx';
@@ -29,14 +30,21 @@ interface Props {
  */
 export function ScoringView(props: Props) {
   const t = useT();
+  const [conflict, setConflict] = useState(false);
+  const claimWatch = useClaimWatch(props.tournamentId, props.courtId, props.deviceId);
+  const takenOver = claimWatch.status === 'takenOver';
+
   const scoring = useScoring({
     tournamentId: props.tournamentId,
     courtId: props.courtId,
     matchId: props.matchId,
     rules: props.rules,
     deviceId: props.deviceId,
+    // Once an admin has changed the match or another phone has the court, this device
+    // stops writing. The local copy is kept for an admin to review (D-07).
+    writable: !conflict && !takenOver,
   });
-  useWakeLock(true);
+  useWakeLock(!takenOver);
 
   const [confirming, setConfirming] = useState<FinishKind | null>(null);
   const [reason, setReason] = useState('');
@@ -87,7 +95,14 @@ export function ScoringView(props: Props) {
       props.onFinished();
       return;
     }
-    setFailure(outcome.failure === 'stale' ? t('score.rejected') : t('score.writeFailed'));
+    if (outcome.failure === 'stale') {
+      // The version moved under us: an admin corrected or locked this match. Stop
+      // writing and keep the local copy for them to review (D-07, ENGINE.md section 10).
+      setConflict(true);
+      setConfirming(null);
+      return;
+    }
+    setFailure(t('score.writeFailed'));
   }
 
   const syncLabel = {
@@ -96,6 +111,35 @@ export function ScoringView(props: Props) {
     synced: t('score.synced'),
     waiting: t('score.waiting'),
   }[scoring.sync];
+
+  if (takenOver) {
+    const at = claimWatch.status === 'takenOver' ? claimWatch.at : null;
+    const byName = claimWatch.status === 'takenOver' ? claimWatch.byName : '';
+    return (
+      <section className="mx-auto flex min-h-dvh w-full max-w-xl flex-col justify-center gap-5 px-5">
+        <h1 className="text-[clamp(1.5rem,6vw,2.5rem)] font-semibold">
+          {t('score.takenOver')}
+        </h1>
+        <p className="text-[clamp(1rem,3.2vw,1.25rem)] opacity-85">
+          {byName === ''
+            ? t('score.takenOverUnknown')
+            : t('score.takenOverBy', {
+                name: byName,
+                time: at === null ? '' : new Date(at).toLocaleTimeString(),
+              })}
+        </p>
+        <p className="text-[clamp(0.95rem,2.8vw,1.1rem)] opacity-70">
+          {t('score.takenOverKept')}
+        </p>
+        <a
+          href="/ref"
+          className="min-h-tap flex items-center justify-center rounded-xl bg-white text-[clamp(1.1rem,4vw,1.4rem)] font-semibold text-neutral-950"
+        >
+          {t('score.claimAgain')}
+        </a>
+      </section>
+    );
+  }
 
   return (
     <section className="flex min-h-dvh flex-col">
@@ -142,7 +186,7 @@ export function ScoringView(props: Props) {
             key={side}
             type="button"
             onClick={() => scoring.point(side)}
-            disabled={state.finished}
+            disabled={state.finished || conflict}
             className="flex flex-col items-center justify-center rounded-2xl border border-white/20 bg-white/5 active:bg-white/20 disabled:opacity-60"
           >
             <span className="px-3 text-center text-[clamp(1rem,3.5vw,1.5rem)] font-medium leading-tight">
@@ -160,6 +204,21 @@ export function ScoringView(props: Props) {
           </button>
         ))}
       </div>
+
+      {conflict && (
+        <p
+          role="alert"
+          className="mx-2 rounded-lg border border-amber-500/70 bg-amber-500/15 p-3 text-[clamp(0.9rem,2.8vw,1.05rem)]"
+        >
+          {t('score.conflictBanner')}
+        </p>
+      )}
+
+      {scoring.restored && !conflict && (
+        <p className="mx-2 rounded-lg border border-sky-500/50 bg-sky-500/10 p-3 text-[clamp(0.85rem,2.5vw,1rem)]">
+          {t('score.restored')}
+        </p>
+      )}
 
       {failure !== null && (
         <p role="alert" className="mx-2 rounded-lg border border-red-500/60 bg-red-500/10 p-3">
