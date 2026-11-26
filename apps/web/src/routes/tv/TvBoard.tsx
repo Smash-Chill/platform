@@ -1,6 +1,7 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useParams, useSearchParams } from 'react-router';
-import { useBoard, type BoardCourt } from '../../hooks/useBoard.ts';
+import { StandingsTable } from '../../components/StandingsTable.tsx';
+import { usePublicTournament } from '../../hooks/usePublicTournament.ts';
 import { useT } from '../../i18n/index.tsx';
 
 /** A quarter of a day, so a board left running all weekend reloads itself. */
@@ -14,7 +15,15 @@ const RELOAD_AFTER_MS = 6 * 60 * 60 * 1000;
  * section 2 requires this: the board is a TV, a laptop, a tablet or a spare phone, and a
  * fixed pixel size would be wrong on three of the four.
  */
-function CourtCard({ court, large }: { readonly court: BoardCourt; readonly large: boolean }) {
+interface CourtView {
+  readonly courtId: string;
+  readonly live: { readonly a: number; readonly b: number; readonly status: string; readonly matchId: string; readonly games: readonly (readonly [number, number])[] } | null;
+  readonly matchNumber: number | null;
+  readonly nameA: string;
+  readonly nameB: string;
+}
+
+function CourtCard({ court, large }: { readonly court: CourtView; readonly large: boolean }) {
   const t = useT();
   const live = court.live;
   const idle = live === null || live.status === 'idle' || live.matchId === '';
@@ -28,9 +37,9 @@ function CourtCard({ court, large }: { readonly court: BoardCourt; readonly larg
         <span className="font-semibold opacity-70" style={{ fontSize: 'clamp(0.8rem,1.6vw,1.5rem)' }}>
           {t('tv.court')} {court.courtId}
         </span>
-        {!idle && court.match !== null && (
+        {!idle && court.matchNumber !== null && (
           <span className="font-mono opacity-50" style={{ fontSize: 'clamp(0.7rem,1.2vw,1.1rem)' }}>
-            M{court.match.number}
+            M{court.matchNumber}
           </span>
         )}
       </header>
@@ -85,7 +94,43 @@ export function TvBoard() {
   const { tid = '' } = useParams();
   const [params] = useSearchParams();
   const single = params.get('court');
-  const board = useBoard(tid);
+  const data = usePublicTournament(tid);
+
+  const courts = useMemo<CourtView[]>(
+    () =>
+      (data.tournament?.courts ?? []).map((courtId) => {
+        const live = data.liveByCourt[courtId] ?? null;
+        const match =
+          live === null
+            ? undefined
+            : data.matches.find((candidate) => candidate.id === live.matchId);
+        return {
+          courtId,
+          live,
+          matchNumber: match?.data.number ?? null,
+          nameA: live === null ? '—' : data.nameOf(live.matchId, 'a'),
+          nameB: live === null ? '—' : data.nameOf(live.matchId, 'b'),
+        };
+      }),
+    [data],
+  );
+
+  const upNext = useMemo(
+    () =>
+      data.matches
+        .filter((match) => match.data.status === 'scheduled')
+        .sort((x, y) => x.data.queueOrder - y.data.queueOrder || x.data.number - y.data.number)
+        .slice(0, 5)
+        .map((match) => ({
+          number: match.data.number,
+          courtId: match.data.courtId,
+          a: data.nameOf(match.id, 'a'),
+          b: data.nameOf(match.id, 'b'),
+        })),
+    [data],
+  );
+
+  const done = data.matches.filter((match) => match.data.result !== undefined).length;
 
   // Kiosk behaviour: reload on a long timer, so a board left running for days picks up a
   // deploy and sheds any accumulated memory (UI_SPEC.md section 2).
@@ -96,51 +141,77 @@ export function TvBoard() {
     return () => clearTimeout(timer);
   }, []);
 
-  const courts =
-    single === null ? board.courts : board.courts.filter((court) => court.courtId === single);
+  const shown = single === null ? courts : courts.filter((court) => court.courtId === single);
 
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="flex flex-wrap items-baseline justify-between gap-3 px-[clamp(0.75rem,2vw,2rem)] py-[clamp(0.5rem,1vw,1rem)]">
         <h1 className="font-semibold" style={{ fontSize: 'clamp(1rem,2.4vw,2.5rem)' }}>
-          {board.tournament?.name ?? t('app.name')}
+          {data.tournament?.name ?? t('app.name')}
         </h1>
         <div className="flex items-center gap-3" style={{ fontSize: 'clamp(0.7rem,1.3vw,1.2rem)' }}>
           <span className="opacity-60">
-            {board.done}/{board.total} {t('tv.matchesDone')}
+            {done}/{data.matches.length} {t('tv.matchesDone')}
           </span>
           {/* Green, amber, red as UI_SPEC's general rules require. */}
           <span
             className={`rounded-full px-3 py-0.5 ${
-              board.connected
+              data.liveAvailable
                 ? 'bg-emerald-500/25 text-emerald-200'
                 : 'bg-red-500/25 text-red-200'
             }`}
           >
-            {board.connected ? t('tv.connected') : t('tv.disconnected')}
+            {data.liveAvailable ? t('tv.connected') : t('tv.disconnected')}
           </span>
         </div>
       </header>
 
       <main
         className={`grid flex-1 gap-[clamp(0.5rem,1.2vw,1.5rem)] px-[clamp(0.5rem,1.5vw,2rem)] pb-[clamp(0.5rem,1.5vw,2rem)] ${
-          courts.length <= 1
+          shown.length <= 1
             ? 'grid-cols-1'
             : 'grid-cols-[repeat(auto-fit,minmax(min(100%,22rem),1fr))]'
         }`}
       >
-        {courts.map((court) => (
-          <CourtCard key={court.courtId} court={court} large={courts.length === 1} />
+        {shown.map((court) => (
+          <CourtCard key={court.courtId} court={court} large={shown.length === 1} />
         ))}
-        {courts.length === 0 && (
+        {shown.length === 0 && (
           <p className="content-center text-center opacity-50" style={{ fontSize: 'clamp(1rem,3vw,2rem)' }}>
             {t('tv.noCourts')}
           </p>
         )}
       </main>
 
+      {/* Group tables. UI_SPEC.md section 2 puts these in the main area; they needed the
+          standings machinery Phase 5 built, which is why P4.7 shipped without them.
+          Hidden in single-court mode, where the score is the whole point. */}
+      {single === null && data.standings.length > 0 && (
+        <section className="border-t border-white/10 px-[clamp(0.75rem,2vw,2rem)] py-[clamp(0.4rem,1vw,1rem)]">
+          <div className="grid gap-[clamp(0.5rem,1.5vw,2rem)] md:grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))]">
+            {data.standings.slice(0, 6).map((standing) => (
+              <div key={standing.group.id} className="min-w-0">
+                <h3
+                  className="font-semibold opacity-70"
+                  style={{ fontSize: 'clamp(0.7rem,1.3vw,1.1rem)' }}
+                >
+                  {standing.group.data.name}
+                </h3>
+                <div style={{ fontSize: 'clamp(0.6rem,1.1vw,1rem)' }}>
+                  <StandingsTable
+                    rows={standing.rows.slice(0, 4)}
+                    entryNames={data.entryNames}
+                    provisional={standing.group.data.status !== 'finalized'}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Up next, hidden in single-court mode where the score is the whole point. */}
-      {single === null && board.upNext.length > 0 && (
+      {single === null && upNext.length > 0 && (
         <footer className="border-t border-white/10 px-[clamp(0.75rem,2vw,2rem)] py-[clamp(0.4rem,1vw,1rem)]">
           <h2 className="uppercase tracking-wide opacity-60" style={{ fontSize: 'clamp(0.65rem,1.1vw,1rem)' }}>
             {t('tv.upNext')}
@@ -149,7 +220,7 @@ export function TvBoard() {
             className="mt-1 flex flex-wrap gap-x-6 gap-y-1"
             style={{ fontSize: 'clamp(0.75rem,1.4vw,1.3rem)' }}
           >
-            {board.upNext.map((match) => (
+            {upNext.map((match) => (
               <li key={match.number} className="opacity-85">
                 <span className="font-mono opacity-60">M{match.number}</span>{' '}
                 <span className="opacity-60">({t('tv.court')} {match.courtId})</span> {match.a}

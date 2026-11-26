@@ -1000,3 +1000,49 @@ Entry format:
 - Verified: lint clean, typecheck clean, 283 engine tests, 123 rules tests, production
   build serves the manifest, worker and icon with the right content types. **No tap, no
   reload and no install has been exercised in a browser.**
+
+## 2026-11-27 · Phase 5 complete · public site
+- All six tasks P5.1 to P5.6 ticked. 283 engine tests, 123 rules tests, lint and
+  typecheck clean.
+- `usePublicTournament` is the one hook every public page and the board use: four
+  Firestore listeners scoped to a single tournament, plus one Realtime Database listener
+  for scores. Standings, qualification and slot resolution are computed on every render
+  from results, never stored, so no screen can show a stale table.
+- **The 4G requirement forced the biggest change in this phase.** The single bundle had
+  reached 318 KB gzipped. Two fixes: every screen now loads on demand, and the eager
+  `import './firebase/app.ts'` is gone from `main.tsx`. That side-effect import had
+  pinned about 300 KB to the initial bundle, so every visitor downloaded Firestore, the
+  Realtime Database and Auth before the first screen rendered. **Initial bundle: 88 KB
+  gzipped, down from 318.** Firestore arrives in a shared chunk with the first screen
+  that reads data.
+  - Measured chunk sizes are in `apps/web/vite.config.ts`, along with the next lever if
+    the public pages must get lighter: `firebase/firestore/lite` is roughly a third of the
+    size but has **no listeners**, so standings would refresh on page focus rather than
+    live. That is a behaviour trade-off for an owner to decide, not a silent optimisation.
+- The results-only fallback is wired to the real failure mode: Spark allows 100
+  simultaneous Realtime Database connections and running out presents as a listener
+  error, which flips the page to results with the notice UI_SPEC.md specifies.
+- An opted-out player profile reads **identically** to one that does not exist.
+  Otherwise the page becomes a way to check whether somebody is a club member. It also
+  follows a merge pointer rather than showing a dead record (D-10).
+- Qualifier marks are styled provisional until a group is finalized, because group
+  positions do not resolve until then (FR-RES-4).
+- P5.6 QR sheet: `qrcode-generator` added with the owner's approval (about 15 KB, no
+  dependencies). Codes are drawn from the encoder's module grid into real SVG rather than
+  through the library's `createSvgTag`, which returns a string and would need
+  `dangerouslySetInnerHTML`. Verified the output is a genuine QR by checking the three
+  finder patterns, not by looking at it. The encoder lands only in the QrSheet chunk
+  (8 KB gzipped), so it costs nothing for anyone who never prints the sheet. Each code
+  also prints its URL underneath: a creased sheet or an uncooperative camera should not
+  stop somebody reaching the page. PINs are deliberately not printed (SECURITY.md
+  section 3).
+- **The P4.7 deviation is closed.** The board now shows group tables, which needed the
+  standings machinery this phase built. `useBoard` was deleted and the board switched to
+  `usePublicTournament`: two hooks listening to the same collections would have doubled
+  the reads for a board left on all day.
+- Still open for an owner, carried over: a square PWA icon (the club logo is 864x1536),
+  and P4.8 cannot be verified over LAN HTTP because a service worker needs a secure
+  context — localhost or the P7.1 HTTPS deploy.
+- Next step: Phase 6, the admin screens. P6.1 is admin sign-in and the "Not an admin"
+  state. Phase 6 is the largest phase by task count and its acceptance is that a
+  non-developer admin runs a full mock tournament from creation to close using only the UI.

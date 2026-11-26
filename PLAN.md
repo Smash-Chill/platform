@@ -103,7 +103,7 @@ and the board is the laptop rather than a TV:
 - [x] P5.3 Group and bracket pages.
 - [x] P5.4 Player profile with opt-out handling.
 - [x] P5.5 Results-only fallback above the live connection limit.
-- [ ] P5.6 QR sheet.
+- [x] P5.6 QR sheet.
 
 Acceptance: fast on a mid-range phone on 4G; fallback works when live is unavailable.
 

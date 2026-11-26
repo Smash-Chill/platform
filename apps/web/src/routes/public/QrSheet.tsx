@@ -1,4 +1,5 @@
 import { useParams } from 'react-router';
+import { QrCode } from '../../components/QrCode.tsx';
 import { usePublicTournament } from '../../hooks/usePublicTournament.ts';
 import { useT } from '../../i18n/index.tsx';
 
@@ -9,19 +10,18 @@ import { useT } from '../../i18n/index.tsx';
  * deliberately not printed: a sheet taped to a wall would hand every court away, and
  * SECURITY.md section 3 keeps PIN cards separate.
  *
- * The codes themselves are rendered by `QrCode`, which needs an encoder dependency that
- * has not been approved yet; until it is, each tile shows its URL as text, which is
- * still usable — somebody can type it — and the layout is final.
+ * The URL is printed under each code as well. A creased sheet, a cracked camera or a
+ * phone that refuses to scan should not stop somebody reaching the page.
  */
-function QrPlaceholder({ url, label }: { readonly url: string; readonly label: string }) {
+function QrTile({ url, label }: { readonly url: string; readonly label: string }) {
   return (
     <div className="flex flex-col items-center gap-2">
-      <div className="grid aspect-square w-full place-items-center rounded-lg border-2 border-dashed border-current/40 p-3">
-        <span className="break-all text-center font-mono text-[0.65rem] leading-tight opacity-70">
-          {url}
-        </span>
+      <div className="w-full rounded-lg bg-white p-2">
+        <QrCode value={url} label={label} />
       </div>
-      <span className="text-center text-sm font-medium">{label}</span>
+      <span className="break-all text-center font-mono text-[0.7rem] leading-tight opacity-70">
+        {url}
+      </span>
     </div>
   );
 }
@@ -67,7 +67,7 @@ export function QrSheet() {
       </header>
 
       <div className="mx-auto mt-4 w-full max-w-sm">
-        <QrPlaceholder url={publicUrl} label={publicUrl} />
+        <QrTile url={publicUrl} label={t('qr.publicHeading')} />
       </div>
 
       <hr className="my-8 border-current/20" />
@@ -87,7 +87,7 @@ export function QrSheet() {
                 <p className="mb-2 text-center text-[clamp(1rem,3vw,1.25rem)] font-bold">
                   {t('qr.courtHeading', { court: courtId })}
                 </p>
-                <QrPlaceholder url={url} label={`${t('public.court')} ${courtId}`} />
+                <QrTile url={url} label={`${t('public.court')} ${courtId}`} />
               </div>
             );
           })}
