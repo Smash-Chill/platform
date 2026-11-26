@@ -108,8 +108,8 @@ and the board is the laptop rather than a TV:
 Acceptance: fast on a mid-range phone on 4G; fallback works when live is unavailable.
 
 ## Phase 6: Admin (FR-ACC-1, 2; FR-SET; FR-REG; FR-PLY; FR-DRW; FR-RES)
-- [ ] P6.1 Admin sign-in and "Not an admin" state.
-- [ ] P6.2 Team page for owners.
+- [x] P6.1 Admin sign-in and "Not an admin" state.
+- [x] P6.2 Team page for owners.
 - [ ] P6.3 Templates with import and export; BWF and quick club defaults.
 - [ ] P6.4 New tournament wizard.
 - [ ] P6.5 Registration form with App Check, window, validation, consent.
