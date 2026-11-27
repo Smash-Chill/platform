@@ -1095,3 +1095,42 @@ Entry format:
   a square PWA icon, P4.8 install verification over HTTPS, and Phase 0's P0.1, P0.5, P0.6.
 - Next step: Phase 7, operations and handover. P7.1 deploys to Cloudflare and snc-prod on
   merge to main, which is also what makes the PWA and App Check testable.
+
+## 2026-11-27 · end-to-end check in a real browser, before Phase 7
+- The Chrome extension became available, so the app was driven for the first time rather
+  than only typechecked. A full referee flow ran: claim court 3 with its PIN, start M13,
+  score to 20-20, 21-20, finish 22-20 and 21-0, then read the result back on the board,
+  the public page, the fixtures list and the group table.
+- **Everything in the chain worked**: QR preselection pre-selected the court; the claim
+  wrote to both databases; deuce appeared at 20-20 and game point at 21-20; Finish stayed
+  disabled until the engine said the match was over; the confirmation showed the final
+  score; the board updated live; and group A3 recomputed to 1W 0L +23 with the loser at
+  rank 4 — derived, never stored.
+- **Four bugs found by running it, none of which typecheck could have caught:**
+  1. **An anonymous referee session made the admin page a dead end.** The club shares one
+     phone: a volunteer claims a court, then an admin opens `/admin` on the same device
+     and saw "Not an admin" whose only button was Sign out. `AdminGate` now treats an
+     anonymous user as signed out and offers Google sign-in, with a line explaining that
+     signing in replaces the referee session.
+  2. **A finished match was listed under "Waiting on"** with the reason "this match is
+     already done". The court is not waiting for it. The queue now only contains matches
+     that could still be played; the engine keeps its own status guard.
+  3. **A finished court read as a live match at 0-0** on both the board and the control
+     page. `finishMatch` leaves the live record at `done` with 0-0, and both screens
+     treated anything other than `idle` as in progress. Only `live` counts now.
+  4. **Two screens were still P1.2 placeholders** and both were linked from live pages:
+     the club home (`/`) and the admin export page, which the dashboard links to. Both
+     built.
+- **Mobile layout audited, not guessed.** Every one of the 16 screens was rendered in a
+  390px iframe — media queries respond to iframe width, so it is a true phone render —
+  and measured for horizontal overflow. All sixteen: zero overflow. The admin screens
+  were already mobile-flexible; no layout changes were needed.
+- Method worth reusing: the extension's window resize did not reach the viewport, and
+  screenshots timed out on a busy page. The iframe audit was reliable and much faster,
+  and reading `innerText` from the frame checks content as well as layout.
+- To audit the signed-in admin screens, an owner session was created in the browser by
+  signing in with an unsigned token, which the Auth emulator accepts. No app code was
+  involved and it is worthless against a real project. The owner's Chrome is therefore
+  left signed in on localhost, and court 3 is claimed by that browser.
+- Not covered here, and still an owner's job: airplane mode mid-match, a reload while
+  offline, and the take-over check with a second browser profile. Those need a real phone.

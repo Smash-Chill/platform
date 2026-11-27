@@ -23,6 +23,21 @@ export const en = {
 
   // Public
   'public.home.title': 'Smash and Chill',
+  'home.loading': 'Loading tournaments...',
+  'home.liveNow': 'Happening now',
+  'home.upcoming': 'Coming up',
+  'home.past': 'Finished',
+  'home.open': 'Open',
+  'home.none': 'No tournaments yet. Check back when the club announces the next one.',
+  'home.refereeLink': 'Scoring a match? Open the referee screen.',
+
+  // Export
+  'export.intro': 'Download a copy of the tournament data as JSON.',
+  'export.privacy': 'Public data only: phone numbers are never included, even for an owner. The daily encrypted backup is the safety net, not this.',
+  'export.everything': 'Export everything',
+  'export.oneTournament': 'One tournament',
+  'export.download': 'Download',
+  'export.working': 'Preparing...',
   'public.tournament.title': 'Tournament',
   'public.liveNow': 'Live now',
   'public.upNext': 'Up next',
@@ -245,6 +260,9 @@ export const en = {
   'admin.signInWhy': 'Admins sign in with the Google account an owner added to the team.',
   'admin.signInWithGoogle': 'Sign in with Google',
   'admin.signInFailed': 'Sign-in did not complete.',
+  'admin.refereeSession':
+    'This device was last used to score a match. Signing in as an admin replaces that; ' +
+    'the referee can claim the court again afterwards.',
   'admin.notAdminTitle': 'Not an admin',
   'admin.notAdmin': '{email} is signed in but is not an active admin. Ask an owner to add you on the Team page.',
   'admin.ownersOnlyTitle': 'Owners only',

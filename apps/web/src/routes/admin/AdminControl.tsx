@@ -148,12 +148,13 @@ function Control({ email }: { readonly email: string }) {
                     {t('public.court')} {courtId}
                   </h2>
                   <span className="text-sm opacity-60">
-                    {live === undefined || live.status === 'idle'
+                    {/* Only a live record means a match in progress; 'done' sits at 0-0. */}
+                    {live === undefined || live.status !== 'live'
                       ? t('control.courtIdle')
                       : `${String(live.a)}-${String(live.b)}`}
                   </span>
                 </div>
-                {match !== undefined && (
+                {match !== undefined && live?.status === 'live' && (
                   <p className="mt-1 text-sm opacity-75">
                     M{match.data.number} · {data.nameOf(match.id, 'a')} v {data.nameOf(match.id, 'b')}
                     {match.data.refereeName !== '' && ` · ${match.data.refereeName}`}

@@ -27,7 +27,20 @@ export function AdminGate({ children, ownerOnly }: Props) {
     );
   }
 
-  if (session.user === null) {
+  /**
+   * An anonymous referee session is not an account.
+   *
+   * The club shares one phone: a volunteer claims a court, and later an admin opens
+   * /admin on the same device. Treating that anonymous user as "signed in but not an
+   * admin" showed a dead end whose only button was Sign out — found by actually opening
+   * the page after using the referee screen. An anonymous user is offered sign-in
+   * instead, and signing in with Google replaces the session.
+   */
+  const anonymous =
+    session.user !== null &&
+    (session.user.isAnonymous || (session.user.email ?? '') === '');
+
+  if (session.user === null || anonymous) {
     return (
       <section className="mx-auto w-full max-w-xl px-4 py-10">
         <h1 className="text-[clamp(1.4rem,4.5vw,2rem)] font-semibold">{t('admin.signInTitle')}</h1>
@@ -39,6 +52,9 @@ export function AdminGate({ children, ownerOnly }: Props) {
         >
           {t('admin.signInWithGoogle')}
         </button>
+        {anonymous && (
+          <p className="mt-4 text-sm opacity-70">{t('admin.refereeSession')}</p>
+        )}
         {session.error !== null && (
           <p role="alert" className="mt-4 text-sm opacity-70">
             {t('admin.signInFailed')} ({session.error})

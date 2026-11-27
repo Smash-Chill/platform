@@ -26,7 +26,10 @@ interface CourtView {
 function CourtCard({ court, large }: { readonly court: CourtView; readonly large: boolean }) {
   const t = useT();
   const live = court.live;
-  const idle = live === null || live.status === 'idle' || live.matchId === '';
+  // Only 'live' is a match in progress. A finished match leaves the record at 'done'
+  // with 0-0, and treating that as live made a finished court look like a fresh match
+  // about to start — found by playing a match through to the end.
+  const idle = live === null || live.status !== 'live' || live.matchId === '';
 
   const nameSize = large ? 'clamp(1.5rem,4vw,4rem)' : 'clamp(1rem,2.2vw,2rem)';
   const scoreSize = large ? 'clamp(6rem,28vw,22rem)' : 'clamp(3rem,9vw,8rem)';

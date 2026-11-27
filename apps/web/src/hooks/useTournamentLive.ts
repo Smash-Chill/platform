@@ -170,7 +170,17 @@ export function useCourtQueue(tournamentId: string, courtId: string): CourtQueue
       }
     }
 
-    const queue: QueuedMatch[] = courtMatchesRaw.map((match) => {
+    /**
+     * Only matches that could still be played belong in the queue.
+     *
+     * Found by running a match through: a finished match was being listed under
+     * "Waiting on" with the reason "this match is already done", which is noise — the
+     * court is not waiting for it. The engine keeps its own status guard; this stops a
+     * finished match ever reaching it.
+     */
+    const queue: QueuedMatch[] = courtMatchesRaw
+      .filter((match) => match.data.status === 'scheduled' || match.data.status === 'live')
+      .map((match) => {
       const resolution = resolutions.get(match.id);
       return {
         id: match.id,
