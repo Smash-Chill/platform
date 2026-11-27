@@ -208,7 +208,7 @@ function Entries({ email }: { readonly email: string }) {
       <h1 className="text-[clamp(1.5rem,5vw,2.25rem)] font-semibold tracking-tight">
         {t('admin.entries.title')}
       </h1>
-      <p className="mt-1 opacity-70">
+      <p className="mt-1 text-muted">
         {t('entries.summary', { entries: entries.length, registrations: registrations.length })}
       </p>
 
@@ -220,7 +220,7 @@ function Entries({ email }: { readonly email: string }) {
             onClick={() => setFilter(option)}
             aria-pressed={filter === option}
             className={`min-h-11 rounded-full border px-4 text-sm font-medium ${
-              filter === option ? 'border-current bg-current/10' : 'border-current/25'
+              filter === option ? 'border-brand bg-brand/15 text-brand' : 'border-line'
             }`}
           >
             {t(`entries.filter.${option}`)}
@@ -232,18 +232,18 @@ function Entries({ email }: { readonly email: string }) {
         {shown.map((row) => {
           const category = row.data.categoryId;
           return (
-            <li key={row.id} className="rounded-lg border border-current/15 p-4">
+            <li key={row.id} className="rounded-lg border border-line p-4">
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <span className="font-medium">
                   {row.data.players.map((player) => player.name).join(' & ')}
                 </span>
-                <span className="text-sm opacity-60">{category}</span>
+                <span className="text-sm text-muted">{category}</span>
                 {row.data.needsPartner && (
                   <span className="rounded bg-amber-500/20 px-2 text-xs uppercase">
                     {t('entries.needsPartner')}
                   </span>
                 )}
-                <span className="ml-auto text-sm opacity-60">
+                <span className="ml-auto text-sm text-muted">
                   {t(`entries.filter.${row.data.status}`)}
                 </span>
               </div>
@@ -272,7 +272,7 @@ function Entries({ email }: { readonly email: string }) {
               </ul>
 
               {row.data.note !== undefined && (
-                <p className="mt-2 text-sm italic opacity-70">{row.data.note}</p>
+                <p className="mt-2 text-sm italic text-muted">{row.data.note}</p>
               )}
 
               <div className="mt-3 flex flex-wrap gap-3 text-sm">
@@ -281,7 +281,7 @@ function Entries({ email }: { readonly email: string }) {
                     type="button"
                     disabled={busy === row.id}
                     onClick={() => void approve(row)}
-                    className="min-h-10 rounded bg-current/10 px-3 font-medium"
+                    className="min-h-10 rounded bg-surface-2 px-3 font-medium"
                   >
                     {busy === row.id ? t('entries.working') : t('entries.approve')}
                   </button>
@@ -291,7 +291,7 @@ function Entries({ email }: { readonly email: string }) {
                     type="button"
                     disabled={busy === row.id}
                     onClick={() => void setStatus(row, 'waitlist')}
-                    className="min-h-10 rounded border border-current/25 px-3"
+                    className="min-h-10 rounded border border-line px-3"
                   >
                     {t('entries.waitlist')}
                   </button>
@@ -301,7 +301,7 @@ function Entries({ email }: { readonly email: string }) {
                     type="button"
                     disabled={busy === row.id}
                     onClick={() => void setStatus(row, 'rejected')}
-                    className="min-h-10 rounded border border-current/25 px-3 opacity-70"
+                    className="min-h-10 rounded border border-line px-3 text-muted"
                   >
                     {t('entries.reject')}
                   </button>
@@ -313,13 +313,13 @@ function Entries({ email }: { readonly email: string }) {
                       const reference = window.prompt(t('entries.feePrompt')) ?? '';
                       if (reference.trim() !== '') void markPaid(row, reference.trim());
                     }}
-                    className="min-h-10 rounded border border-current/25 px-3"
+                    className="min-h-10 rounded border border-line px-3"
                   >
                     {t('entries.markPaid')}
                   </button>
                 )}
                 {row.data.feePaid && (
-                  <span className="self-center opacity-70">
+                  <span className="self-center text-muted">
                     {t('entries.paid', { reference: row.data.feeReference })}
                   </span>
                 )}
@@ -328,28 +328,28 @@ function Entries({ email }: { readonly email: string }) {
           );
         })}
         {shown.length === 0 && (
-          <li className="rounded-lg border border-current/15 p-4 opacity-70">
+          <li className="rounded-lg border border-line p-4 text-muted">
             {t('entries.none')}
           </li>
         )}
       </ul>
 
-      <h2 className="mt-9 text-sm font-medium uppercase tracking-wide opacity-60">
+      <h2 className="mt-9 text-sm font-medium uppercase tracking-wide text-muted">
         {t('entries.walkIn')}
       </h2>
       <WalkIn tournamentId={tid} email={email} />
 
-      <h2 className="mt-9 text-sm font-medium uppercase tracking-wide opacity-60">
+      <h2 className="mt-9 text-sm font-medium uppercase tracking-wide text-muted">
         {t('entries.entriesList')}
       </h2>
       <ul className="mt-3 flex flex-col gap-1 text-sm">
         {entries.map((entry) => (
-          <li key={entry.id} className="rounded border border-current/10 px-3 py-2">
+          <li key={entry.id} className="rounded border border-line px-3 py-2">
             {entry.data.displayName} · {entry.data.categoryId} ·{' '}
             {t('entries.strength', { strength: Math.round(entry.data.strength) })}
           </li>
         ))}
-        {entries.length === 0 && <li className="opacity-60">{t('entries.noEntries')}</li>}
+        {entries.length === 0 && <li className="text-muted">{t('entries.noEntries')}</li>}
       </ul>
     </section>
   );
@@ -404,12 +404,12 @@ function WalkIn({ tournamentId, email }: { readonly tournamentId: string; readon
         value={name}
         onChange={(event) => setName(event.target.value)}
         placeholder={t('entries.walkInName')}
-        className="min-h-12 flex-1 rounded-lg border border-current/25 bg-transparent px-3"
+        className="min-h-12 flex-1 rounded-lg border border-line bg-transparent px-3"
       />
       <select
         value={categoryId}
         onChange={(event) => setCategoryId(event.target.value)}
-        className="min-h-12 rounded-lg border border-current/25 bg-transparent px-3"
+        className="min-h-12 rounded-lg border border-line bg-transparent px-3"
       >
         <option value="">{t('entries.walkInCategory')}</option>
         {categories.map((row) => (
@@ -421,11 +421,11 @@ function WalkIn({ tournamentId, email }: { readonly tournamentId: string; readon
       <button
         type="submit"
         disabled={busy || name.trim() === '' || categoryId === ''}
-        className="min-h-12 rounded-lg border border-current/25 px-4 disabled:opacity-40"
+        className="min-h-12 rounded-lg border border-line px-4 disabled:opacity-40"
       >
         {t('entries.addWalkIn')}
       </button>
-      <p className="basis-full text-sm opacity-60">{t('entries.walkInNote', { by: email })}</p>
+      <p className="basis-full text-sm text-muted">{t('entries.walkInNote', { by: email })}</p>
     </form>
   );
 }

@@ -16,11 +16,13 @@ import { NotFound } from './routes/NotFound.tsx';
  * should not download the admin screens, and a referee court-side should not download
  * the public site. Splitting by route is what makes that true.
  */
+const AdminAnnouncements = lazy(() => import('./routes/admin/AdminAnnouncements.tsx').then((m) => ({ default: m.AdminAnnouncements })));
 const AdminClose = lazy(() => import('./routes/admin/AdminClose.tsx').then((m) => ({ default: m.AdminClose })));
 const AdminControl = lazy(() => import('./routes/admin/AdminControl.tsx').then((m) => ({ default: m.AdminControl })));
 const AdminDashboard = lazy(() => import('./routes/admin/AdminDashboard.tsx').then((m) => ({ default: m.AdminDashboard })));
 const AdminDraw = lazy(() => import('./routes/admin/AdminDraw.tsx').then((m) => ({ default: m.AdminDraw })));
 const AdminEntries = lazy(() => import('./routes/admin/AdminEntries.tsx').then((m) => ({ default: m.AdminEntries })));
+const AdminFormat = lazy(() => import('./routes/admin/AdminFormat.tsx').then((m) => ({ default: m.AdminFormat })));
 const AdminExport = lazy(() => import('./routes/admin/AdminExport.tsx').then((m) => ({ default: m.AdminExport })));
 const AdminPlayers = lazy(() => import('./routes/admin/AdminPlayers.tsx').then((m) => ({ default: m.AdminPlayers })));
 const AdminTeam = lazy(() => import('./routes/admin/AdminTeam.tsx').then((m) => ({ default: m.AdminTeam })));
@@ -86,9 +88,11 @@ export function App() {
               <Route path="/admin/players" element={<AdminPlayers />} />
               <Route path="/admin/t/new" element={<AdminTournamentNew />} />
               <Route path="/admin/t/:tid/entries" element={<AdminEntries />} />
+              <Route path="/admin/t/:tid/format" element={<AdminFormat />} />
               <Route path="/admin/t/:tid/draw" element={<AdminDraw />} />
               <Route path="/admin/t/:tid/control" element={<AdminControl />} />
               <Route path="/admin/t/:tid/close" element={<AdminClose />} />
+              <Route path="/admin/announcements" element={<AdminAnnouncements />} />
               <Route path="/admin/export" element={<AdminExport />} />
             </Route>
             </Routes>

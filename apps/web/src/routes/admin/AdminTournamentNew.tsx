@@ -105,7 +105,7 @@ function Wizard({ email }: { readonly email: string }) {
     }
   }
 
-  const field = 'min-h-12 rounded-lg border border-current/25 bg-transparent px-3 w-full';
+  const field = 'min-h-12 rounded-lg border border-line bg-transparent px-3 w-full';
 
   return (
     <section className="mx-auto w-full max-w-2xl px-4 py-6">
@@ -121,20 +121,20 @@ function Wizard({ email }: { readonly email: string }) {
         }}
       >
         <fieldset className="flex flex-col gap-3">
-          <legend className="text-sm font-medium uppercase tracking-wide opacity-60">
+          <legend className="text-sm font-medium uppercase tracking-wide text-muted">
             {t('wizard.details')}
           </legend>
           <label className="flex flex-col gap-1">
-            <span className="text-sm opacity-70">{t('wizard.name')}</span>
+            <span className="text-sm text-muted">{t('wizard.name')}</span>
             <input value={name} onChange={(e) => setName(e.target.value)} className={field} />
           </label>
           <div className="flex flex-wrap gap-3">
             <label className="flex flex-1 flex-col gap-1">
-              <span className="text-sm opacity-70">{t('wizard.date')}</span>
+              <span className="text-sm text-muted">{t('wizard.date')}</span>
               <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={field} />
             </label>
             <label className="flex flex-1 flex-col gap-1">
-              <span className="text-sm opacity-70">{t('wizard.courts')}</span>
+              <span className="text-sm text-muted">{t('wizard.courts')}</span>
               <input
                 type="number"
                 min={1}
@@ -146,28 +146,28 @@ function Wizard({ email }: { readonly email: string }) {
             </label>
           </div>
           <label className="flex flex-col gap-1">
-            <span className="text-sm opacity-70">{t('wizard.venue')}</span>
+            <span className="text-sm text-muted">{t('wizard.venue')}</span>
             <input value={venue} onChange={(e) => setVenue(e.target.value)} className={field} />
           </label>
           <label className="flex flex-col gap-1">
-            <span className="text-sm opacity-70">{t('wizard.sides')}</span>
+            <span className="text-sm text-muted">{t('wizard.sides')}</span>
             <input
               value={sides}
               onChange={(e) => setSides(e.target.value)}
               placeholder="CSK, S&C"
               className={field}
             />
-            <span className="text-sm opacity-60">{t('wizard.sidesNote')}</span>
+            <span className="text-sm text-muted">{t('wizard.sidesNote')}</span>
           </label>
         </fieldset>
 
         <fieldset className="flex flex-col gap-3">
-          <legend className="text-sm font-medium uppercase tracking-wide opacity-60">
+          <legend className="text-sm font-medium uppercase tracking-wide text-muted">
             {t('wizard.registrationWindow')}
           </legend>
           <div className="flex flex-wrap gap-3">
             <label className="flex flex-1 flex-col gap-1">
-              <span className="text-sm opacity-70">{t('wizard.opens')}</span>
+              <span className="text-sm text-muted">{t('wizard.opens')}</span>
               <input
                 type="datetime-local"
                 value={opensAt}
@@ -176,7 +176,7 @@ function Wizard({ email }: { readonly email: string }) {
               />
             </label>
             <label className="flex flex-1 flex-col gap-1">
-              <span className="text-sm opacity-70">{t('wizard.closes')}</span>
+              <span className="text-sm text-muted">{t('wizard.closes')}</span>
               <input
                 type="datetime-local"
                 value={closesAt}
@@ -185,15 +185,15 @@ function Wizard({ email }: { readonly email: string }) {
               />
             </label>
           </div>
-          <p className="text-sm opacity-60">{t('wizard.windowNote')}</p>
+          <p className="text-sm text-muted">{t('wizard.windowNote')}</p>
         </fieldset>
 
         <fieldset className="flex flex-col gap-3">
-          <legend className="text-sm font-medium uppercase tracking-wide opacity-60">
+          <legend className="text-sm font-medium uppercase tracking-wide text-muted">
             {t('wizard.template')}
           </legend>
           {templates.length === 0 ? (
-            <p className="opacity-75">{t('wizard.noTemplates')}</p>
+            <p className="text-muted">{t('wizard.noTemplates')}</p>
           ) : (
             <select
               value={templateId}
@@ -211,8 +211,8 @@ function Wizard({ email }: { readonly email: string }) {
         </fieldset>
 
         {template !== undefined && (
-          <section className="rounded-lg border border-current/20 p-4">
-            <h2 className="text-sm font-medium uppercase tracking-wide opacity-60">
+          <section className="rounded-lg border border-line p-4">
+            <h2 className="text-sm font-medium uppercase tracking-wide text-muted">
               {t('wizard.review')}
             </h2>
             <ul className="mt-2 flex flex-col gap-1 text-sm">
@@ -238,7 +238,7 @@ function Wizard({ email }: { readonly email: string }) {
         )}
 
         {failure !== null && (
-          <p role="alert" className="rounded-lg border border-red-500/50 bg-red-500/10 p-3">
+          <p role="alert" className="rounded-lg border border-red-500/50 bg-danger/15 p-3">
             {failure}
           </p>
         )}
@@ -246,7 +246,7 @@ function Wizard({ email }: { readonly email: string }) {
         <button
           type="submit"
           disabled={!ready || busy}
-          className="min-h-tap rounded-lg bg-current/10 font-semibold disabled:opacity-40"
+          className="min-h-tap rounded-lg bg-surface-2 font-semibold disabled:opacity-40"
         >
           {busy ? t('wizard.creating') : t('wizard.create')}
         </button>

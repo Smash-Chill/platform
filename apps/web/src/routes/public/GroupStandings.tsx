@@ -27,7 +27,7 @@ export function GroupStandings() {
   return (
     <section className="mx-auto w-full max-w-2xl px-4 py-6">
       <p className="text-sm">
-        <Link to={`/t/${tid}`} className="underline opacity-70">
+        <Link to={`/t/${tid}`} className="underline text-muted">
           {data.tournament?.name ?? t('public.tournament.title')}
         </Link>
       </p>
@@ -35,11 +35,11 @@ export function GroupStandings() {
         {t('public.standings.title')} {standing?.group.data.name ?? gid}
       </h1>
       {standing !== undefined && standing.category !== null && (
-        <p className="mt-1 opacity-70">{standing.category.name}</p>
+        <p className="mt-1 text-muted">{standing.category.name}</p>
       )}
 
       {standing === undefined ? (
-        <p className="mt-6 opacity-70">{t('group.notFound')}</p>
+        <p className="mt-6 text-muted">{t('group.notFound')}</p>
       ) : (
         <>
           <div className="mt-5">
@@ -52,25 +52,25 @@ export function GroupStandings() {
           </div>
 
           {standing.group.data.status !== 'finalized' && (
-            <p className="mt-3 text-sm opacity-60">{t('group.notFinalized')}</p>
+            <p className="mt-3 text-sm text-muted">{t('group.notFinalized')}</p>
           )}
           {standing.needsAdminDecision && (
-            <p className="mt-2 text-sm opacity-60">{t('group.tieNeedsAdmin')}</p>
+            <p className="mt-2 text-sm text-muted">{t('group.tieNeedsAdmin')}</p>
           )}
 
-          <h2 className="mt-8 text-sm font-medium uppercase tracking-wide opacity-60">
+          <h2 className="mt-8 text-sm font-medium uppercase tracking-wide text-muted">
             {t('group.matches')}
           </h2>
           <ul className="mt-3 flex flex-col gap-2">
             {matches.map((match) => (
               <li
                 key={match.id}
-                className="flex flex-wrap items-baseline gap-x-3 rounded-lg border border-current/10 px-3 py-2"
+                className="flex flex-wrap items-baseline gap-x-3 rounded-lg border border-line px-3 py-2"
               >
-                <span className="font-mono text-sm opacity-60">M{match.data.number}</span>
+                <span className="font-mono text-sm text-muted">M{match.data.number}</span>
                 <span>
                   {data.nameOf(match.id, 'a')}
-                  <span className="mx-1.5 opacity-50">v</span>
+                  <span className="mx-1.5 text-muted">v</span>
                   {data.nameOf(match.id, 'b')}
                 </span>
                 <span className="ml-auto font-mono text-sm">

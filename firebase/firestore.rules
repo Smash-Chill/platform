@@ -98,6 +98,22 @@ service cloud.firestore {
       allow write: if isOwner() && !(email in ownerEmails());
     }
 
+    // Short club notices shown on the front page. Public read, admin write. There is no
+    // file storage on the Spark plan, so an announcement is text plus an optional link
+    // out; it never carries an uploaded image.
+    match /announcements/{announcementId} {
+      allow read: if true;
+      allow write: if isAdmin()
+        && (request.method == 'delete' || (
+          request.resource.data.title is string
+          && request.resource.data.title.size() > 0
+          && request.resource.data.title.size() <= 80
+          && request.resource.data.body is string
+          && request.resource.data.body.size() <= 500
+          && request.resource.data.pinned is bool
+        ));
+    }
+
     match /players/{playerId} {
       allow read: if true;
       allow write: if isAdmin();

@@ -81,54 +81,54 @@ function Team({ ownerEmail }: { readonly ownerEmail: string }) {
       <h1 className="text-[clamp(1.5rem,5vw,2.25rem)] font-semibold tracking-tight">
         {t('admin.team.title')}
       </h1>
-      <p className="mt-2 opacity-75">{t('team.intro')}</p>
+      <p className="mt-2 text-muted">{t('team.intro')}</p>
 
-      <h2 className="mt-7 text-sm font-medium uppercase tracking-wide opacity-60">
+      <h2 className="mt-7 text-sm font-medium uppercase tracking-wide text-muted">
         {t('team.owners')}
       </h2>
       <ul className="mt-2 flex flex-col gap-1">
         {OWNER_EMAILS.map((owner) => (
-          <li key={owner} className="rounded-lg border border-current/15 px-4 py-2">
+          <li key={owner} className="rounded-lg border border-line px-4 py-2">
             <span className="font-medium">{owner}</span>
-            <span className="ml-2 text-sm opacity-60">{t('team.inRules')}</span>
+            <span className="ml-2 text-sm text-muted">{t('team.inRules')}</span>
           </li>
         ))}
       </ul>
-      <p className="mt-2 text-sm opacity-60">{t('team.ownersNote')}</p>
+      <p className="mt-2 text-sm text-muted">{t('team.ownersNote')}</p>
 
-      <h2 className="mt-8 text-sm font-medium uppercase tracking-wide opacity-60">
+      <h2 className="mt-8 text-sm font-medium uppercase tracking-wide text-muted">
         {t('team.admins')}
       </h2>
       <ul className="mt-2 flex flex-col gap-2">
         {admins.map((row) => (
           <li
             key={row.id}
-            className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-current/15 px-4 py-3"
+            className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-line px-4 py-3"
           >
             <span className="font-medium">{row.data.name}</span>
-            <span className="text-sm opacity-70">{row.data.email}</span>
+            <span className="text-sm text-muted">{row.data.email}</span>
             {!row.data.active && (
-              <span className="rounded bg-current/10 px-2 text-xs uppercase">
+              <span className="rounded bg-surface-2 px-2 text-xs uppercase">
                 {t('team.inactive')}
               </span>
             )}
-            <span className="ml-auto text-sm opacity-60">
+            <span className="ml-auto text-sm text-muted">
               {t('team.addedBy', { by: row.data.addedBy })}
             </span>
             <button
               type="button"
               disabled={busy}
               onClick={() => void save(row.data.email, row.data.name, !row.data.active)}
-              className="min-h-10 rounded border border-current/30 px-3 text-sm"
+              className="min-h-10 rounded border border-line px-3 text-sm"
             >
               {row.data.active ? t('team.deactivate') : t('team.reactivate')}
             </button>
           </li>
         ))}
-        {admins.length === 0 && <li className="opacity-60">{t('team.noAdmins')}</li>}
+        {admins.length === 0 && <li className="text-muted">{t('team.noAdmins')}</li>}
       </ul>
 
-      <h2 className="mt-8 text-sm font-medium uppercase tracking-wide opacity-60">
+      <h2 className="mt-8 text-sm font-medium uppercase tracking-wide text-muted">
         {t('team.addAdmin')}
       </h2>
       <form
@@ -142,7 +142,7 @@ function Team({ ownerEmail }: { readonly ownerEmail: string }) {
           value={name}
           onChange={(event) => setName(event.target.value)}
           placeholder={t('team.namePlaceholder')}
-          className="min-h-12 rounded-lg border border-current/25 bg-transparent px-3"
+          className="min-h-12 rounded-lg border border-line bg-transparent px-3"
         />
         <input
           value={email}
@@ -150,18 +150,18 @@ function Team({ ownerEmail }: { readonly ownerEmail: string }) {
           placeholder={t('team.emailPlaceholder')}
           inputMode="email"
           autoComplete="off"
-          className="min-h-12 rounded-lg border border-current/25 bg-transparent px-3"
+          className="min-h-12 rounded-lg border border-line bg-transparent px-3"
         />
-        <p className="text-sm opacity-60">{t('team.emailNote')}</p>
+        <p className="text-sm text-muted">{t('team.emailNote')}</p>
         <button
           type="submit"
           disabled={!valid || busy}
-          className="min-h-tap rounded-lg bg-current/10 font-semibold disabled:opacity-40"
+          className="min-h-tap rounded-lg bg-surface-2 font-semibold disabled:opacity-40"
         >
           {busy ? t('team.saving') : t('team.add')}
         </button>
         {failure !== null && (
-          <p role="alert" className="rounded-lg border border-red-500/50 bg-red-500/10 p-3">
+          <p role="alert" className="rounded-lg border border-red-500/50 bg-danger/15 p-3">
             {failure}
           </p>
         )}

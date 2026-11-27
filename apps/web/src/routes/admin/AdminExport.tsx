@@ -106,40 +106,40 @@ function Export() {
       <h1 className="text-[clamp(1.5rem,5vw,2.25rem)] font-semibold tracking-tight">
         {t('admin.export.title')}
       </h1>
-      <p className="mt-2 opacity-75">{t('export.intro')}</p>
-      <p className="mt-2 text-sm opacity-60">{t('export.privacy')}</p>
+      <p className="mt-2 text-muted">{t('export.intro')}</p>
+      <p className="mt-2 text-sm text-muted">{t('export.privacy')}</p>
 
       <button
         type="button"
         disabled={busy !== null}
         onClick={() => void exportAll()}
-        className="mt-5 min-h-tap w-full rounded-lg bg-current/10 font-semibold disabled:opacity-40"
+        className="mt-5 min-h-tap w-full rounded-lg bg-surface-2 font-semibold disabled:opacity-40"
       >
         {busy === 'all' ? t('export.working') : t('export.everything')}
       </button>
 
-      <h2 className="mt-8 text-sm font-medium uppercase tracking-wide opacity-60">
+      <h2 className="mt-8 text-sm font-medium uppercase tracking-wide text-muted">
         {t('export.oneTournament')}
       </h2>
       <ul className="mt-3 flex flex-col gap-2">
         {rows.map((row) => (
           <li
             key={row.id}
-            className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-current/15 px-4 py-3"
+            className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-line px-4 py-3"
           >
             <span className="font-medium">{row.data.name}</span>
-            <span className="text-sm opacity-60">{row.data.date}</span>
+            <span className="text-sm text-muted">{row.data.date}</span>
             <button
               type="button"
               disabled={busy !== null}
               onClick={() => void exportTournament(row)}
-              className="ml-auto min-h-10 rounded border border-current/25 px-3 text-sm disabled:opacity-40"
+              className="ml-auto min-h-10 rounded border border-line px-3 text-sm disabled:opacity-40"
             >
               {busy === row.id ? t('export.working') : t('export.download')}
             </button>
           </li>
         ))}
-        {rows.length === 0 && <li className="opacity-60">{t('admin.noTournaments')}</li>}
+        {rows.length === 0 && <li className="text-muted">{t('admin.noTournaments')}</li>}
       </ul>
     </section>
   );

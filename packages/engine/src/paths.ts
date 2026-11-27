@@ -27,6 +27,7 @@ export const collections = {
   playerPrivate: 'playerPrivate',
   playerPhones: 'playerPhones',
   templates: 'templates',
+  announcements: 'announcements',
   tournaments: 'tournaments',
   // Subcollections of a tournament.
   categories: 'categories',
@@ -70,6 +71,8 @@ export const docPaths = {
   playerPhone: (phone: string): string =>
     `${collections.playerPhones}/${normalizePhone(phone)}`,
   template: (templateId: TemplateId): string => `${collections.templates}/${templateId}`,
+  announcement: (announcementId: string): string =>
+    `${collections.announcements}/${announcementId}`,
   tournament,
   category: (tournamentId: TournamentId, categoryId: CategoryId): string =>
     `${tournament(tournamentId)}/${collections.categories}/${categoryId}`,
@@ -96,6 +99,7 @@ export const collectionPaths = {
   playerPrivate: (): string => collections.playerPrivate,
   playerPhones: (): string => collections.playerPhones,
   templates: (): string => collections.templates,
+  announcements: (): string => collections.announcements,
   tournaments: (): string => collections.tournaments,
   categories: (tournamentId: TournamentId): string =>
     `${tournament(tournamentId)}/${collections.categories}`,

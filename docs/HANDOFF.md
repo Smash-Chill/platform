@@ -1134,3 +1134,52 @@ Entry format:
   left signed in on localhost, and court 3 is claimed by that browser.
 - Not covered here, and still an owner's job: airplane mode mid-match, a reload while
   offline, and the take-over check with a second browser profile. Those need a real phone.
+
+## 2026-11-28 · brand theme, navigation, and choosing the format after registration
+The owner's feedback on the first end-to-end run: the UI was confusing, dropdowns looked
+broken, there was no front door, the board should say who is live on which court, and —
+the substantial one — an admin cannot choose a group count before knowing how many
+entries turned up.
+
+- **Theme from the logo.** Colours sampled from the logo file by canvas rather than by
+  eye: lime `#C0F800`, deep teal `#085858`, near-black ink. Dark everywhere, on the
+  owner's instruction; the two light/dark layouts are gone. Tokens live in `index.css`.
+- **A component kit** (`components/ui.tsx`): Button, Select, Field, Card, Badge, Chips,
+  PageHeader, Empty, Logo. Before it, every screen hand-rolled its borders and buttons.
+- **Every native select is restyled**, by element rather than by an opt-in class. The
+  class-based version silently missed the fixtures and control screens, which is exactly
+  the "dropdowns are not proper" complaint; found by auditing computed styles, not by
+  looking.
+- **Navigation.** The admin shell now has a nav row that scrolls sideways on a phone, and
+  the dashboard shows each tournament as the pipeline it actually is: Entries › Format ›
+  Draw › Control › Close.
+- **A real front page** at `/`: club identity, a live strip reading the Realtime Database
+  (never Firestore, D-02) that names the courts in play and their scores, club notices,
+  what is coming up, recent results, and links onward.
+- **Club notices**: a new `announcements` collection, public read, admin write, with the
+  title and body capped in the rules so one bad paste cannot bloat the page every
+  visitor loads. Nine rules tests. There is no file storage on Spark, so an image is a
+  link out, not an upload — the owner chose this over an Instagram embed.
+- **Format after registration** is the real change. `packages/engine/src/format.ts` is
+  pure planning: `suggestGroupCounts` offers only splits keeping every group between
+  three and six; `groupPlan` spreads the remainder one per group (14 in 4 is 4,4,3,3,
+  never 4,4,4,2, which would give two entries a single match all day); `planFormat`
+  reports problems in words an admin can act on, including the subtle one where every
+  entry qualifies so the groups decide nothing but seeding. 23 tests.
+- **Per-round scoring.** `KnockoutStage.roundScoring` is an optional map keyed by the
+  round names the bracket already produces, so a club can run the QF as one fast game and
+  the Final as best of three. Absent on every older tournament, and absent means "use the
+  stage rules". The draw lock stamps the right rules per match.
+- The format is written only while a category is `open`, in a transaction with an audit
+  entry (`formatSet`, added to DATA_MODEL.md and its union test). After the draw is
+  locked each match owns its snapshot, so editing the category would be a lie.
+- The seed now leaves the second category open with no stages, which is the state an
+  admin is really in once registration closes, and adds two notices.
+- Verified by driving it: picked the open category, saw 12 entries offer 2/3/4 groups,
+  chose 4 (sizes 3,3,3,3), turned the knockout on, watched 8 qualify into a bracket of 8
+  with QF/SF/Final rows appear, set the QF to one fast game, saved, and the screen
+  confirmed 12 group matches plus 7 knockout.
+- Checks: lint clean, typecheck clean, 306 unit tests, 131 rules tests.
+- Note for the next session: Vite's module graph went stale after the bulk rewrite and
+  served a layout with no exports, which looked like a blank page. Restarting the dev
+  server and clearing `apps/web/node_modules/.vite` fixed it; it was never a code fault.

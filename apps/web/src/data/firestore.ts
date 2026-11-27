@@ -23,6 +23,7 @@ import {
   collections,
   docPaths,
   type Admin,
+  type Announcement,
   type AuditEntry,
   type Category,
   type CourtClaim,
@@ -86,6 +87,7 @@ const playerConverter = converterFor<Player>(['createdAt', 'updatedAt']);
 const playerPrivateConverter = converterFor<PlayerPrivate>(['consentAt', 'updatedAt']);
 const playerPhoneConverter = converterFor<PlayerPhone>(['updatedAt']);
 const templateConverter = converterFor<Template>(['updatedAt']);
+const announcementConverter = converterFor<Announcement>(['createdAt', 'updatedAt']);
 const tournamentConverter = converterFor<Tournament>([
   'registrationOpensAt',
   'registrationClosesAt',
@@ -142,6 +144,8 @@ export const col = {
     typedCollection(collectionPaths.playerPhones(), playerPhoneConverter),
   templates: (): CollectionReference<Template> =>
     typedCollection(collectionPaths.templates(), templateConverter),
+  announcements: (): CollectionReference<Announcement> =>
+    typedCollection(collectionPaths.announcements(), announcementConverter),
   tournaments: (): CollectionReference<Tournament> =>
     typedCollection(collectionPaths.tournaments(), tournamentConverter),
   categories: (tournamentId: string): CollectionReference<Category> =>
@@ -174,6 +178,8 @@ export const ref = {
     typedDoc(docPaths.playerPhone(phone), playerPhoneConverter),
   template: (templateId: string): DocumentReference<Template> =>
     typedDoc(docPaths.template(templateId), templateConverter),
+  announcement: (announcementId: string): DocumentReference<Announcement> =>
+    typedDoc(docPaths.announcement(announcementId), announcementConverter),
   tournament: (tournamentId: string): DocumentReference<Tournament> =>
     typedDoc(docPaths.tournament(tournamentId), tournamentConverter),
   category: (tournamentId: string, categoryId: string): DocumentReference<Category> =>

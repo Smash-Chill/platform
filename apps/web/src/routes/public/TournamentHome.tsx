@@ -54,7 +54,7 @@ export function TournamentHome() {
         {data.tournament?.name ?? t('public.tournament.title')}
       </h1>
       {data.tournament !== null && (
-        <p className="mt-1 opacity-70">
+        <p className="mt-1 text-muted">
           {data.tournament.venue} · {data.tournament.date}
         </p>
       )}
@@ -71,15 +71,15 @@ export function TournamentHome() {
 
       {data.liveAvailable && liveCourts.length > 0 && (
         <section className="mt-7">
-          <h2 className="text-sm font-medium uppercase tracking-wide opacity-60">
+          <h2 className="text-sm font-medium uppercase tracking-wide text-muted">
             {t('public.liveNow')}
           </h2>
           <ul className="mt-3 grid gap-3 sm:grid-cols-2">
             {liveCourts.map(([courtId, record]) => {
               const match = data.matches.find((candidate) => candidate.id === record.matchId);
               return (
-                <li key={courtId} className="rounded-xl border border-current/15 p-4">
-                  <div className="flex items-baseline justify-between text-sm opacity-60">
+                <li key={courtId} className="rounded-xl border border-line p-4">
+                  <div className="flex items-baseline justify-between text-sm text-muted">
                     <span>
                       {t('public.court')} {courtId}
                     </span>
@@ -103,7 +103,7 @@ export function TournamentHome() {
                     ))}
                   </div>
                   {record.games.length > 0 && (
-                    <p className="mt-2 flex gap-2 text-sm opacity-60">
+                    <p className="mt-2 flex gap-2 text-sm text-muted">
                       {record.games.map(([a, b], index) => (
                         <span key={index} className="font-mono">
                           {a}-{b}
@@ -120,22 +120,22 @@ export function TournamentHome() {
 
       {upNext.length > 0 && (
         <section className="mt-8">
-          <h2 className="text-sm font-medium uppercase tracking-wide opacity-60">
+          <h2 className="text-sm font-medium uppercase tracking-wide text-muted">
             {t('public.upNext')}
           </h2>
           <ul className="mt-3 flex flex-col gap-2">
             {upNext.map((match) => (
               <li
                 key={match.id}
-                className="flex flex-wrap items-baseline gap-x-3 rounded-lg border border-current/10 px-3 py-2"
+                className="flex flex-wrap items-baseline gap-x-3 rounded-lg border border-line px-3 py-2"
               >
-                <span className="font-mono text-sm opacity-60">M{match.data.number}</span>
-                <span className="text-sm opacity-60">
+                <span className="font-mono text-sm text-muted">M{match.data.number}</span>
+                <span className="text-sm text-muted">
                   {t('public.court')} {match.data.courtId}
                 </span>
                 <span>
                   {data.nameOf(match.id, 'a')}
-                  <span className="mx-1.5 opacity-50">v</span>
+                  <span className="mx-1.5 text-muted">v</span>
                   {data.nameOf(match.id, 'b')}
                 </span>
               </li>
@@ -146,19 +146,19 @@ export function TournamentHome() {
 
       {recent.length > 0 && (
         <section className="mt-8">
-          <h2 className="text-sm font-medium uppercase tracking-wide opacity-60">
+          <h2 className="text-sm font-medium uppercase tracking-wide text-muted">
             {t('public.recentResults')}
           </h2>
           <ul className="mt-3 flex flex-col gap-2">
             {recent.map((match) => (
               <li
                 key={match.id}
-                className="flex flex-wrap items-baseline gap-x-3 rounded-lg border border-current/10 px-3 py-2"
+                className="flex flex-wrap items-baseline gap-x-3 rounded-lg border border-line px-3 py-2"
               >
-                <span className="font-mono text-sm opacity-60">M{match.data.number}</span>
+                <span className="font-mono text-sm text-muted">M{match.data.number}</span>
                 <span>
                   {data.nameOf(match.id, 'a')}
-                  <span className="mx-1.5 opacity-50">v</span>
+                  <span className="mx-1.5 text-muted">v</span>
                   {data.nameOf(match.id, 'b')}
                 </span>
                 <span className="ml-auto font-mono text-sm">
@@ -173,7 +173,7 @@ export function TournamentHome() {
 
       {data.standings.length > 0 && selected !== undefined && (
         <section className="mt-8">
-          <h2 className="text-sm font-medium uppercase tracking-wide opacity-60">
+          <h2 className="text-sm font-medium uppercase tracking-wide text-muted">
             {t('public.standings')}
           </h2>
           {/* Chips rather than tabs: a tournament can have a dozen groups and these wrap. */}
@@ -186,8 +186,8 @@ export function TournamentHome() {
                 aria-pressed={entry.group.id === selected.group.id}
                 className={`min-h-11 rounded-full border px-4 text-sm font-medium ${
                   entry.group.id === selected.group.id
-                    ? 'border-current bg-current/10'
-                    : 'border-current/25'
+                    ? 'border-brand bg-brand/15 text-brand'
+                    : 'border-line'
                 }`}
               >
                 {entry.group.data.name}

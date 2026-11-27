@@ -203,7 +203,7 @@ Admin read. Append only. Nobody can edit or delete.
 | by | text | Admin email or referee device ID |
 | byName | text | Admin name or referee name |
 | role | one of: owner, admin, referee | |
-| action | one of: finish, walkover, retired, correct, lock, unlock, start, reassign, pinRotate, drawLock, groupFinalize, merge, adminAdd, adminRemove, conflict, close | |
+| action | one of: finish, walkover, retired, correct, lock, unlock, start, reassign, pinRotate, drawLock, formatSet, groupFinalize, merge, adminAdd, adminRemove, conflict, close | |
 | courtId, matchId, targetId | optional IDs | |
 | before, after | optional snapshots | Never contain phone numbers |
 | reason | text, optional | |

@@ -83,7 +83,7 @@ export function RefClaim() {
         {/* Tournament: hidden when a QR code or a single running event settles it. */}
         {options.length > 1 && (
           <label className="flex flex-col gap-2">
-            <span className="text-sm font-medium uppercase tracking-wide opacity-70">
+            <span className="text-sm font-medium uppercase tracking-wide text-muted">
               {t('ref.claim.tournament')}
             </span>
             <select
@@ -92,7 +92,7 @@ export function RefClaim() {
                 setPickedTournament(event.target.value);
                 setCourtId('');
               }}
-              className="min-h-tap rounded-lg border border-white/30 bg-black/40 px-4 text-[clamp(1rem,3vw,1.25rem)]"
+              className="min-h-tap rounded-lg border border-line bg-surface-2 px-4 text-[clamp(1rem,3vw,1.25rem)]"
             >
               <option value="">{t('ref.claim.chooseTournament')}</option>
               {options.map((option) => (
@@ -105,7 +105,7 @@ export function RefClaim() {
         )}
 
         {!loading && options.length === 0 && (
-          <p className="rounded-lg border border-white/20 p-4 opacity-80">
+          <p className="rounded-lg border border-line p-4">
             {t('ref.claim.noTournaments')}
           </p>
         )}
@@ -113,7 +113,7 @@ export function RefClaim() {
         {/* Court: big buttons, because this is the tap that happens court-side. */}
         {courts.length > 0 && (
           <fieldset className="flex flex-col gap-2">
-            <legend className="text-sm font-medium uppercase tracking-wide opacity-70">
+            <legend className="text-sm font-medium uppercase tracking-wide text-muted">
               {t('ref.claim.court')}
             </legend>
             <div className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(5rem,1fr))] gap-3">
@@ -125,8 +125,8 @@ export function RefClaim() {
                   aria-pressed={courtId === court}
                   className={`min-h-tap rounded-lg border text-[clamp(1.25rem,4vw,1.75rem)] font-semibold ${
                     courtId === court
-                      ? 'border-white bg-white text-neutral-950'
-                      : 'border-white/30'
+                      ? 'border-white bg-brand text-brand-ink'
+                      : 'border-line'
                   }`}
                 >
                   {court}
@@ -137,7 +137,7 @@ export function RefClaim() {
         )}
 
         <label className="flex flex-col gap-2">
-          <span className="text-sm font-medium uppercase tracking-wide opacity-70">
+          <span className="text-sm font-medium uppercase tracking-wide text-muted">
             {t('ref.claim.pin')}
           </span>
           <input
@@ -147,27 +147,27 @@ export function RefClaim() {
             inputMode="numeric"
             autoComplete="off"
             placeholder="······"
-            className="min-h-tap rounded-lg border border-white/30 bg-black/40 px-4 text-center text-[clamp(1.75rem,8vw,2.5rem)] tracking-[0.4em]"
+            className="min-h-tap rounded-lg border border-line bg-surface-2 px-4 text-center text-[clamp(1.75rem,8vw,2.5rem)] tracking-[0.4em]"
           />
         </label>
 
         <label className="flex flex-col gap-2">
-          <span className="text-sm font-medium uppercase tracking-wide opacity-70">
+          <span className="text-sm font-medium uppercase tracking-wide text-muted">
             {t('ref.claim.name')}
           </span>
           <input
             value={name}
             onChange={(event) => rememberName(event.target.value.slice(0, 40))}
             autoComplete="name"
-            className="min-h-tap rounded-lg border border-white/30 bg-black/40 px-4 text-[clamp(1rem,3vw,1.25rem)]"
+            className="min-h-tap rounded-lg border border-line bg-surface-2 px-4 text-[clamp(1rem,3vw,1.25rem)]"
           />
-          <span className="text-sm opacity-60">{t('ref.claim.nameWhy')}</span>
+          <span className="text-sm text-muted">{t('ref.claim.nameWhy')}</span>
         </label>
 
         {failure !== null && (
           <p
             role="alert"
-            className="rounded-lg border border-red-500/60 bg-red-500/10 p-4 text-[clamp(0.95rem,2.6vw,1.1rem)]"
+            className="rounded-lg border border-red-500/60 bg-danger/15 p-4 text-[clamp(0.95rem,2.6vw,1.1rem)]"
           >
             {t(
               failure === 'wrongPin'

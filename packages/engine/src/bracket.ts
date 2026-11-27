@@ -91,7 +91,8 @@ export function seedPairs(size: number): [number, number][] {
   return result;
 }
 
-function nextPowerOfTwo(count: number): number {
+/** The bracket size a given number of qualifiers is padded up to. */
+export function nextPowerOfTwo(count: number): number {
   let size = 2;
   while (size < count) size *= 2;
   return size;

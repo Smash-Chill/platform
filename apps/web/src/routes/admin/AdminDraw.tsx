@@ -1,6 +1,6 @@
 import { onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
 import { useEffect, useMemo, useState } from 'react';
-import { useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import {
   collectionPaths,
   type Category,
@@ -188,10 +188,10 @@ function Draw({ email }: { readonly email: string }) {
       <h1 className="text-[clamp(1.5rem,5vw,2.25rem)] font-semibold tracking-tight">
         {t('admin.draw.title')}
       </h1>
-      <p className="mt-1 opacity-70">{tournament?.name ?? ''}</p>
+      <p className="mt-1 text-muted">{tournament?.name ?? ''}</p>
 
       <label className="mt-5 flex flex-col gap-1">
-        <span className="text-sm opacity-70">{t('draw.category')}</span>
+        <span className="text-sm text-muted">{t('draw.category')}</span>
         <select
           value={categoryId}
           onChange={(event) => {
@@ -199,7 +199,7 @@ function Draw({ email }: { readonly email: string }) {
             setGroups(null);
             setReport(null);
           }}
-          className="min-h-12 w-full rounded-lg border border-current/25 bg-transparent px-3"
+          className="min-h-12 w-full rounded-lg border border-line bg-transparent px-3"
         >
           <option value="">{t('draw.chooseCategory')}</option>
           {categories.map((row) => (
@@ -211,7 +211,7 @@ function Draw({ email }: { readonly email: string }) {
       </label>
 
       {category !== undefined && (
-        <p className="mt-3 text-sm opacity-70">
+        <p className="mt-3 text-sm text-muted">
           {t('draw.entryCount', {
             count: entries.filter(
               (entry) => entry.data.categoryId === category.id && entry.data.status === 'active',
@@ -227,8 +227,11 @@ function Draw({ email }: { readonly email: string }) {
       )}
 
       {category !== undefined && groupsStage === undefined && (
-        <p className="mt-4 rounded-lg border border-current/20 p-3 opacity-80">
-          {t('draw.noGroupStage')}
+        <p className="mt-4 rounded-lg border border-line p-3">
+          {t('draw.noGroupStage')}{' '}
+          <Link to={`/admin/t/${tid}/format`} className="text-brand underline">
+            {t('draw.setFormat')}
+          </Link>
         </p>
       )}
 
@@ -237,7 +240,7 @@ function Draw({ email }: { readonly email: string }) {
           <button
             type="button"
             onClick={() => runProposal(seed)}
-            className="min-h-12 rounded-lg bg-current/10 px-4 font-medium"
+            className="min-h-12 rounded-lg bg-surface-2 px-4 font-medium"
           >
             {t('draw.propose')}
           </button>
@@ -245,26 +248,26 @@ function Draw({ email }: { readonly email: string }) {
             <button
               type="button"
               onClick={() => runProposal(seed + 1)}
-              className="min-h-12 rounded-lg border border-current/25 px-4"
+              className="min-h-12 rounded-lg border border-line px-4"
             >
               {t('draw.reroll')}
             </button>
           )}
-          <span className="self-center text-sm opacity-60">{t('draw.seed', { seed })}</span>
+          <span className="self-center text-sm text-muted">{t('draw.seed', { seed })}</span>
         </div>
       )}
 
       {report !== null && groups !== null && (
         <>
           <section className="mt-6">
-            <h2 className="text-sm font-medium uppercase tracking-wide opacity-60">
+            <h2 className="text-sm font-medium uppercase tracking-wide text-muted">
               {t('draw.balanceReport')}
             </h2>
             <p className="mt-2 text-sm">
               {t('draw.spread', { spread: Math.round(report.spread) })}
             </p>
             {report.warnings.map((warning, index) => (
-              <p key={index} className="mt-1 text-sm opacity-80">
+              <p key={index} className="mt-1 text-sm">
                 {warning}
               </p>
             ))}
@@ -274,15 +277,15 @@ function Draw({ email }: { readonly email: string }) {
             {groups.map((group, index) => {
               const row = report.groups[index];
               return (
-                <section key={index} className="rounded-lg border border-current/15 p-4">
+                <section key={index} className="rounded-lg border border-line p-4">
                   <h3 className="font-medium">
                     {t('draw.groupN', { n: index + 1 })}
-                    <span className="ml-2 text-sm opacity-60">
+                    <span className="ml-2 text-sm text-muted">
                       {t('draw.avgStrength', { value: Math.round(row?.averageStrength ?? 0) })}
                     </span>
                   </h3>
                   {row !== undefined && Object.keys(row.sideCounts).length > 0 && (
-                    <p className="mt-1 text-sm opacity-60">
+                    <p className="mt-1 text-sm text-muted">
                       {Object.entries(row.sideCounts)
                         .map(([side, count]) => `${side} ${String(count)}`)
                         .join(' · ')}
@@ -298,7 +301,7 @@ function Draw({ email }: { readonly email: string }) {
                           value={index}
                           onChange={(event) => move(entryId, Number(event.target.value))}
                           aria-label={t('draw.moveTo')}
-                          className="min-h-9 rounded border border-current/25 bg-transparent px-2"
+                          className="min-h-9 rounded border border-line bg-transparent px-2"
                         >
                           {groups.map((_, target) => (
                             <option key={target} value={target}>
@@ -318,21 +321,21 @@ function Draw({ email }: { readonly email: string }) {
             type="button"
             disabled={busy}
             onClick={() => void lock()}
-            className="mt-6 min-h-tap w-full rounded-lg bg-current/15 font-semibold disabled:opacity-40"
+            className="mt-6 min-h-tap w-full rounded-lg bg-surface-2 font-semibold disabled:opacity-40"
           >
             {busy ? t('draw.locking') : t('draw.lock')}
           </button>
-          <p className="mt-2 text-sm opacity-60">{t('draw.lockNote')}</p>
+          <p className="mt-2 text-sm text-muted">{t('draw.lockNote')}</p>
         </>
       )}
 
       {result !== null && (
-        <p className="mt-5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3">
+        <p className="mt-5 rounded-lg border border-ok/40 bg-ok/10 p-3">
           {result}
         </p>
       )}
       {failure !== null && (
-        <p role="alert" className="mt-4 rounded-lg border border-red-500/50 bg-red-500/10 p-3">
+        <p role="alert" className="mt-4 rounded-lg border border-red-500/50 bg-danger/15 p-3">
           {failure}
         </p>
       )}

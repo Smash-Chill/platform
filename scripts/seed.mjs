@@ -185,13 +185,43 @@ async function main() {
     { id: 'mens-doubles-b', name: "Men's Doubles B", kind: 'doubles', genderRule: 'men' },
     { id: 'mixed-doubles', name: 'Mixed Doubles', kind: 'doubles', genderRule: 'mixed' },
   ];
-  for (const category of categories) {
+  for (const [index, category] of categories.entries()) {
+    // The first category is a tournament in progress. The second is left open with no
+    // stages at all, so the format screen has something real to work on: this is exactly
+    // the state an admin is in once registration closes and the shape is still undecided.
+    const open = index === 1;
     batch.set(db.doc(`tournaments/${TOURNAMENT_ID}/categories/${category.id}`), {
       name: category.name,
       kind: category.kind,
       genderRule: category.genderRule,
-      stages: [groupsStage('groups'), knockoutStage('ko')],
-      status: 'running',
+      stages: open ? [] : [groupsStage('groups'), knockoutStage('ko')],
+      status: open ? 'open' : 'running',
+      updatedAt: now,
+    });
+  }
+
+  // --- club notices ---------------------------------------------------------
+  const notices = [
+    {
+      id: 'a-welcome',
+      title: 'Demo Open is running today',
+      body: 'Follow the live scores on the board, or tap a tournament below for fixtures.',
+      pinned: true,
+    },
+    {
+      id: 'a-next',
+      title: 'Next tournament: mixed doubles',
+      body: 'Entries open next week. Watch this page.',
+      pinned: false,
+    },
+  ];
+  for (const notice of notices) {
+    batch.set(db.doc(`announcements/${notice.id}`), {
+      title: notice.title,
+      body: notice.body,
+      pinned: notice.pinned,
+      createdBy: OWNERS[0],
+      createdAt: now,
       updatedAt: now,
     });
   }

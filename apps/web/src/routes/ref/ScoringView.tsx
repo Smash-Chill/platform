@@ -120,7 +120,7 @@ export function ScoringView(props: Props) {
         <h1 className="text-[clamp(1.5rem,6vw,2.5rem)] font-semibold">
           {t('score.takenOver')}
         </h1>
-        <p className="text-[clamp(1rem,3.2vw,1.25rem)] opacity-85">
+        <p className="text-[clamp(1rem,3.2vw,1.25rem)]">
           {byName === ''
             ? t('score.takenOverUnknown')
             : t('score.takenOverBy', {
@@ -128,7 +128,7 @@ export function ScoringView(props: Props) {
                 time: at === null ? '' : new Date(at).toLocaleTimeString(),
               })}
         </p>
-        <p className="text-[clamp(0.95rem,2.8vw,1.1rem)] opacity-70">
+        <p className="text-[clamp(0.95rem,2.8vw,1.1rem)] text-muted">
           {t('score.takenOverKept')}
         </p>
         <a
@@ -145,12 +145,12 @@ export function ScoringView(props: Props) {
     <section className="flex min-h-dvh flex-col">
       {/* Match number, game, completed games and sync status: small, out of the way. */}
       <header className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-[clamp(0.8rem,2.2vw,1rem)]">
-        <span className="font-mono opacity-70">
+        <span className="font-mono text-muted">
           M{props.matchNumber} · {t('score.game')} {state.gameNo}
         </span>
         <span className="flex items-center gap-2">
           {state.games.map(([a, b], index) => (
-            <span key={index} className="rounded bg-white/10 px-2 py-0.5 font-mono">
+            <span key={index} className="rounded bg-surface-3 px-2 py-0.5 font-mono">
               {a}-{b}
             </span>
           ))}
@@ -158,10 +158,10 @@ export function ScoringView(props: Props) {
         <span
           className={`rounded-full px-3 py-0.5 ${
             scoring.sync === 'synced'
-              ? 'bg-emerald-500/20 text-emerald-200'
+              ? 'bg-ok/15 text-ok'
               : scoring.sync === 'syncing'
                 ? 'bg-sky-500/20 text-sky-200'
-                : 'bg-amber-500/20 text-amber-200'
+                : 'bg-warn/15 text-warn'
           }`}
         >
           {syncLabel}
@@ -170,7 +170,7 @@ export function ScoringView(props: Props) {
 
       {/* Flags that apply to the whole match. */}
       <div className="flex min-h-7 flex-wrap items-center justify-center gap-2 px-4 text-[clamp(0.75rem,2.2vw,0.95rem)] uppercase tracking-wide">
-        {flags.deuce && <span className="rounded bg-white/15 px-2 py-0.5">{t('score.deuce')}</span>}
+        {flags.deuce && <span className="rounded bg-surface-3 px-2 py-0.5">{t('score.deuce')}</span>}
         {flags.goldenPoint && (
           <span className="rounded bg-amber-400/25 px-2 py-0.5">{t('score.goldenPoint')}</span>
         )}
@@ -187,7 +187,7 @@ export function ScoringView(props: Props) {
             type="button"
             onClick={() => scoring.point(side)}
             disabled={state.finished || conflict}
-            className="flex flex-col items-center justify-center rounded-2xl border border-white/20 bg-white/5 active:bg-white/20 disabled:opacity-60"
+            className="flex flex-col items-center justify-center rounded-2xl border border-line bg-surface-2 active:bg-surface-3 disabled:text-muted"
           >
             <span className="px-3 text-center text-[clamp(1rem,3.5vw,1.5rem)] font-medium leading-tight">
               {nameOf(side)}
@@ -195,7 +195,7 @@ export function ScoringView(props: Props) {
             <span className="font-mono text-[clamp(4rem,22vw,10rem)] font-bold leading-none tabular-nums">
               {scoreOf(side)}
             </span>
-            <span className="text-[clamp(0.8rem,2.5vw,1rem)] opacity-70">
+            <span className="text-[clamp(0.8rem,2.5vw,1rem)] text-muted">
               {t('score.gamesWon')} {gamesWonBy(side)}
             </span>
             <span className="mt-1 min-h-6 text-[clamp(0.75rem,2.2vw,0.9rem)] font-semibold uppercase tracking-wide text-amber-200">
@@ -221,7 +221,7 @@ export function ScoringView(props: Props) {
       )}
 
       {failure !== null && (
-        <p role="alert" className="mx-2 rounded-lg border border-red-500/60 bg-red-500/10 p-3">
+        <p role="alert" className="mx-2 rounded-lg border border-red-500/60 bg-danger/15 p-3">
           {failure}
         </p>
       )}
@@ -231,14 +231,14 @@ export function ScoringView(props: Props) {
         <button
           type="button"
           onClick={scoring.undo}
-          className="min-h-tap rounded-xl border border-white/25 text-[clamp(0.9rem,3vw,1.1rem)] font-semibold"
+          className="min-h-tap rounded-xl border border-line text-[clamp(0.9rem,3vw,1.1rem)] font-semibold"
         >
           {t('score.undo')}
         </button>
         <button
           type="button"
           onClick={scoring.swapEnds}
-          className="min-h-tap rounded-xl border border-white/25 text-[clamp(0.9rem,3vw,1.1rem)] font-semibold"
+          className="min-h-tap rounded-xl border border-line text-[clamp(0.9rem,3vw,1.1rem)] font-semibold"
         >
           {t('score.swapEnds')}
         </button>
@@ -246,7 +246,7 @@ export function ScoringView(props: Props) {
           type="button"
           disabled={!state.finished || busy}
           onClick={() => setConfirming('done')}
-          className="min-h-tap rounded-xl bg-emerald-400 text-[clamp(0.9rem,3vw,1.1rem)] font-semibold text-neutral-950 disabled:opacity-40"
+          className="min-h-tap rounded-xl bg-ok text-[clamp(0.9rem,3vw,1.1rem)] font-semibold text-surface disabled:opacity-40"
         >
           {t('score.finish')}
         </button>
@@ -256,14 +256,14 @@ export function ScoringView(props: Props) {
         <button
           type="button"
           onClick={() => setConfirming('walkover')}
-          className="min-h-12 rounded-xl border border-white/20 text-sm opacity-80"
+          className="min-h-12 rounded-xl border border-line text-sm"
         >
           {t('score.walkover')}
         </button>
         <button
           type="button"
           onClick={() => setConfirming('retired')}
-          className="min-h-12 rounded-xl border border-white/20 text-sm opacity-80"
+          className="min-h-12 rounded-xl border border-line text-sm"
         >
           {t('score.retired')}
         </button>
@@ -271,8 +271,8 @@ export function ScoringView(props: Props) {
 
       {/* Confirmation, showing the final score so a mis-tap is visible before it is saved. */}
       {confirming !== null && (
-        <div className="fixed inset-0 flex items-end justify-center bg-black/70 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-white/20 bg-neutral-950 p-5">
+        <div className="fixed inset-0 flex items-end justify-center bg-surface/80 backdrop-blur-sm p-4">
+          <div className="w-full max-w-md rounded-2xl border border-line bg-neutral-950 p-5">
             <h2 className="text-[clamp(1.1rem,4vw,1.4rem)] font-semibold">
               {confirming === 'done'
                 ? t('score.confirmFinish')
@@ -286,13 +286,13 @@ export function ScoringView(props: Props) {
 
             {confirming !== 'done' && (
               <label className="mt-4 flex flex-col gap-2">
-                <span className="text-sm opacity-80">{t('score.reason')}</span>
+                <span className="text-sm">{t('score.reason')}</span>
                 <input
                   value={reason}
                   onChange={(event) => setReason(event.target.value)}
-                  className="min-h-12 rounded-lg border border-white/30 bg-black/40 px-3"
+                  className="min-h-12 rounded-lg border border-line bg-surface-2 px-3"
                 />
-                <span className="text-sm opacity-60">{t('score.reasonWhy')}</span>
+                <span className="text-sm text-muted">{t('score.reasonWhy')}</span>
               </label>
             )}
 
@@ -303,7 +303,7 @@ export function ScoringView(props: Props) {
                   setConfirming(null);
                   setReason('');
                 }}
-                className="min-h-tap rounded-xl border border-white/25 font-semibold"
+                className="min-h-tap rounded-xl border border-line font-semibold"
               >
                 {t('score.cancel')}
               </button>
@@ -311,7 +311,7 @@ export function ScoringView(props: Props) {
                 type="button"
                 disabled={busy || (confirming !== 'done' && reason.trim() === '')}
                 onClick={() => void declare(confirming)}
-                className="min-h-tap rounded-xl bg-white font-semibold text-neutral-950 disabled:opacity-40"
+                className="min-h-tap rounded-xl bg-brand font-semibold text-brand-ink disabled:opacity-40"
               >
                 {busy ? t('score.saving') : t('score.confirm')}
               </button>

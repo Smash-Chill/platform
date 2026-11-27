@@ -44,7 +44,7 @@ export function Bracket() {
   return (
     <section className="mx-auto w-full max-w-5xl px-4 py-6">
       <p className="text-sm">
-        <Link to={`/t/${tid}`} className="underline opacity-70">
+        <Link to={`/t/${tid}`} className="underline text-muted">
           {data.tournament?.name ?? t('public.tournament.title')}
         </Link>
       </p>
@@ -53,14 +53,14 @@ export function Bracket() {
       </h1>
 
       {rounds.length === 0 ? (
-        <p className="mt-6 rounded-lg border border-current/15 p-4 opacity-70">
+        <p className="mt-6 rounded-lg border border-line p-4 text-muted">
           {t('bracket.none')}
         </p>
       ) : (
         <div className="mt-6 grid gap-4 md:grid-cols-[repeat(auto-fit,minmax(14rem,1fr))]">
           {rounds.map((round) => (
             <section key={round.round}>
-              <h2 className="text-sm font-medium uppercase tracking-wide opacity-60">
+              <h2 className="text-sm font-medium uppercase tracking-wide text-muted">
                 {round.name}
               </h2>
               <ul className="mt-3 flex flex-col gap-3">
@@ -69,9 +69,9 @@ export function Bracket() {
                   return (
                     <li
                       key={match.id}
-                      className="rounded-lg border border-current/15 px-3 py-2 text-[clamp(0.85rem,2.4vw,1rem)]"
+                      className="rounded-lg border border-line px-3 py-2 text-[clamp(0.85rem,2.4vw,1rem)]"
                     >
-                      <div className="flex items-baseline justify-between text-xs opacity-50">
+                      <div className="flex items-baseline justify-between text-xs text-muted">
                         <span className="font-mono">M{match.data.number}</span>
                         <span>{t(`public.status.${match.data.status}`)}</span>
                       </div>

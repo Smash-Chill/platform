@@ -44,8 +44,8 @@ describe('union value lists match DATA_MODEL.md', () => {
   });
 
   it('covers every audited action in DATA_MODEL.md', () => {
-    expect(AUDIT_ACTIONS).toHaveLength(16);
-    for (const action of ['finish', 'drawLock', 'pinRotate', 'groupFinalize', 'close']) {
+    expect(AUDIT_ACTIONS).toHaveLength(17);
+    for (const action of ['finish', 'drawLock', 'formatSet', 'pinRotate', 'groupFinalize', 'close']) {
       expect(AUDIT_ACTIONS).toContain(action);
     }
   });

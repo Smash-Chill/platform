@@ -19,7 +19,7 @@ function QrTile({ url, label }: { readonly url: string; readonly label: string }
       <div className="w-full rounded-lg bg-white p-2">
         <QrCode value={url} label={label} />
       </div>
-      <span className="break-all text-center font-mono text-[0.7rem] leading-tight opacity-70">
+      <span className="break-all text-center font-mono text-[0.7rem] leading-tight text-muted">
         {url}
       </span>
     </div>
@@ -53,7 +53,7 @@ export function QrSheet() {
         <button
           type="button"
           onClick={() => window.print()}
-          className="min-h-12 rounded-lg border border-current/30 px-5 font-medium"
+          className="min-h-12 rounded-lg border border-line px-5 font-medium"
         >
           {t('qr.print')}
         </button>
@@ -63,21 +63,21 @@ export function QrSheet() {
         <h2 className="text-[clamp(1.1rem,4vw,1.6rem)] font-semibold">
           {data.tournament?.name ?? ''}
         </h2>
-        <p className="mt-1 opacity-70">{t('qr.publicHeading')}</p>
+        <p className="mt-1 text-muted">{t('qr.publicHeading')}</p>
       </header>
 
       <div className="mx-auto mt-4 w-full max-w-sm">
         <QrTile url={publicUrl} label={t('qr.publicHeading')} />
       </div>
 
-      <hr className="my-8 border-current/20" />
+      <hr className="my-8 border-line" />
 
       <h2 className="text-center text-[clamp(1rem,3.5vw,1.3rem)] font-semibold">
         {t('qr.refereeNote')}
       </h2>
 
       {courts.length === 0 ? (
-        <p className="mt-4 text-center opacity-70">{t('qr.noCourts')}</p>
+        <p className="mt-4 text-center text-muted">{t('qr.noCourts')}</p>
       ) : (
         <div className="mt-5 grid grid-cols-2 gap-6 sm:grid-cols-3">
           {courts.map((courtId) => {
@@ -94,7 +94,7 @@ export function QrSheet() {
         </div>
       )}
 
-      <p className="mt-8 text-center text-sm opacity-60">{t('qr.pinNote')}</p>
+      <p className="mt-8 text-center text-sm text-muted">{t('qr.pinNote')}</p>
     </section>
   );
 }

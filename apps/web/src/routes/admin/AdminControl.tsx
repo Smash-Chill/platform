@@ -116,7 +116,7 @@ function Control({ email }: { readonly email: string }) {
       <h1 className="text-[clamp(1.5rem,5vw,2.25rem)] font-semibold tracking-tight">
         {t('admin.control.title')}
       </h1>
-      <p className="mt-1 opacity-70">{data.tournament?.name ?? ''}</p>
+      <p className="mt-1 text-muted">{data.tournament?.name ?? ''}</p>
 
       <div className="mt-5 flex flex-wrap gap-2">
         {panels.map((option) => (
@@ -126,7 +126,7 @@ function Control({ email }: { readonly email: string }) {
             onClick={() => setPanel(option)}
             aria-pressed={panel === option}
             className={`min-h-11 rounded-full border px-4 text-sm font-medium ${
-              panel === option ? 'border-current bg-current/10' : 'border-current/25'
+              panel === option ? 'border-brand bg-brand/15 text-brand' : 'border-line'
             }`}
           >
             {t(`control.panel.${option}`)}
@@ -142,12 +142,12 @@ function Control({ email }: { readonly email: string }) {
             const live = data.liveByCourt[courtId];
             const match = live === undefined ? undefined : data.matches.find((m) => m.id === live.matchId);
             return (
-              <article key={courtId} className="rounded-lg border border-current/15 p-4">
+              <article key={courtId} className="rounded-lg border border-line p-4">
                 <div className="flex items-baseline justify-between">
                   <h2 className="font-medium">
                     {t('public.court')} {courtId}
                   </h2>
-                  <span className="text-sm opacity-60">
+                  <span className="text-sm text-muted">
                     {/* Only a live record means a match in progress; 'done' sits at 0-0. */}
                     {live === undefined || live.status !== 'live'
                       ? t('control.courtIdle')
@@ -155,7 +155,7 @@ function Control({ email }: { readonly email: string }) {
                   </span>
                 </div>
                 {match !== undefined && live?.status === 'live' && (
-                  <p className="mt-1 text-sm opacity-75">
+                  <p className="mt-1 text-sm text-muted">
                     M{match.data.number} · {data.nameOf(match.id, 'a')} v {data.nameOf(match.id, 'b')}
                     {match.data.refereeName !== '' && ` · ${match.data.refereeName}`}
                   </p>
@@ -183,7 +183,7 @@ function Control({ email }: { readonly email: string }) {
                         rotatePin({ tournamentId: tid, courtId, pin: generatePin(), adminEmail: email }),
                       );
                     }}
-                    className="min-h-10 rounded border border-current/25 px-3"
+                    className="min-h-10 rounded border border-line px-3"
                   >
                     {t('control.rotatePin')}
                   </button>
@@ -200,7 +200,7 @@ function Control({ email }: { readonly email: string }) {
                           }),
                         )
                       }
-                      className="min-h-10 rounded border border-current/25 px-3"
+                      className="min-h-10 rounded border border-line px-3"
                     >
                       {t('control.callCourt')}
                     </button>
@@ -215,7 +215,7 @@ function Control({ email }: { readonly email: string }) {
       {panel === 'queues' && (
         <div className="mt-5 grid gap-3 md:grid-cols-2">
           {(data.tournament?.courts ?? []).map((courtId) => (
-            <article key={courtId} className="rounded-lg border border-current/15 p-4">
+            <article key={courtId} className="rounded-lg border border-line p-4">
               <h2 className="font-medium">
                 {t('public.court')} {courtId}
               </h2>
@@ -226,7 +226,7 @@ function Control({ email }: { readonly email: string }) {
                   .slice(0, 8)
                   .map((match) => (
                     <li key={match.id} className="flex items-center gap-2">
-                      <span className="font-mono opacity-60">M{match.data.number}</span>
+                      <span className="font-mono text-muted">M{match.data.number}</span>
                       <span className="min-w-0 flex-1 truncate">
                         {data.nameOf(match.id, 'a')} v {data.nameOf(match.id, 'b')}
                       </span>
@@ -245,7 +245,7 @@ function Control({ email }: { readonly email: string }) {
                           )
                         }
                         aria-label={t('control.moveCourt')}
-                        className="min-h-9 rounded border border-current/25 bg-transparent px-2"
+                        className="min-h-9 rounded border border-line bg-transparent px-2"
                       >
                         {(data.tournament?.courts ?? []).map((option) => (
                           <option key={option} value={option}>
@@ -274,14 +274,14 @@ function Control({ email }: { readonly email: string }) {
             ).length;
             const finalized = standing.group.data.status === 'finalized';
             return (
-              <article key={standing.group.id} className="rounded-lg border border-current/15 p-4">
+              <article key={standing.group.id} className="rounded-lg border border-line p-4">
                 <div className="flex flex-wrap items-baseline gap-x-3">
                   <h2 className="font-medium">{standing.group.data.name}</h2>
-                  <span className="text-sm opacity-60">
+                  <span className="text-sm text-muted">
                     {t('control.groupProgress', { played, total })}
                   </span>
                   {finalized && (
-                    <span className="rounded bg-emerald-500/20 px-2 text-xs uppercase">
+                    <span className="rounded bg-ok/15 text-ok px-2 text-xs uppercase">
                       {t('control.finalized')}
                     </span>
                   )}
@@ -297,7 +297,7 @@ function Control({ email }: { readonly email: string }) {
                   ))}
                 </ol>
                 {standing.needsAdminDecision && !finalized && (
-                  <p className="mt-2 text-sm opacity-80">{t('control.tieNeedsOrder')}</p>
+                  <p className="mt-2 text-sm">{t('control.tieNeedsOrder')}</p>
                 )}
                 {!finalized && (
                   <button
@@ -318,7 +318,7 @@ function Control({ email }: { readonly email: string }) {
                         }),
                       );
                     }}
-                    className="mt-3 min-h-11 rounded-lg bg-current/10 px-4 text-sm font-medium disabled:opacity-40"
+                    className="mt-3 min-h-11 rounded-lg bg-surface-2 px-4 text-sm font-medium disabled:opacity-40"
                   >
                     {played < total ? t('control.finalizeBlocked') : t('control.finalize')}
                   </button>
@@ -340,7 +340,7 @@ function Control({ email }: { readonly email: string }) {
             </li>
           ))}
           {conflicts.length === 0 && (
-            <li className="rounded-lg border border-current/15 p-4 opacity-70">
+            <li className="rounded-lg border border-line p-4 text-muted">
               {t('control.noConflicts')}
             </li>
           )}
@@ -350,8 +350,8 @@ function Control({ email }: { readonly email: string }) {
       {panel === 'audit' && (
         <ul className="mt-5 flex flex-col gap-1 text-sm">
           {audit.map((entry) => (
-            <li key={entry.id} className="rounded border border-current/10 px-3 py-2">
-              <span className="font-mono opacity-60">
+            <li key={entry.id} className="rounded border border-line px-3 py-2">
+              <span className="font-mono text-muted">
                 {new Date(entry.data.at).toLocaleTimeString()}
               </span>{' '}
               <span className="font-medium">{entry.data.action}</span> · {entry.data.byName} ·{' '}
@@ -360,12 +360,12 @@ function Control({ email }: { readonly email: string }) {
               {entry.data.reason !== undefined && ` · ${entry.data.reason}`}
             </li>
           ))}
-          {audit.length === 0 && <li className="opacity-60">{t('control.noAudit')}</li>}
+          {audit.length === 0 && <li className="text-muted">{t('control.noAudit')}</li>}
         </ul>
       )}
 
       <section className="mt-9">
-        <h2 className="text-sm font-medium uppercase tracking-wide opacity-60">
+        <h2 className="text-sm font-medium uppercase tracking-wide text-muted">
           {t('control.share')}
         </h2>
         <div className="mt-3 flex flex-wrap gap-3 text-sm">
@@ -390,7 +390,7 @@ function Control({ email }: { readonly email: string }) {
                 }),
               )
             }
-            className="min-h-11 rounded-lg border border-current/25 px-4"
+            className="min-h-11 rounded-lg border border-line px-4"
           >
             {t('control.shareResults')}
           </button>
@@ -413,7 +413,7 @@ function Control({ email }: { readonly email: string }) {
                 }),
               )
             }
-            className="min-h-11 rounded-lg border border-current/25 px-4"
+            className="min-h-11 rounded-lg border border-line px-4"
           >
             {t('control.shareStandings')}
           </button>
@@ -451,19 +451,19 @@ function MatchesPanel({ email }: { readonly email: string }) {
         value={search}
         onChange={(event) => setSearch(event.target.value)}
         placeholder={t('control.searchMatches')}
-        className="min-h-12 w-full rounded-lg border border-current/25 bg-transparent px-3"
+        className="min-h-12 w-full rounded-lg border border-line bg-transparent px-3"
       />
       <ul className="mt-3 flex flex-col gap-2">
         {shown.map((match) => (
-          <li key={match.id} className="rounded-lg border border-current/15 p-3 text-sm">
+          <li key={match.id} className="rounded-lg border border-line p-3 text-sm">
             <div className="flex flex-wrap items-baseline gap-x-3">
-              <span className="font-mono opacity-60">M{match.data.number}</span>
+              <span className="font-mono text-muted">M{match.data.number}</span>
               <span>
                 {data.nameOf(match.id, 'a')} v {data.nameOf(match.id, 'b')}
               </span>
-              <span className="opacity-60">{t(`public.status.${match.data.status}`)}</span>
+              <span className="text-muted">{t(`public.status.${match.data.status}`)}</span>
               {match.data.locked && (
-                <span className="rounded bg-current/10 px-2 text-xs uppercase">
+                <span className="rounded bg-surface-2 px-2 text-xs uppercase">
                   {t('control.locked')}
                 </span>
               )}
@@ -490,7 +490,7 @@ function MatchesPanel({ email }: { readonly email: string }) {
                       adminEmail: email,
                     })
                   }
-                  className="min-h-10 rounded border border-current/25 px-3"
+                  className="min-h-10 rounded border border-line px-3"
                 >
                   {match.data.locked ? t('control.unlock') : t('control.lock')}
                 </button>
@@ -520,7 +520,7 @@ function MatchesPanel({ email }: { readonly email: string }) {
                       adminEmail: email,
                     });
                   }}
-                  className="min-h-10 rounded border border-current/25 px-3"
+                  className="min-h-10 rounded border border-line px-3"
                 >
                   {t('control.correct')}
                 </button>
@@ -546,7 +546,7 @@ function MatchesPanel({ email }: { readonly email: string }) {
                         );
                       }
                     }}
-                    className="min-h-10 rounded border border-current/25 px-3"
+                    className="min-h-10 rounded border border-line px-3"
                   >
                     {t('control.replay')}
                   </button>
@@ -557,7 +557,7 @@ function MatchesPanel({ email }: { readonly email: string }) {
         ))}
       </ul>
       {replay !== null && (
-        <p className="mt-4 rounded-lg border border-current/25 bg-current/5 p-3 text-sm">{replay}</p>
+        <p className="mt-4 rounded-lg border border-line bg-surface-2 p-3 text-sm">{replay}</p>
       )}
     </div>
   );

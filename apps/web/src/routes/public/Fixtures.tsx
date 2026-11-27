@@ -65,7 +65,7 @@ export function Fixtures() {
             onClick={() => setFilter('view', option === 'all' ? '' : option)}
             aria-pressed={view === option}
             className={`min-h-11 rounded-full border px-4 text-sm font-medium ${
-              view === option ? 'border-current bg-current/10' : 'border-current/25'
+              view === option ? 'border-brand bg-brand/15 text-brand' : 'border-line'
             }`}
           >
             {t(`fixtures.view.${option}`)}
@@ -81,7 +81,7 @@ export function Fixtures() {
               setFilter('category', event.target.value);
               setFilter('group', '');
             }}
-            className="min-h-11 rounded-lg border border-current/25 bg-transparent px-3 text-sm"
+            className="min-h-11 rounded-lg border border-line bg-transparent px-3 text-sm"
           >
             <option value="">{t('fixtures.allCategories')}</option>
             {data.categories.map((category) => (
@@ -96,7 +96,7 @@ export function Fixtures() {
           <select
             value={groupId}
             onChange={(event) => setFilter('group', event.target.value)}
-            className="min-h-11 rounded-lg border border-current/25 bg-transparent px-3 text-sm"
+            className="min-h-11 rounded-lg border border-line bg-transparent px-3 text-sm"
           >
             <option value="">{t('fixtures.allGroups')}</option>
             {groupsForCategory.map((group) => (
@@ -108,7 +108,7 @@ export function Fixtures() {
         )}
       </div>
 
-      <p className="mt-4 text-sm opacity-60">
+      <p className="mt-4 text-sm text-muted">
         {t('fixtures.count', { count: rows.length })}
       </p>
 
@@ -124,16 +124,16 @@ export function Fixtures() {
           return (
             <li
               key={match.id}
-              className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-lg border border-current/10 px-3 py-2"
+              className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-lg border border-line px-3 py-2"
             >
-              <span className="font-mono text-sm opacity-60">M{match.data.number}</span>
-              <span className="text-sm opacity-60">{match.data.roundName}</span>
-              <span className="text-sm opacity-60">
+              <span className="font-mono text-sm text-muted">M{match.data.number}</span>
+              <span className="text-sm text-muted">{match.data.roundName}</span>
+              <span className="text-sm text-muted">
                 {t('public.court')} {match.data.courtId}
               </span>
               <span className="min-w-0 basis-full sm:basis-auto">
                 {data.nameOf(match.id, 'a')}
-                <span className="mx-1.5 opacity-50">v</span>
+                <span className="mx-1.5 text-muted">v</span>
                 {data.nameOf(match.id, 'b')}
               </span>
               <span className="ml-auto font-mono text-sm">
@@ -150,7 +150,7 @@ export function Fixtures() {
       </ul>
 
       {rows.length === 0 && (
-        <p className="mt-6 rounded-lg border border-current/15 p-4 opacity-70">
+        <p className="mt-6 rounded-lg border border-line p-4 text-muted">
           {t('fixtures.none')}
         </p>
       )}
@@ -161,7 +161,7 @@ export function Fixtures() {
         <button
           type="button"
           onClick={() => setLimit((value) => value + 40)}
-          className="mt-5 min-h-12 w-full rounded-lg border border-current/25 font-medium"
+          className="mt-5 min-h-12 w-full rounded-lg border border-line font-medium"
         >
           {t('fixtures.showMore')}
         </button>

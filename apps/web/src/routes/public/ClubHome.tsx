@@ -1,24 +1,33 @@
-import { onSnapshot } from 'firebase/firestore';
+import { onValue } from 'firebase/database';
+import { onSnapshot, orderBy, query } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import type { Tournament } from '@snc/engine';
+import type { Announcement, LiveRecord, Tournament } from '@snc/engine';
+import { Badge, ButtonLink, Card, Empty, Logo, SectionTitle } from '../../components/ui.tsx';
 import { col } from '../../data/firestore.ts';
+import { liveForTournament } from '../../data/realtime.ts';
 import { useT } from '../../i18n/index.tsx';
 
-interface Row {
+interface Row<T> {
   readonly id: string;
-  readonly data: Tournament;
+  readonly data: T;
 }
 
 /**
- * Club home (P5.1, UI_SPEC.md section 1).
+ * The club's front page (UI_SPEC.md section 1).
  *
- * The page a QR code at the door leads to when no particular tournament is named. One
- * listener on the tournaments collection, which is a handful of documents.
+ * This is the link that goes on a poster, in the WhatsApp group and on the door, so it
+ * has to answer three questions without a tap: is anything happening right now, what is
+ * coming up, and where do I go. Everything else is one tap from here.
+ *
+ * The live strip reads the Realtime Database rather than Firestore, for the same reason
+ * the board does (D-02): a spectator leaving this page open all afternoon must not spend
+ * a Firestore read per rally.
  */
 export function ClubHome() {
   const t = useT();
-  const [rows, setRows] = useState<readonly Row[]>([]);
+  const [tournaments, setTournaments] = useState<readonly Row<Tournament>[]>([]);
+  const [announcements, setAnnouncements] = useState<readonly Row<Announcement>[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(
@@ -26,7 +35,7 @@ export function ClubHome() {
       onSnapshot(
         col.tournaments(),
         (snapshot) => {
-          setRows(snapshot.docs.map((d) => ({ id: d.id, data: d.data() })));
+          setTournaments(snapshot.docs.map((d) => ({ id: d.id, data: d.data() })));
           setLoading(false);
         },
         () => setLoading(false),
@@ -34,59 +43,211 @@ export function ClubHome() {
     [],
   );
 
-  const sorted = [...rows].sort((x, y) => y.data.date.localeCompare(x.data.date));
-  const live = sorted.filter((row) => row.data.status === 'running');
-  const upcoming = sorted.filter((row) =>
-    ['draft', 'registration', 'draw'].includes(row.data.status),
+  useEffect(
+    () =>
+      onSnapshot(
+        query(col.announcements(), orderBy('createdAt', 'desc')),
+        (snapshot) => setAnnouncements(snapshot.docs.map((d) => ({ id: d.id, data: d.data() }))),
+        // An announcement failing to load must never take the page down with it.
+        () => setAnnouncements([]),
+      ),
+    [],
   );
-  const past = sorted.filter((row) => row.data.status === 'completed');
 
-  const section = (titleKey: Parameters<typeof t>[0], list: readonly Row[]) =>
-    list.length === 0 ? null : (
-      <section className="mt-7">
-        <h2 className="text-sm font-medium uppercase tracking-wide opacity-60">{t(titleKey)}</h2>
-        <ul className="mt-3 flex flex-col gap-2">
-          {list.map((row) => (
-            <li key={row.id} className="rounded-lg border border-current/15">
-              <Link
-                to={`/t/${row.id}`}
-                className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-3"
-              >
-                <span className="font-medium">{row.data.name}</span>
-                <span className="text-sm opacity-60">{row.data.date}</span>
-                <span className="text-sm opacity-60">{row.data.venue}</span>
-                <span className="ml-auto text-sm underline">{t('home.open')}</span>
-              </Link>
+  const sorted = [...tournaments].sort((x, y) => y.data.date.localeCompare(x.data.date));
+  const live = sorted.filter((row) => row.data.status === 'running');
+  const upcoming = sorted
+    .filter((row) => ['registration', 'draw'].includes(row.data.status))
+    .reverse();
+  const past = sorted.filter((row) => row.data.status === 'completed').slice(0, 5);
+
+  const pinned = announcements.filter((row) => row.data.pinned);
+  const rest = announcements.filter((row) => !row.data.pinned);
+  const notices = [...pinned, ...rest].slice(0, 4);
+
+  return (
+    <section className="mx-auto w-full max-w-3xl px-4 py-6">
+      <div className="flex items-center gap-4">
+        <Logo size={64} />
+        <div className="min-w-0">
+          <h1 className="text-[clamp(1.75rem,6vw,2.75rem)] leading-tight font-bold tracking-tight">
+            {t('app.name')}
+          </h1>
+          <p className="text-muted">{t('app.tagline')}</p>
+        </div>
+      </div>
+
+      {/* Anything live comes first: it is the only thing that is time-critical. */}
+      {live.length > 0 && (
+        <section className="mt-7">
+          <SectionTitle>{t('home.liveNow')}</SectionTitle>
+          <div className="mt-3 flex flex-col gap-3">
+            {live.map((row) => (
+              <LiveTournament key={row.id} id={row.id} tournament={row.data} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {notices.length > 0 && (
+        <section className="mt-8">
+          <SectionTitle>{t('home.notices')}</SectionTitle>
+          <div className="mt-3 flex flex-col gap-2">
+            {notices.map((row) => (
+              <Card key={row.id}>
+                <div className="flex flex-wrap items-baseline gap-2">
+                  <h3 className="font-semibold">{row.data.title}</h3>
+                  {row.data.pinned && <Badge tone="brand">{t('home.pinned')}</Badge>}
+                </div>
+                {row.data.body !== '' && <p className="mt-1 text-muted">{row.data.body}</p>}
+                {row.data.link !== undefined && row.data.link !== '' && (
+                  <a
+                    href={row.data.link}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    className="mt-2 inline-block text-sm text-brand underline"
+                  >
+                    {t('home.openLink')}
+                  </a>
+                )}
+              </Card>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {upcoming.length > 0 && (
+        <section className="mt-8">
+          <SectionTitle>{t('home.upcoming')}</SectionTitle>
+          <ul className="mt-3 flex flex-col gap-2">
+            {upcoming.map((row) => (
+              <li key={row.id}>
+                <Link
+                  to={`/t/${row.id}`}
+                  className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-2xl border border-line bg-surface-2 px-4 py-3 hover:border-brand/40"
+                >
+                  <span className="font-semibold">{row.data.name}</span>
+                  <span className="text-sm text-muted">{row.data.date}</span>
+                  <span className="text-sm text-muted">{row.data.venue}</span>
+                  {row.data.status === 'registration' && (
+                    <span className="ml-auto">
+                      <Badge tone="brand">{t('home.registrationOpen')}</Badge>
+                    </span>
+                  )}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {past.length > 0 && (
+        <section className="mt-8">
+          <SectionTitle>{t('home.past')}</SectionTitle>
+          <ul className="mt-3 flex flex-col gap-2">
+            {past.map((row) => (
+              <li key={row.id}>
+                <Link
+                  to={`/t/${row.id}`}
+                  className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-2xl border border-line px-4 py-3 text-muted hover:text-text"
+                >
+                  <span className="font-medium text-text">{row.data.name}</span>
+                  <span className="text-sm">{row.data.date}</span>
+                  <span className="ml-auto text-sm underline">{t('home.results')}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {loading && <p className="mt-7 text-muted">{t('home.loading')}</p>}
+      {!loading && tournaments.length === 0 && (
+        <div className="mt-7">
+          <Empty>{t('home.none')}</Empty>
+        </div>
+      )}
+
+      <section className="mt-10">
+        <SectionTitle>{t('home.goTo')}</SectionTitle>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <ButtonLink to="/ref" variant="secondary">
+            {t('home.refereeLink')}
+          </ButtonLink>
+          <ButtonLink to="/admin" variant="ghost">
+            {t('home.adminLink')}
+          </ButtonLink>
+        </div>
+      </section>
+    </section>
+  );
+}
+
+/** One running tournament, with the courts that are actually in play right now. */
+function LiveTournament({
+  id,
+  tournament,
+}: {
+  readonly id: string;
+  readonly tournament: Tournament;
+}) {
+  const t = useT();
+  const [courts, setCourts] = useState<Readonly<Record<string, LiveRecord>>>({});
+
+  useEffect(
+    () =>
+      onValue(
+        liveForTournament(id),
+        (snapshot) => setCourts((snapshot.val() ?? {}) as Readonly<Record<string, LiveRecord>>),
+        () => setCourts({}),
+      ),
+    [id],
+  );
+
+  const playing = Object.entries(courts).filter(([, record]) => record.status === 'live');
+
+  return (
+    <Card className="border-brand/30">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <Link to={`/t/${id}`} className="text-lg font-bold">
+          {tournament.name}
+        </Link>
+        <Badge tone="ok">{t('home.live')}</Badge>
+        <Link to={`/tv/${id}`} className="ml-auto text-sm text-brand underline">
+          {t('home.openBoard')}
+        </Link>
+      </div>
+
+      {playing.length === 0 ? (
+        <p className="mt-2 text-sm text-muted">{t('home.noCourtsLive')}</p>
+      ) : (
+        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+          {playing.map(([courtId, record]) => (
+            <li
+              key={courtId}
+              className="flex items-center gap-3 rounded-xl border border-line bg-surface px-3 py-2"
+            >
+              <span className="rounded-lg bg-brand/15 px-2 py-1 text-sm font-bold text-brand">
+                {t('home.court', { court: courtId })}
+              </span>
+              <span className="tabular text-xl font-bold">
+                {record.a}–{record.b}
+              </span>
             </li>
           ))}
         </ul>
-      </section>
-    );
-
-  return (
-    <section className="mx-auto w-full max-w-2xl px-4 py-6">
-      <h1 className="text-[clamp(1.5rem,5vw,2.25rem)] font-semibold tracking-tight">
-        {t('public.home.title')}
-      </h1>
-      <p className="mt-1 opacity-70">{t('app.tagline')}</p>
-
-      {loading && <p className="mt-6 opacity-60">{t('home.loading')}</p>}
-
-      {section('home.liveNow', live)}
-      {section('home.upcoming', upcoming)}
-      {section('home.past', past)}
-
-      {!loading && rows.length === 0 && (
-        <p className="mt-7 rounded-lg border border-current/15 p-4 opacity-75">
-          {t('home.none')}
-        </p>
       )}
 
-      <p className="mt-10 text-sm opacity-60">
-        <Link to="/ref" className="underline">
-          {t('home.refereeLink')}
-        </Link>
-      </p>
-    </section>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <ButtonLink to={`/t/${id}/fixtures`} variant="secondary">
+          {t('home.fixtures')}
+        </ButtonLink>
+        {tournament.status === 'registration' && (
+          <ButtonLink to={`/t/${id}/register`} variant="primary">
+            {t('home.register')}
+          </ButtonLink>
+        )}
+      </div>
+    </Card>
   );
 }

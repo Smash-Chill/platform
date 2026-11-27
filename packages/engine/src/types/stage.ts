@@ -104,6 +104,15 @@ export interface KnockoutStage extends StageBase {
   readonly type: 'knockout';
   readonly seeding: Seeding;
   readonly thirdPlace: boolean;
+  /**
+   * Scoring rules for named rounds, overriding `scoring` for those rounds only.
+   *
+   * Keys are the round names the bracket produces: Final, SF, QF, R16, "Round of 32",
+   * "3rd place". A club typically runs the group stage as one fast game and the later
+   * rounds as best of three, so the rules differ by round rather than by stage. Absent
+   * on every tournament created before this existed, and absent means "use scoring".
+   */
+  readonly roundScoring?: Readonly<Record<string, ScoringRules>>;
 }
 
 /** Discriminated on `type`, so a switch over it is exhaustive. */

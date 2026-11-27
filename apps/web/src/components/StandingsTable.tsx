@@ -24,7 +24,7 @@ export function StandingsTable({ rows, entryNames, qualified, provisional }: Pro
   return (
     <table className="w-full border-collapse text-[clamp(0.85rem,2.4vw,1rem)]">
       <thead>
-        <tr className="border-b border-current/20 text-left opacity-60">
+        <tr className="border-b border-line text-left text-muted">
           <th scope="col" className="py-2 pr-2 font-medium">#</th>
           <th scope="col" className="py-2 pr-2 font-medium">{t('standings.entry')}</th>
           <th scope="col" className="py-2 px-1 text-right font-medium">{t('standings.won')}</th>
@@ -36,8 +36,8 @@ export function StandingsTable({ rows, entryNames, qualified, provisional }: Pro
         {rows.map((row) => {
           const isQualified = qualified?.has(row.entryId) ?? false;
           return (
-            <tr key={row.entryId} className="border-b border-current/10">
-              <td className="py-2 pr-2 tabular-nums opacity-70">{row.rank}</td>
+            <tr key={row.entryId} className="border-b border-line">
+              <td className="py-2 pr-2 tabular-nums text-muted">{row.rank}</td>
               <td className="py-2 pr-2">
                 <span className="font-medium">
                   {entryNames.get(row.entryId) ?? row.entryId}
@@ -46,8 +46,8 @@ export function StandingsTable({ rows, entryNames, qualified, provisional }: Pro
                   <span
                     className={`ml-2 rounded px-1.5 py-0.5 text-xs font-semibold ${
                       provisional === true
-                        ? 'border border-current/40 opacity-60'
-                        : 'bg-emerald-500/25 text-emerald-700 dark:text-emerald-200'
+                        ? 'border border-line text-muted'
+                        : 'bg-ok/15 text-ok'
                     }`}
                     title={provisional === true ? t('standings.provisional') : undefined}
                   >
@@ -55,7 +55,7 @@ export function StandingsTable({ rows, entryNames, qualified, provisional }: Pro
                   </span>
                 )}
                 {row.tied && (
-                  <span className="ml-2 text-xs opacity-50">{t('standings.tied')}</span>
+                  <span className="ml-2 text-xs text-muted">{t('standings.tied')}</span>
                 )}
               </td>
               <td className="py-2 px-1 text-right tabular-nums">{row.won}</td>
@@ -68,7 +68,7 @@ export function StandingsTable({ rows, entryNames, qualified, provisional }: Pro
         })}
         {rows.length === 0 && (
           <tr>
-            <td colSpan={5} className="py-4 text-center opacity-60">
+            <td colSpan={5} className="py-4 text-center text-muted">
               {t('standings.empty')}
             </td>
           </tr>

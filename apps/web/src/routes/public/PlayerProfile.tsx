@@ -63,7 +63,7 @@ export function PlayerProfile() {
   if (state === 'loading') {
     return (
       <section className="mx-auto w-full max-w-xl px-4 py-8">
-        <p className="opacity-60">{t('player.loading')}</p>
+        <p className="text-muted">{t('player.loading')}</p>
       </section>
     );
   }
@@ -75,7 +75,7 @@ export function PlayerProfile() {
         <h1 className="text-[clamp(1.3rem,4.5vw,1.9rem)] font-semibold">
           {t('player.hiddenTitle')}
         </h1>
-        <p className="mt-3 opacity-80">{t('player.hidden')}</p>
+        <p className="mt-3">{t('player.hidden')}</p>
       </section>
     );
   }
@@ -89,7 +89,7 @@ export function PlayerProfile() {
       <h1 className="text-[clamp(1.5rem,5vw,2.25rem)] font-semibold tracking-tight">
         {player.displayName}
       </h1>
-      <p className="mt-1 opacity-70">
+      <p className="mt-1 text-muted">
         {t('player.level')} {player.level}
         {player.side !== undefined && player.side !== '' ? ` · ${player.side}` : ''}
       </p>
@@ -101,8 +101,8 @@ export function PlayerProfile() {
           ['player.won', stats.won],
           ['player.titles', stats.titles],
         ] as const).map(([key, value]) => (
-          <div key={key} className="rounded-xl border border-current/15 p-3">
-            <dt className="text-sm opacity-60">{t(key)}</dt>
+          <div key={key} className="rounded-xl border border-line p-3">
+            <dt className="text-sm text-muted">{t(key)}</dt>
             <dd className="mt-1 text-[clamp(1.25rem,5vw,1.75rem)] font-semibold tabular-nums">
               {value}
             </dd>
@@ -111,12 +111,12 @@ export function PlayerProfile() {
       </dl>
 
       {winRate !== null && (
-        <p className="mt-4 opacity-80">
+        <p className="mt-4">
           {t('player.winRate', { rate: winRate, won: stats.won, played: stats.played })}
         </p>
       )}
 
-      <p className="mt-8 text-sm opacity-60">{t('player.statsWhen')}</p>
+      <p className="mt-8 text-sm text-muted">{t('player.statsWhen')}</p>
     </section>
   );
 }

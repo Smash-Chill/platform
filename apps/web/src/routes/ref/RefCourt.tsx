@@ -114,18 +114,18 @@ export function RefCourt() {
         </h1>
         <span
           className={`rounded-full px-3 py-1 text-sm font-medium ${
-            online ? 'bg-emerald-500/20 text-emerald-200' : 'bg-amber-500/20 text-amber-200'
+            online ? 'bg-ok/15 text-ok' : 'bg-warn/15 text-warn'
           }`}
         >
           {online ? t('ref.court.online') : t('ref.court.offlineBadge')}
         </span>
       </header>
 
-      {loading && <p className="mt-6 opacity-70">{t('ref.court.loading')}</p>}
+      {loading && <p className="mt-6 text-muted">{t('ref.court.loading')}</p>}
 
       {!loading && next !== null && (
-        <article className="mt-6 rounded-xl border border-white/25 p-5">
-          <p className="text-sm font-medium uppercase tracking-wide opacity-70">
+        <article className="mt-6 rounded-xl border border-line p-5">
+          <p className="text-sm font-medium uppercase tracking-wide text-muted">
             {t('ref.court.nextMatch')}
           </p>
           <p className="mt-2 text-[clamp(1.1rem,3.5vw,1.5rem)] font-semibold">
@@ -133,16 +133,16 @@ export function RefCourt() {
           </p>
           <p className="mt-3 text-[clamp(1.25rem,4.5vw,2rem)] font-semibold leading-tight">
             {slotLabel(next.a, entryNames)}
-            <span className="mx-2 opacity-50">v</span>
+            <span className="mx-2 text-muted">v</span>
             {slotLabel(next.b, entryNames)}
           </p>
           {matchById.get(next.id) !== undefined && (
-            <p className="mt-2 text-sm opacity-70">
+            <p className="mt-2 text-sm text-muted">
               {rulesSummary(matchById.get(next.id)!.rules)}
             </p>
           )}
           {startFailure !== null && (
-            <p role="alert" className="mt-4 rounded-lg border border-red-500/60 bg-red-500/10 p-3">
+            <p role="alert" className="mt-4 rounded-lg border border-red-500/60 bg-danger/15 p-3">
               {startFailure}
             </p>
           )}
@@ -159,13 +159,13 @@ export function RefCourt() {
       )}
 
       {!loading && next === null && queue.length > 0 && (
-        <p className="mt-6 rounded-xl border border-white/20 p-5 opacity-85">
+        <p className="mt-6 rounded-xl border border-line p-5">
           {t('ref.court.nothingPlayable')}
         </p>
       )}
 
       {!loading && queue.length === 0 && (
-        <p className="mt-6 rounded-xl border border-white/20 p-5 opacity-85">
+        <p className="mt-6 rounded-xl border border-line p-5">
           {t('ref.court.emptyQueue')}
         </p>
       )}
@@ -173,7 +173,7 @@ export function RefCourt() {
       {/* Why the earlier matches are not being offered. */}
       {blockedById.size > 0 && (
         <section className="mt-8">
-          <h2 className="text-sm font-medium uppercase tracking-wide opacity-70">
+          <h2 className="text-sm font-medium uppercase tracking-wide text-muted">
             {t('ref.court.waiting')}
           </h2>
           <ul className="mt-3 flex flex-col gap-2">
@@ -182,10 +182,10 @@ export function RefCourt() {
               return (
                 <li
                   key={matchId}
-                  className="rounded-lg border border-white/15 px-4 py-3 text-[clamp(0.95rem,2.6vw,1.05rem)]"
+                  className="rounded-lg border border-line px-4 py-3 text-[clamp(0.95rem,2.6vw,1.05rem)]"
                 >
                   <span className="font-semibold">M{match?.number ?? '?'}</span>
-                  <span className="opacity-60"> · </span>
+                  <span className="text-muted"> · </span>
                   <span className="opacity-85">{reason}</span>
                 </li>
               );
@@ -196,19 +196,19 @@ export function RefCourt() {
 
       {upcoming.length > 0 && (
         <section className="mt-8">
-          <h2 className="text-sm font-medium uppercase tracking-wide opacity-70">
+          <h2 className="text-sm font-medium uppercase tracking-wide text-muted">
             {t('ref.court.upNext')}
           </h2>
           <ol className="mt-3 flex flex-col gap-2">
             {upcoming.map((match) => (
               <li
                 key={match.id}
-                className="flex items-baseline gap-3 rounded-lg border border-white/10 px-4 py-3"
+                className="flex items-baseline gap-3 rounded-lg border border-line px-4 py-3"
               >
-                <span className="font-mono text-sm opacity-60">M{match.number}</span>
+                <span className="font-mono text-sm text-muted">M{match.number}</span>
                 <span className="text-[clamp(0.95rem,2.8vw,1.1rem)]">
                   {slotLabel(match.a, entryNames)}
-                  <span className="mx-2 opacity-50">v</span>
+                  <span className="mx-2 text-muted">v</span>
                   {slotLabel(match.b, entryNames)}
                 </span>
               </li>
@@ -217,7 +217,7 @@ export function RefCourt() {
         </section>
       )}
 
-      <p className="mt-10 text-sm opacity-60">
+      <p className="mt-10 text-sm text-muted">
         <Link to="/ref" className="underline">
           {t('ref.court.changeCourt')}
         </Link>

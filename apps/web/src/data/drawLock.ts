@@ -11,6 +11,7 @@
 
 import { collection, doc, serverTimestamp, writeBatch } from 'firebase/firestore';
 import {
+  scoringForRound,
   buildBracket,
   buildCourtQueues,
   collectionPaths,
@@ -215,8 +216,18 @@ export async function lockDraw(input: LockInput): Promise<LockResult> {
   warnings.push(...plan.warnings);
   const slotByMatch = new Map(plan.slots.map((slot) => [slot.matchId, slot]));
 
-  const scoringFor = (stageId: string) =>
-    input.stages.find((stage) => stage.id === stageId)?.scoring ?? league?.scoring;
+  /**
+   * The rules stamped on one match.
+   *
+   * A knockout stage may carry per-round overrides, so the Final can be best of three
+   * while the earlier rounds are a single game. The round name here is the one the
+   * bracket produced, which is the same key the format screen wrote.
+   */
+  const scoringFor = (stageId: string, round: string) => {
+    const stage = input.stages.find((candidate) => candidate.id === stageId);
+    if (stage === undefined) return league?.scoring;
+    return stage.type === 'knockout' ? scoringForRound(stage, round) : stage.scoring;
+  };
 
   for (const match of planned) {
     const slot = slotByMatch.get(match.id);
@@ -238,7 +249,7 @@ export async function lockDraw(input: LockInput): Promise<LockResult> {
       slotA: match.slotA,
       slotB: match.slotB,
       // Snapshotted now, so editing the format later cannot change a played match.
-      rules: scoringFor(match.stageId),
+      rules: scoringFor(match.stageId, match.roundName),
       status: 'scheduled',
       locked: false,
       version: 1,

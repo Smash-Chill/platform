@@ -121,7 +121,7 @@ export function Register() {
     return (
       <section className="mx-auto w-full max-w-xl px-4 py-10">
         <h1 className="text-[clamp(1.4rem,4.5vw,2rem)] font-semibold">{t('register.doneTitle')}</h1>
-        <p className="mt-3 opacity-80">{t('register.done')}</p>
+        <p className="mt-3">{t('register.done')}</p>
       </section>
     );
   }
@@ -132,12 +132,12 @@ export function Register() {
         <h1 className="text-[clamp(1.4rem,4.5vw,2rem)] font-semibold">
           {t('register.closedTitle')}
         </h1>
-        <p className="mt-3 opacity-80">{t('register.closed')}</p>
+        <p className="mt-3">{t('register.closed')}</p>
       </section>
     );
   }
 
-  const field = 'min-h-12 w-full rounded-lg border border-current/25 bg-transparent px-3';
+  const field = 'min-h-12 w-full rounded-lg border border-line bg-transparent px-3';
   const needed = doubles && !needsPartner ? 2 : 1;
 
   return (
@@ -145,7 +145,7 @@ export function Register() {
       <h1 className="text-[clamp(1.4rem,4.5vw,2rem)] font-semibold tracking-tight">
         {t('public.register.title')}
       </h1>
-      <p className="mt-1 opacity-70">{data.tournament?.name ?? ''}</p>
+      <p className="mt-1 text-muted">{data.tournament?.name ?? ''}</p>
 
       <form
         className="mt-6 flex flex-col gap-6"
@@ -155,7 +155,7 @@ export function Register() {
         }}
       >
         <label className="flex flex-col gap-1">
-          <span className="text-sm opacity-70">{t('register.category')}</span>
+          <span className="text-sm text-muted">{t('register.category')}</span>
           <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className={field}>
             <option value="">{t('register.chooseCategory')}</option>
             {data.categories
@@ -182,7 +182,7 @@ export function Register() {
 
         {players.slice(0, needed).map((player, index) => (
           <fieldset key={index} className="flex flex-col gap-3">
-            <legend className="text-sm font-medium uppercase tracking-wide opacity-60">
+            <legend className="text-sm font-medium uppercase tracking-wide text-muted">
               {needed === 1 ? t('register.yourDetails') : t('register.playerN', { n: index + 1 })}
             </legend>
             <input
@@ -255,7 +255,7 @@ export function Register() {
           <button
             type="button"
             onClick={() => setPlayers((list) => [...list, emptyPlayer()])}
-            className="min-h-12 rounded-lg border border-current/25"
+            className="min-h-12 rounded-lg border border-line"
           >
             {t('register.addPartner')}
           </button>
@@ -263,7 +263,7 @@ export function Register() {
 
         {(data.tournament?.sides ?? []).length > 0 && (
           <label className="flex flex-col gap-1">
-            <span className="text-sm opacity-70">{t('register.side')}</span>
+            <span className="text-sm text-muted">{t('register.side')}</span>
             <select value={side} onChange={(e) => setSide(e.target.value)} className={field}>
               <option value="">{t('register.chooseSide')}</option>
               {(data.tournament?.sides ?? []).map((option) => (
@@ -276,19 +276,19 @@ export function Register() {
         )}
 
         <label className="flex flex-col gap-1">
-          <span className="text-sm opacity-70">{t('register.note')}</span>
+          <span className="text-sm text-muted">{t('register.note')}</span>
           <textarea
             value={note}
             onChange={(e) => setNote(e.target.value.slice(0, 200))}
             rows={2}
-            className="w-full rounded-lg border border-current/25 bg-transparent p-3"
+            className="w-full rounded-lg border border-line bg-transparent p-3"
           />
-          <span className="text-sm opacity-60">{t('register.noteCount', { n: 200 - note.length })}</span>
+          <span className="text-sm text-muted">{t('register.noteCount', { n: 200 - note.length })}</span>
         </label>
 
-        <section className="rounded-lg border border-current/20 p-4 text-sm">
+        <section className="rounded-lg border border-line p-4 text-sm">
           <h2 className="font-medium">{t('register.privacyTitle')}</h2>
-          <p className="mt-2 opacity-80">{t('register.privacy')}</p>
+          <p className="mt-2">{t('register.privacy')}</p>
           <label className="mt-3 flex items-start gap-3">
             <input
               type="checkbox"
@@ -301,7 +301,7 @@ export function Register() {
         </section>
 
         {failure !== null && (
-          <p role="alert" className="rounded-lg border border-red-500/50 bg-red-500/10 p-3">
+          <p role="alert" className="rounded-lg border border-red-500/50 bg-danger/15 p-3">
             {failure}
           </p>
         )}
@@ -309,7 +309,7 @@ export function Register() {
         <button
           type="submit"
           disabled={busy}
-          className="min-h-tap rounded-lg bg-current/10 font-semibold disabled:opacity-40"
+          className="min-h-tap rounded-lg bg-surface-2 font-semibold disabled:opacity-40"
         >
           {busy ? t('register.submitting') : t('register.submit')}
         </button>

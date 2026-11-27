@@ -144,7 +144,7 @@ function Players() {
     }
   }
 
-  const field = 'min-h-12 w-full rounded-lg border border-current/25 bg-transparent px-3';
+  const field = 'min-h-12 w-full rounded-lg border border-line bg-transparent px-3';
 
   return (
     <section className="mx-auto w-full max-w-3xl px-4 py-6">
@@ -159,11 +159,11 @@ function Players() {
         className={`mt-5 ${field}`}
       />
       {digits.length >= 10 && phoneResult === null && (
-        <p className="mt-2 text-sm opacity-70">{t('players.phoneNoMatch')}</p>
+        <p className="mt-2 text-sm text-muted">{t('players.phoneNoMatch')}</p>
       )}
 
       {message !== null && (
-        <p className="mt-4 rounded-lg border border-current/25 bg-current/5 p-3">{message}</p>
+        <p className="mt-4 rounded-lg border border-line bg-surface-2 p-3">{message}</p>
       )}
 
       {mergeFrom !== null && (
@@ -179,27 +179,27 @@ function Players() {
 
       <ul className="mt-5 flex flex-col gap-2">
         {shown.map((row) => (
-          <li key={row.id} className="rounded-lg border border-current/15 p-4">
+          <li key={row.id} className="rounded-lg border border-line p-4">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <span className="font-medium">{row.data.displayName}</span>
-              <span className="text-sm opacity-60">
+              <span className="text-sm text-muted">
                 {row.data.level} · {Math.round(row.data.rating)} ·{' '}
                 {t('players.matches', { count: row.data.stats.played })}
               </span>
               {row.data.mergedInto !== undefined && (
-                <span className="rounded bg-current/10 px-2 text-xs uppercase">
+                <span className="rounded bg-surface-2 px-2 text-xs uppercase">
                   {t('players.merged.badge')}
                 </span>
               )}
               {!row.data.publicProfile && (
-                <span className="rounded bg-current/10 px-2 text-xs uppercase">
+                <span className="rounded bg-surface-2 px-2 text-xs uppercase">
                   {t('players.optedOut')}
                 </span>
               )}
               <button
                 type="button"
                 onClick={() => setOpenId(openId === row.id ? null : row.id)}
-                className="ml-auto min-h-10 rounded border border-current/25 px-3 text-sm"
+                className="ml-auto min-h-10 rounded border border-line px-3 text-sm"
               >
                 {openId === row.id ? t('players.close') : t('players.edit')}
               </button>
@@ -208,7 +208,7 @@ function Players() {
             {openId === row.id && (
               <div className="mt-4 flex flex-col gap-3">
                 <label className="flex flex-col gap-1">
-                  <span className="text-sm opacity-70">{t('players.name')}</span>
+                  <span className="text-sm text-muted">{t('players.name')}</span>
                   <input
                     defaultValue={row.data.displayName}
                     onBlur={(event) => {
@@ -221,7 +221,7 @@ function Players() {
                   />
                 </label>
                 <label className="flex flex-col gap-1">
-                  <span className="text-sm opacity-70">{t('players.levelLabel')}</span>
+                  <span className="text-sm text-muted">{t('players.levelLabel')}</span>
                   <select
                     value={row.data.level}
                     onChange={(event) => void update(row.id, { level: event.target.value as Level })}
@@ -249,7 +249,7 @@ function Players() {
                     <button
                       type="button"
                       onClick={() => setMergeFrom(row.id)}
-                      className="min-h-10 rounded border border-current/25 px-3"
+                      className="min-h-10 rounded border border-line px-3"
                     >
                       {t('players.mergeStart')}
                     </button>
@@ -260,7 +260,7 @@ function Players() {
                         const loser = players.find((candidate) => candidate.id === mergeFrom);
                         if (loser !== undefined) void merge(loser, row);
                       }}
-                      className="min-h-10 rounded bg-current/10 px-3 font-medium"
+                      className="min-h-10 rounded bg-surface-2 px-3 font-medium"
                     >
                       {t('players.mergeInto')}
                     </button>
@@ -268,18 +268,18 @@ function Players() {
                   <button
                     type="button"
                     onClick={() => void deletePrivate(row)}
-                    className="min-h-10 rounded border border-current/25 px-3 opacity-80"
+                    className="min-h-10 rounded border border-line px-3"
                   >
                     {t('players.deletePrivate')}
                   </button>
                 </div>
-                <p className="text-sm opacity-60">{t('players.ratingNote')}</p>
+                <p className="text-sm text-muted">{t('players.ratingNote')}</p>
               </div>
             )}
           </li>
         ))}
         {shown.length === 0 && (
-          <li className="rounded-lg border border-current/15 p-4 opacity-70">
+          <li className="rounded-lg border border-line p-4 text-muted">
             {t('players.none')}
           </li>
         )}

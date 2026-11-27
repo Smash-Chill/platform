@@ -51,21 +51,21 @@ function Dashboard({ role }: { readonly role: string }) {
       </h1>
 
       <div className="mt-5 flex flex-wrap gap-3 text-sm">
-        <Link to="/admin/t/new" className="min-h-12 rounded-lg bg-current/10 px-4 py-3 font-medium">
+        <Link to="/admin/t/new" className="min-h-12 rounded-lg bg-surface-2 px-4 py-3 font-medium">
           {t('admin.newTournament')}
         </Link>
-        <Link to="/admin/templates" className="min-h-12 rounded-lg border border-current/25 px-4 py-3">
+        <Link to="/admin/templates" className="min-h-12 rounded-lg border border-line px-4 py-3">
           {t('admin.templates.title')}
         </Link>
-        <Link to="/admin/players" className="min-h-12 rounded-lg border border-current/25 px-4 py-3">
+        <Link to="/admin/players" className="min-h-12 rounded-lg border border-line px-4 py-3">
           {t('admin.players.title')}
         </Link>
         {role === 'owner' && (
-          <Link to="/admin/team" className="min-h-12 rounded-lg border border-current/25 px-4 py-3">
+          <Link to="/admin/team" className="min-h-12 rounded-lg border border-line px-4 py-3">
             {t('admin.team.title')}
           </Link>
         )}
-        <Link to="/admin/export" className="min-h-12 rounded-lg border border-current/25 px-4 py-3">
+        <Link to="/admin/export" className="min-h-12 rounded-lg border border-line px-4 py-3">
           {t('admin.export.title')}
         </Link>
       </div>
@@ -83,31 +83,41 @@ function Dashboard({ role }: { readonly role: string }) {
         if (rows.length === 0) return null;
         return (
           <section key={status} className="mt-7">
-            <h2 className="text-sm font-medium uppercase tracking-wide opacity-60">
+            <h2 className="text-sm font-medium uppercase tracking-wide text-muted">
               {t(`admin.status.${status}`)}
             </h2>
             <ul className="mt-3 flex flex-col gap-2">
               {rows.map((row) => (
                 <li
                   key={row.id}
-                  className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-current/15 px-4 py-3"
+                  className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-line bg-surface-2 px-4 py-3"
                 >
                   <span className="font-medium">{row.data.name}</span>
-                  <span className="text-sm opacity-60">{row.data.date}</span>
-                  <span className="ml-auto flex flex-wrap gap-3 text-sm">
-                    <Link to={`/admin/t/${row.id}/entries`} className="underline">
-                      {t('admin.entries.title')}
-                    </Link>
-                    <Link to={`/admin/t/${row.id}/draw`} className="underline">
-                      {t('admin.draw.title')}
-                    </Link>
-                    <Link to={`/admin/t/${row.id}/control`} className="underline">
-                      {t('admin.control.title')}
-                    </Link>
-                    <Link to={`/admin/t/${row.id}/close`} className="underline">
-                      {t('admin.close.title')}
-                    </Link>
-                    <Link to={`/t/${row.id}`} className="underline opacity-70">
+                  <span className="text-sm text-muted">{row.data.date}</span>
+                  <span className="ml-auto flex flex-wrap items-center gap-1.5 text-sm">
+                    {(
+                      [
+                        ['entries', 'admin.entries.title'],
+                        ['format', 'admin.format.title'],
+                        ['draw', 'admin.draw.title'],
+                        ['control', 'admin.control.title'],
+                        ['close', 'admin.close.title'],
+                      ] as const
+                    ).map(([segment, key], index) => (
+                      <span key={segment} className="flex items-center gap-1.5">
+                        {index > 0 && <span className="text-muted">›</span>}
+                        <Link
+                          to={`/admin/t/${row.id}/${segment}`}
+                          className="inline-flex min-h-10 items-center rounded-lg px-2.5 hover:bg-surface-2"
+                        >
+                          {t(key)}
+                        </Link>
+                      </span>
+                    ))}
+                    <Link
+                      to={`/t/${row.id}`}
+                      className="inline-flex min-h-10 items-center rounded-lg px-2.5 text-muted underline"
+                    >
                       {t('admin.viewPublic')}
                     </Link>
                   </span>
@@ -119,7 +129,7 @@ function Dashboard({ role }: { readonly role: string }) {
       })}
 
       {tournaments.length === 0 && (
-        <p className="mt-8 rounded-lg border border-current/15 p-4 opacity-70">
+        <p className="mt-8 rounded-lg border border-line p-4 text-muted">
           {t('admin.noTournaments')}
         </p>
       )}

@@ -87,20 +87,20 @@ function Templates({ email }: { readonly email: string }) {
       <h1 className="text-[clamp(1.5rem,5vw,2.25rem)] font-semibold tracking-tight">
         {t('admin.templates.title')}
       </h1>
-      <p className="mt-2 opacity-75">{t('templates.intro')}</p>
+      <p className="mt-2 text-muted">{t('templates.intro')}</p>
 
       <div className="mt-5 flex flex-wrap gap-3">
         <button
           type="button"
           onClick={() => void addDefaults()}
-          className="min-h-12 rounded-lg bg-current/10 px-4 font-medium"
+          className="min-h-12 rounded-lg bg-surface-2 px-4 font-medium"
         >
           {t('templates.addDefaults')}
         </button>
         <button
           type="button"
           onClick={() => fileInput.current?.click()}
-          className="min-h-12 rounded-lg border border-current/25 px-4"
+          className="min-h-12 rounded-lg border border-line px-4"
         >
           {t('templates.import')}
         </button>
@@ -118,18 +118,18 @@ function Templates({ email }: { readonly email: string }) {
       </div>
 
       {message !== null && (
-        <p className="mt-4 rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3">
+        <p className="mt-4 rounded-lg border border-ok/40 bg-ok/10 p-3">
           {message}
         </p>
       )}
 
       {errors.length > 0 && (
-        <div role="alert" className="mt-4 rounded-lg border border-red-500/50 bg-red-500/10 p-4">
+        <div role="alert" className="mt-4 rounded-lg border border-red-500/50 bg-danger/15 p-4">
           <p className="font-medium">{t('templates.importFailed', { count: errors.length })}</p>
           <ul className="mt-2 flex flex-col gap-1 text-sm">
             {errors.map((error, index) => (
               <li key={index}>
-                <span className="font-mono opacity-70">{error.path || '(root)'}</span>{' '}
+                <span className="font-mono text-muted">{error.path || '(root)'}</span>{' '}
                 {error.message}
               </li>
             ))}
@@ -139,15 +139,15 @@ function Templates({ email }: { readonly email: string }) {
 
       <ul className="mt-7 flex flex-col gap-3">
         {rows.map((row) => (
-          <li key={row.id} className="rounded-lg border border-current/15 p-4">
+          <li key={row.id} className="rounded-lg border border-line p-4">
             <div className="flex flex-wrap items-baseline gap-x-3">
               <span className="font-medium">{row.data.name}</span>
-              <span className="text-sm opacity-60">
+              <span className="text-sm text-muted">
                 {t('templates.version', { version: row.data.version })}
               </span>
             </div>
-            <p className="mt-1 text-sm opacity-75">{row.data.description}</p>
-            <ul className="mt-2 flex flex-col gap-1 text-sm opacity-80">
+            <p className="mt-1 text-sm text-muted">{row.data.description}</p>
+            <ul className="mt-2 flex flex-col gap-1 text-sm">
               {row.data.categories.map((category) => (
                 <li key={category.name}>
                   {category.name} · {category.kind} ·{' '}
@@ -173,7 +173,7 @@ function Templates({ email }: { readonly email: string }) {
                     void removeTemplate(row.id);
                   }
                 }}
-                className="underline opacity-70"
+                className="underline text-muted"
               >
                 {t('templates.delete')}
               </button>
@@ -181,7 +181,7 @@ function Templates({ email }: { readonly email: string }) {
           </li>
         ))}
         {rows.length === 0 && (
-          <li className="rounded-lg border border-current/15 p-4 opacity-70">
+          <li className="rounded-lg border border-line p-4 text-muted">
             {t('templates.none')}
           </li>
         )}

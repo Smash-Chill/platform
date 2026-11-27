@@ -21,6 +21,8 @@ interface CourtView {
   readonly matchNumber: number | null;
   readonly nameA: string;
   readonly nameB: string;
+  /** What this court plays next, so an empty court still tells players something. */
+  readonly next: { readonly number: number; readonly a: string; readonly b: string } | null;
 }
 
 function CourtCard({ court, large }: { readonly court: CourtView; readonly large: boolean }) {
@@ -35,22 +37,49 @@ function CourtCard({ court, large }: { readonly court: CourtView; readonly large
   const scoreSize = large ? 'clamp(6rem,28vw,22rem)' : 'clamp(3rem,9vw,8rem)';
 
   return (
-    <article className="flex min-w-0 flex-col justify-between rounded-2xl border border-white/15 bg-white/5 p-[clamp(0.5rem,1.5vw,2rem)]">
+    <article className="flex min-w-0 flex-col justify-between rounded-2xl border border-line bg-surface-2 p-[clamp(0.5rem,1.5vw,2rem)]">
       <header className="flex items-baseline justify-between gap-2">
-        <span className="font-semibold opacity-70" style={{ fontSize: 'clamp(0.8rem,1.6vw,1.5rem)' }}>
-          {t('tv.court')} {court.courtId}
+        <span className="flex items-center gap-2">
+          <span
+            className="font-semibold text-muted"
+            style={{ fontSize: 'clamp(0.8rem,1.6vw,1.5rem)' }}
+          >
+            {t('tv.court')} {court.courtId}
+          </span>
+          {!idle && (
+            <span
+              className="rounded-full bg-ok/20 px-2 font-bold text-ok uppercase"
+              style={{ fontSize: 'clamp(0.6rem,1vw,0.9rem)' }}
+            >
+              {t('tv.live')}
+            </span>
+          )}
         </span>
         {!idle && court.matchNumber !== null && (
-          <span className="font-mono opacity-50" style={{ fontSize: 'clamp(0.7rem,1.2vw,1.1rem)' }}>
+          <span className="font-mono text-muted" style={{ fontSize: 'clamp(0.7rem,1.2vw,1.1rem)' }}>
             M{court.matchNumber}
           </span>
         )}
       </header>
 
       {idle ? (
-        <p className="flex-1 content-center text-center opacity-40" style={{ fontSize: nameSize }}>
-          {t('tv.idle')}
-        </p>
+        <div className="flex-1 content-center text-center">
+          <p className="text-muted" style={{ fontSize: nameSize }}>
+            {t('tv.idle')}
+          </p>
+          {court.next !== null && (
+            <p
+              className="mt-2 text-muted"
+              style={{ fontSize: 'clamp(0.7rem,1.3vw,1.2rem)' }}
+            >
+              {t('tv.nextHere', {
+                number: court.next.number,
+                a: court.next.a,
+                b: court.next.b,
+              })}
+            </p>
+          )}
+        </div>
       ) : (
         <div className="grid flex-1 grid-cols-[1fr_auto] items-center gap-x-[clamp(0.5rem,2vw,3rem)]">
           {([
@@ -73,9 +102,9 @@ function CourtCard({ court, large }: { readonly court: CourtView; readonly large
       )}
 
       {!idle && live.games.length > 0 && (
-        <footer className="flex gap-2 opacity-70" style={{ fontSize: 'clamp(0.7rem,1.3vw,1.2rem)' }}>
+        <footer className="flex gap-2 text-muted" style={{ fontSize: 'clamp(0.7rem,1.3vw,1.2rem)' }}>
           {live.games.map(([a, b], index) => (
-            <span key={index} className="rounded bg-white/10 px-2 font-mono">
+            <span key={index} className="rounded bg-surface-3 px-2 font-mono">
               {a}-{b}
             </span>
           ))}
@@ -107,12 +136,26 @@ export function TvBoard() {
           live === null
             ? undefined
             : data.matches.find((candidate) => candidate.id === live.matchId);
+        const queued = data.matches
+          .filter(
+            (candidate) =>
+              candidate.data.courtId === courtId && candidate.data.status === 'scheduled',
+          )
+          .sort((x, y) => x.data.queueOrder - y.data.queueOrder)[0];
         return {
           courtId,
           live,
           matchNumber: match?.data.number ?? null,
           nameA: live === null ? '—' : data.nameOf(live.matchId, 'a'),
           nameB: live === null ? '—' : data.nameOf(live.matchId, 'b'),
+          next:
+            queued === undefined
+              ? null
+              : {
+                  number: queued.data.number,
+                  a: data.nameOf(queued.id, 'a'),
+                  b: data.nameOf(queued.id, 'b'),
+                },
         };
       }),
     [data],
@@ -153,15 +196,15 @@ export function TvBoard() {
           {data.tournament?.name ?? t('app.name')}
         </h1>
         <div className="flex items-center gap-3" style={{ fontSize: 'clamp(0.7rem,1.3vw,1.2rem)' }}>
-          <span className="opacity-60">
+          <span className="text-muted">
             {done}/{data.matches.length} {t('tv.matchesDone')}
           </span>
           {/* Green, amber, red as UI_SPEC's general rules require. */}
           <span
             className={`rounded-full px-3 py-0.5 ${
               data.liveAvailable
-                ? 'bg-emerald-500/25 text-emerald-200'
-                : 'bg-red-500/25 text-red-200'
+                ? 'bg-ok/15 text-ok'
+                : 'bg-danger/15 text-danger'
             }`}
           >
             {data.liveAvailable ? t('tv.connected') : t('tv.disconnected')}
@@ -180,7 +223,7 @@ export function TvBoard() {
           <CourtCard key={court.courtId} court={court} large={shown.length === 1} />
         ))}
         {shown.length === 0 && (
-          <p className="content-center text-center opacity-50" style={{ fontSize: 'clamp(1rem,3vw,2rem)' }}>
+          <p className="content-center text-center text-muted" style={{ fontSize: 'clamp(1rem,3vw,2rem)' }}>
             {t('tv.noCourts')}
           </p>
         )}
@@ -190,12 +233,12 @@ export function TvBoard() {
           standings machinery Phase 5 built, which is why P4.7 shipped without them.
           Hidden in single-court mode, where the score is the whole point. */}
       {single === null && data.standings.length > 0 && (
-        <section className="border-t border-white/10 px-[clamp(0.75rem,2vw,2rem)] py-[clamp(0.4rem,1vw,1rem)]">
+        <section className="border-t border-line px-[clamp(0.75rem,2vw,2rem)] py-[clamp(0.4rem,1vw,1rem)]">
           <div className="grid gap-[clamp(0.5rem,1.5vw,2rem)] md:grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))]">
             {data.standings.slice(0, 6).map((standing) => (
               <div key={standing.group.id} className="min-w-0">
                 <h3
-                  className="font-semibold opacity-70"
+                  className="font-semibold text-muted"
                   style={{ fontSize: 'clamp(0.7rem,1.3vw,1.1rem)' }}
                 >
                   {standing.group.data.name}
@@ -215,8 +258,8 @@ export function TvBoard() {
 
       {/* Up next, hidden in single-court mode where the score is the whole point. */}
       {single === null && upNext.length > 0 && (
-        <footer className="border-t border-white/10 px-[clamp(0.75rem,2vw,2rem)] py-[clamp(0.4rem,1vw,1rem)]">
-          <h2 className="uppercase tracking-wide opacity-60" style={{ fontSize: 'clamp(0.65rem,1.1vw,1rem)' }}>
+        <footer className="border-t border-line px-[clamp(0.75rem,2vw,2rem)] py-[clamp(0.4rem,1vw,1rem)]">
+          <h2 className="uppercase tracking-wide text-muted" style={{ fontSize: 'clamp(0.65rem,1.1vw,1rem)' }}>
             {t('tv.upNext')}
           </h2>
           <ul
@@ -225,9 +268,9 @@ export function TvBoard() {
           >
             {upNext.map((match) => (
               <li key={match.number} className="opacity-85">
-                <span className="font-mono opacity-60">M{match.number}</span>{' '}
-                <span className="opacity-60">({t('tv.court')} {match.courtId})</span> {match.a}
-                <span className="opacity-50"> v </span>
+                <span className="font-mono text-muted">M{match.number}</span>{' '}
+                <span className="text-muted">({t('tv.court')} {match.courtId})</span> {match.a}
+                <span className="text-muted"> v </span>
                 {match.b}
               </li>
             ))}

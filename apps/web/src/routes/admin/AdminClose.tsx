@@ -139,27 +139,27 @@ function Close({ email }: { readonly email: string }) {
       <h1 className="text-[clamp(1.5rem,5vw,2.25rem)] font-semibold tracking-tight">
         {t('admin.close.title')}
       </h1>
-      <p className="mt-1 opacity-70">{data.tournament?.name ?? ''}</p>
+      <p className="mt-1 text-muted">{data.tournament?.name ?? ''}</p>
 
-      <h2 className="mt-6 text-sm font-medium uppercase tracking-wide opacity-60">
+      <h2 className="mt-6 text-sm font-medium uppercase tracking-wide text-muted">
         {t('close.checklist')}
       </h2>
       <ul className="mt-3 flex flex-col gap-2 text-sm">
-        <li className="rounded-lg border border-current/15 px-3 py-2">
+        <li className="rounded-lg border border-line px-3 py-2">
           {unfinished.length === 0 ? '✓ ' : '• '}
           {t('close.matchesDone', { count: unfinished.length })}
         </li>
-        <li className="rounded-lg border border-current/15 px-3 py-2">
+        <li className="rounded-lg border border-line px-3 py-2">
           {unfinalized.length === 0 ? '✓ ' : '• '}
           {t('close.groupsFinalized', { count: unfinalized.length })}
         </li>
-        <li className="rounded-lg border border-current/15 px-3 py-2">
+        <li className="rounded-lg border border-line px-3 py-2">
           {t('close.ratingsNote', { players: players.length, matches: history.length })}
         </li>
       </ul>
 
       {closed && (
-        <p className="mt-5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-3">
+        <p className="mt-5 rounded-lg border border-ok/40 bg-ok/10 p-3">
           {t('close.alreadyClosed')}
         </p>
       )}
@@ -175,23 +175,23 @@ function Close({ email }: { readonly email: string }) {
           type="button"
           disabled={!ready || busy}
           onClick={() => void close()}
-          className="min-h-tap rounded-lg bg-current/15 px-5 font-semibold disabled:opacity-40"
+          className="min-h-tap rounded-lg bg-surface-2 px-5 font-semibold disabled:opacity-40"
         >
           {busy ? t('close.closing') : t('close.close')}
         </button>
         <button
           type="button"
           onClick={exportJson}
-          className="min-h-tap rounded-lg border border-current/25 px-5"
+          className="min-h-tap rounded-lg border border-line px-5"
         >
           {t('close.export')}
         </button>
       </div>
 
       {result !== null && (
-        <p className="mt-5 rounded-lg border border-current/25 bg-current/5 p-3">{result}</p>
+        <p className="mt-5 rounded-lg border border-line bg-surface-2 p-3">{result}</p>
       )}
-      <p className="mt-6 text-sm opacity-60">{t('close.afterNote')}</p>
+      <p className="mt-6 text-sm text-muted">{t('close.afterNote')}</p>
     </section>
   );
 }
