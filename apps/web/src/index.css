@@ -34,6 +34,9 @@
   --color-ok: #34d399;
   --color-warn: #fbbf24;
   --color-danger: #f87171;
+  /* The "on air" red of the live dot, brighter than the danger red so it reads as
+     activity rather than as an error. */
+  --color-live: #ff3b30;
 
   /* Referee tap targets are at least 64px tall (CLAUDE.md conventions). */
   --spacing-tap: 4rem;
@@ -102,45 +105,50 @@ select option {
 }
 
 /*
- * The live badge, and the ring around a court that is playing.
+ * The live indicator: a red dot that blinks on and off.
  *
- * A board is watched from across a hall, often out of the corner of an eye, so "which
- * court is actually in play" has to read as motion rather than as a colour difference.
- * The pulse is slow on purpose: a fast blink is distracting over a whole afternoon.
+ * Red because it is the universal "recording / on air" signal, and a hard on-off blink
+ * rather than a soft fade because a board is read from across a hall and out of the
+ * corner of an eye, where a gentle pulse simply disappears. The cycle is slow enough
+ * (1.6s) not to be irritating over an afternoon.
+ *
+ * The same dot marks whoever is on court inside the group tables, so a spectator
+ * scanning the standings can see which pair is playing right now.
  */
-@keyframes snc-pulse {
+@keyframes snc-blink {
   0%,
-  100% {
+  49% {
     opacity: 1;
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-ok) 55%, transparent);
   }
-  50% {
-    opacity: 0.82;
-    box-shadow: 0 0 0 0.55rem color-mix(in srgb, var(--color-ok) 0%, transparent);
+  50%,
+  100% {
+    opacity: 0.12;
   }
 }
 
-.live-badge {
-  animation: snc-pulse 2.4s ease-in-out infinite;
+.live-dot {
+  background-color: var(--color-live);
+  animation: snc-blink 1.6s steps(1, end) infinite;
 }
 
 @keyframes snc-glow {
   0%,
-  100% {
-    border-color: color-mix(in srgb, var(--color-ok) 55%, var(--color-line));
+  49% {
+    border-color: color-mix(in srgb, var(--color-live) 70%, var(--color-line));
   }
-  50% {
-    border-color: color-mix(in srgb, var(--color-ok) 18%, var(--color-line));
+  50%,
+  100% {
+    border-color: color-mix(in srgb, var(--color-live) 20%, var(--color-line));
   }
 }
 
 .live-card {
-  animation: snc-glow 2.4s ease-in-out infinite;
+  animation: snc-glow 1.6s steps(1, end) infinite;
 }
 
 /* Someone who has asked for less motion gets the colour without the movement. */
 @media (prefers-reduced-motion: reduce) {
-  .live-badge,
+  .live-dot,
   .live-card {
     animation: none;
   }

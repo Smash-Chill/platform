@@ -2,7 +2,7 @@ import { addDoc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore'
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Timestamp } from 'firebase/firestore';
-import type { Template } from '@snc/engine';
+import type { CategoryKind, GenderRule, Template } from '@snc/engine';
 import { AdminGate } from '../../components/AdminGate.tsx';
 import { col, ref } from '../../data/firestore.ts';
 import { useT } from '../../i18n/index.tsx';
@@ -17,6 +17,20 @@ import { useT } from '../../i18n/index.tsx';
  * The review block at the end states what will be created in plain language, because
  * locking a draw later is the irreversible step and the shape of it is decided here.
  */
+/** Six digits from the browser's cryptographic source, never Math.random. */
+function randomPin(): string {
+  const values = new Uint32Array(1);
+  crypto.getRandomValues(values);
+  return String((values[0] ?? 0) % 1_000_000).padStart(6, '0');
+}
+
+/** A category being drafted in the wizard, before the tournament exists. */
+interface DraftCategory {
+  readonly name: string;
+  readonly kind: CategoryKind;
+  readonly genderRule: GenderRule;
+}
+
 export function AdminTournamentNew() {
   return <AdminGate>{(session) => <Wizard email={session.email} />}</AdminGate>;
 }
@@ -41,6 +55,9 @@ function Wizard({ email }: { readonly email: string }) {
   const [opensAt, setOpensAt] = useState(`${today}T18:00`);
   const [closesAt, setClosesAt] = useState(`${today}T21:00`);
   const [templateId, setTemplateId] = useState('');
+  const [categories, setCategories] = useState<readonly DraftCategory[]>([
+    { name: "Men's Doubles", kind: 'doubles', genderRule: 'men' },
+  ]);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
 
@@ -54,10 +71,13 @@ function Wizard({ email }: { readonly email: string }) {
 
   const template = templates.find((row) => row.id === templateId);
   const courts = Array.from({ length: courtCount }, (_, index) => String(index + 1));
-  const ready = name.trim() !== '' && venue.trim() !== '' && template !== undefined;
+  const named = categories.filter((category) => category.name.trim() !== '');
+  // A template is a convenience, not a requirement: a club should be able to run its
+  // first tournament without visiting the templates page at all.
+  const ready = name.trim() !== '' && venue.trim() !== '' && named.length > 0;
 
   async function create() {
-    if (template === undefined) return;
+    if (!ready) return;
     setBusy(true);
     setFailure(null);
     try {
@@ -82,17 +102,34 @@ function Wizard({ email }: { readonly email: string }) {
         updatedAt: serverTimestamp(),
       } as never);
 
-      // Categories are copied from the template, not referenced: editing a template
-      // later must never change a tournament that is already running.
-      for (const category of template.data.categories) {
+      // Categories are copied, never referenced: editing a template later must never
+      // change a tournament that is already running. Stages are left empty on purpose —
+      // the format is chosen on the format screen once the entries are known, unless a
+      // template supplied one to start from.
+      for (const category of named) {
+        const fromTemplate = template?.data.categories.find(
+          (candidate) => candidate.name === category.name,
+        );
         await setDoc(ref.category(created.id, slugify(category.name)), {
-          name: category.name,
+          name: category.name.trim(),
           kind: category.kind,
           genderRule: category.genderRule,
-          ...(category.levelRule === undefined ? {} : { levelRule: category.levelRule }),
-          ...(category.maxEntries === undefined ? {} : { maxEntries: category.maxEntries }),
-          stages: category.stages,
+          stages: fromTemplate?.stages ?? [],
           status: 'open',
+          updatedAt: serverTimestamp(),
+        } as never);
+      }
+
+      // A PIN per court, created now.
+      //
+      // Without this a brand new tournament had no PINs at all, so no referee could
+      // claim a court and the control page showed an empty PIN with no way to set one
+      // short of rotating each by hand. Found by walking through a clean run.
+      for (const courtId of courts) {
+        await setDoc(ref.courtSecret(created.id, courtId), {
+          pin: randomPin(),
+          rotatedBy: email,
+          rotatedAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         } as never);
       }
@@ -190,24 +227,120 @@ function Wizard({ email }: { readonly email: string }) {
 
         <fieldset className="flex flex-col gap-3">
           <legend className="text-sm font-semibold uppercase tracking-[0.12em] text-muted">
-            {t('wizard.template')}
+            {t('wizard.categories')}
           </legend>
-          {templates.length === 0 ? (
-            <p className="text-muted">{t('wizard.noTemplates')}</p>
-          ) : (
-            <select
-              value={templateId}
-              onChange={(e) => setTemplateId(e.target.value)}
-              className={field}
+          <p className="text-sm text-muted">{t('wizard.categoriesNote')}</p>
+
+          {categories.map((category, index) => (
+            <div
+              key={index}
+              className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-surface-2 p-3"
             >
-              <option value="">{t('wizard.chooseTemplate')}</option>
-              {templates.map((row) => (
-                <option key={row.id} value={row.id}>
-                  {row.data.name}
-                </option>
-              ))}
-            </select>
-          )}
+              <input
+                value={category.name}
+                placeholder={t('wizard.categoryName')}
+                aria-label={t('wizard.categoryName')}
+                onChange={(event) =>
+                  setCategories((previous) =>
+                    previous.map((row, position) =>
+                      position === index ? { ...row, name: event.target.value } : row,
+                    ),
+                  )
+                }
+                className="min-h-12 min-w-40 flex-1 rounded-xl border border-line bg-surface px-3"
+              />
+              <select
+                aria-label={t('wizard.categoryKind')}
+                value={category.kind}
+                onChange={(event) =>
+                  setCategories((previous) =>
+                    previous.map((row, position) =>
+                      position === index
+                        ? { ...row, kind: event.target.value as CategoryKind }
+                        : row,
+                    ),
+                  )
+                }
+              >
+                <option value="doubles">{t('wizard.kindDoubles')}</option>
+                <option value="singles">{t('wizard.kindSingles')}</option>
+              </select>
+              <select
+                aria-label={t('wizard.categoryGender')}
+                value={category.genderRule}
+                onChange={(event) =>
+                  setCategories((previous) =>
+                    previous.map((row, position) =>
+                      position === index
+                        ? { ...row, genderRule: event.target.value as GenderRule }
+                        : row,
+                    ),
+                  )
+                }
+              >
+                <option value="men">{t('wizard.genderMen')}</option>
+                <option value="women">{t('wizard.genderWomen')}</option>
+                <option value="mixed">{t('wizard.genderMixed')}</option>
+                <option value="open">{t('wizard.genderAny')}</option>
+              </select>
+              {categories.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCategories((previous) =>
+                      previous.filter((_, position) => position !== index),
+                    )
+                  }
+                  className="min-h-11 rounded-lg border border-line bg-surface-3 px-3 hover:bg-line"
+                >
+                  {t('wizard.removeCategory')}
+                </button>
+              )}
+            </div>
+          ))}
+
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                setCategories((previous): readonly DraftCategory[] => [
+                  ...previous,
+                  { name: '', kind: 'doubles', genderRule: 'open' },
+                ])
+              }
+              className="min-h-11 rounded-lg border border-line bg-surface-3 px-4 hover:bg-line"
+            >
+              {t('wizard.addCategory')}
+            </button>
+
+            {templates.length > 0 && (
+              <select
+                aria-label={t('wizard.template')}
+                value={templateId}
+                onChange={(event) => {
+                  setTemplateId(event.target.value);
+                  const picked = templates.find((row) => row.id === event.target.value);
+                  if (picked !== undefined) {
+                    setCategories(
+                      picked.data.categories.map((category) => ({
+                        name: category.name,
+                        kind: category.kind,
+                        genderRule: category.genderRule,
+                      })),
+                    );
+                  }
+                }}
+                className="max-w-xs"
+              >
+                <option value="">{t('wizard.chooseTemplate')}</option>
+                {templates.map((row) => (
+                  <option key={row.id} value={row.id}>
+                    {row.data.name}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
         </fieldset>
 
         {template !== undefined && (

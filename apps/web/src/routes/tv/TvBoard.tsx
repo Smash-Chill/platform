@@ -39,7 +39,7 @@ function CourtCard({ court, large }: { readonly court: CourtView; readonly large
   return (
     <article
       className={`flex min-w-0 flex-col justify-between rounded-2xl border bg-surface-2 p-[clamp(0.5rem,1.5vw,2rem)] ${
-        idle ? 'border-line' : 'live-card border-ok/50'
+        idle ? 'border-line' : 'live-card'
       }`}
     >
       <header className="flex items-baseline justify-between gap-2">
@@ -52,10 +52,10 @@ function CourtCard({ court, large }: { readonly court: CourtView; readonly large
           </span>
           {!idle && (
             <span
-              className="live-badge inline-flex items-center gap-1.5 rounded-full bg-ok/20 px-2 font-bold text-ok uppercase"
+              className="inline-flex items-center gap-1.5 rounded-full bg-live/15 px-2 font-bold text-live uppercase"
               style={{ fontSize: 'clamp(0.6rem,1vw,0.9rem)' }}
             >
-              <span className="inline-block size-1.5 rounded-full bg-ok" />
+              <span className="live-dot inline-block size-2 rounded-full" />
               {t('tv.live')}
             </span>
           )}
@@ -181,6 +181,17 @@ export function TvBoard() {
     [data],
   );
 
+  /** Entries on court right now, so the group tables can mark them. */
+  const playingNow = useMemo(() => {
+    const ids = new Set<string>();
+    for (const match of data.matches) {
+      if (match.data.status !== 'live') continue;
+      if (match.data.playedEntryA !== undefined) ids.add(match.data.playedEntryA);
+      if (match.data.playedEntryB !== undefined) ids.add(match.data.playedEntryB);
+    }
+    return ids;
+  }, [data.matches]);
+
   const done = data.matches.filter((match) => match.data.result !== undefined).length;
 
   // Kiosk behaviour: reload on a long timer, so a board left running for days picks up a
@@ -266,6 +277,7 @@ export function TvBoard() {
                       rows={standing.rows.slice(0, 4)}
                       entryNames={data.entryNames}
                       provisional={standing.group.data.status !== 'finalized'}
+                      playingNow={playingNow}
                     />
                   </div>
                 </div>

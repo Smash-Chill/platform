@@ -501,14 +501,28 @@ function Entries({ email }: { readonly email: string }) {
       <h2 className="mt-9 text-sm font-semibold uppercase tracking-[0.12em] text-muted">
         {t('entries.entriesList')}
       </h2>
-      <ul className="mt-3 flex flex-col gap-1 text-sm">
-        {entries.map((entry) => (
-          <li key={entry.id} className="rounded-lg border border-line bg-surface-3 px-3 hover:bg-line py-2">
-            {entry.data.displayName} · {entry.data.categoryId} ·{' '}
-            {t('entries.strength', { strength: Math.round(entry.data.strength) })}
+      <ul className="mt-3 flex flex-col gap-1.5">
+        {entries.map((entry, index) => (
+          <li
+            key={entry.id}
+            className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-line bg-surface-2 px-3 py-2.5"
+          >
+            <span className="w-6 shrink-0 tabular text-sm text-muted">{index + 1}</span>
+            <span className="min-w-0 flex-1 font-medium">{entry.data.displayName}</span>
+            <span className="rounded-full bg-surface-3 px-2 py-0.5 text-xs text-muted">
+              {categories.find((category) => category.id === entry.data.categoryId)?.data.name ??
+                entry.data.categoryId}
+            </span>
+            <span className="tabular text-sm text-muted">
+              {t('entries.strength', { strength: Math.round(entry.data.strength) })}
+            </span>
           </li>
         ))}
-        {entries.length === 0 && <li className="text-muted">{t('entries.noEntries')}</li>}
+        {entries.length === 0 && (
+          <li className="rounded-xl border border-dashed border-line px-4 py-6 text-center text-muted">
+            {t('entries.noEntries')}
+          </li>
+        )}
       </ul>
     </section>
   );

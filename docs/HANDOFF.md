@@ -1290,3 +1290,37 @@ app rather than assuming.
 - Known remaining roughness in this flow: a solo registration can only be paired with
   someone in the same category, which is right, but there is no way yet to pair a waiting
   person with a walk-in, and no warning when an odd number are left waiting.
+
+## 2026-11-28 · a clean run, and two blockers found by trying it
+The owner asked for the dummy data gone so they could walk the real process. Trying that
+from an empty database immediately found two things that made a from-scratch run
+impossible, neither of which any test would have caught:
+
+- **The wizard required a template.** `create()` began `if (template === undefined)
+  return;`, so with no templates — which is what an empty club has — the Create button
+  did nothing. Categories are now typed directly in the wizard (name, singles or doubles,
+  who can enter), and a template, when one exists, just pre-fills them. This also matches
+  what the owner was told: templates are optional.
+- **No court PINs were ever created.** A brand new tournament had none, so no referee
+  could claim a court and the control page showed an empty PIN with no way to set one
+  short of rotating each by hand. The wizard now writes a PIN per court, from
+  `crypto.getRandomValues`, never `Math.random`.
+- Categories created by the wizard have **no stages on purpose**: the format is chosen on
+  the format screen once entries are known.
+
+Other work in this pass:
+- **The live indicator is a red dot that blinks on and off** (`--color-live` #ff3b30,
+  `snc-blink`, 1.6s, `steps(1, end)` so it is a hard on-off rather than a fade). Red
+  because it is the universal "on air" signal, and hard-edged because a soft pulse
+  disappears when a board is read from across a hall. It also now marks **who is on court
+  inside the group tables**, so a spectator scanning the standings sees which pair is
+  playing. Disabled under `prefers-reduced-motion`.
+- **The entries list was one line of dot-separated text per row**, unreadable at twenty
+  entries. It is now a row with a number, the pair's name leading, the category as a
+  chip and the strength as muted metadata.
+- **`npm run reset`** (`scripts/reset.mjs`) empties the club: every tournament, player,
+  registration, notice and template goes, along with live scores, claims and PINs, and
+  the two admins and their mirror are put back. Same demo-project guard as the seed.
+- Verified by walking it: reset, created "Friday Night Doubles" with two categories and
+  no templates at all, and confirmed four court PINs were written and both categories
+  have zero stages, ready for the format screen.
