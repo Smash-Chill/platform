@@ -422,9 +422,12 @@ async function main() {
     console.log('  queue warnings:');
     for (const warning of plan.warnings) console.log(`    ${warning}`);
   }
-  console.log(
-    '\nOnly the first category has a locked draw; the second is left unlocked for P6.8.',
-  );
+  console.log(`  matches played out: ${extras.finished}`);
+  for (const line of extras.tournaments) console.log(`  also seeded: ${line}`);
+  console.log('');
+  console.log('Only the first category of the demo tournament has a locked draw. The');
+  console.log('second, and every category of the Year End Open, is left open so the');
+  console.log('format screen has a real entry count to work from.');
 
   // The Realtime Database client holds a socket open, so Node would never exit and
   // `emulators:exec` would wait for ever. Closing the app releases it.
