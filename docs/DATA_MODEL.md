@@ -109,6 +109,7 @@ Public create only (while open). Admin read and update.
 | status | one of: pending, approved, rejected, waitlist | Created as pending |
 | feePaid, feeReference | yes/no, text | Admin only |
 | matchedPlayerIds | list of player ID or empty | Set by admin during review |
+| entryId | entry ID, optional | The entry this became. Absent on an approved solo registration still waiting for a partner |
 | reviewedBy | text | Admin email |
 | createdAt | time | Must equal the server time on create |
 

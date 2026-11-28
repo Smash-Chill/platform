@@ -6,6 +6,7 @@ import {
   presetNameOf,
   stagesForFormat,
   suggestGroupCounts,
+  groupPlan,
   SCORING_PRESETS,
   SCORING_PRESET_NAMES,
   type Category,
@@ -146,6 +147,8 @@ function Format({ email }: { readonly email: string }) {
     : (savedChoice.knockoutScoring ?? SCORING_PRESETS.standard);
 
   const plan = planFormat(entryCount, effective);
+  const smallestGroup =
+    plan.groups.sizes.length === 0 ? 0 : Math.min(...plan.groups.sizes);
 
   function change(next: Partial<typeof effective>) {
     if (!touched) {
@@ -297,7 +300,10 @@ function Format({ email }: { readonly email: string }) {
                     onChange={(value) => change({ groupCount: Number(value) })}
                     options={options.map((count) => ({
                       value: String(count),
-                      label: t('format.nGroups', { n: count }),
+                      label: t('format.nGroupsOf', {
+                        n: count,
+                        sizes: groupPlan(entryCount, count).sizes.join(','),
+                      }),
                     }))}
                   />
                 </div>
@@ -351,7 +357,10 @@ function Format({ email }: { readonly email: string }) {
                           value={String(effective.perGroup)}
                           onChange={(event) => change({ perGroup: Number(event.target.value) })}
                         >
-                          {[1, 2, 3, 4].map((n) => (
+                          {Array.from(
+                            { length: Math.max(1, smallestGroup) },
+                            (_, index) => index + 1,
+                          ).map((n) => (
                             <option key={n} value={n}>
                               {t('format.topN', { n })}
                             </option>

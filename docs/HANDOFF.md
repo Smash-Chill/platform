@@ -1259,3 +1259,34 @@ unrelated things under one word, side by side in the same nav.
   name is already there and says "Both ready-made templates are already here, so nothing
   was added." Verified: the list stayed at two and the message appeared. The duplicate my
   own earlier testing had created was deleted through the app's own delete button.
+
+## 2026-11-28 · the host's real workflow: solo registration, pairing, flexible rounds
+The owner described how the club actually runs an event: announce, players register
+either as a pair or alone, the host allots groups by how many turned up, every group
+plays a round robin of one game each, the top 3 or 5 go through depending on numbers,
+then a knockout whose rounds and rules the host decides. Checked each step against the
+app rather than assuming.
+
+- **The gap was pairing.** UI_SPEC.md section 4 asks for a pairing tool and there was
+  none: "needs a partner" was only a label, and approving a solo registration for a
+  doubles category created a **one-player entry** that the draw would have treated as a
+  team. Now such a registration is approved with no entry and appears under **Waiting for
+  a partner**; choosing a partner there creates the single entry and records its ID on
+  both registrations (`Registration.entryId`, added to DATA_MODEL.md).
+- **Bug found while testing that**: the new entry saved with a **blank name**, because
+  the name was read from the players snapshot and the two players had been created a
+  second earlier, so they were not in it yet. The player lookup now carries the submitted
+  name alongside the ID and falls back to it. Verified: the pair saved as "Mohan Raj &
+  Senthil Kumar", not " & ".
+- **Group chips show both facts** — "4 groups · 4,4,4,3" — because a host thinks in
+  "four groups" and in "groups of four" depending on the day, and the sizes are what
+  decide whether it is playable in an evening.
+- **Top N is no longer capped at 4.** The owner said top 3 or 5; the cap is now the
+  smallest group, so 3 groups of five offers Top 1 to Top 5.
+- Everything else they described was already there: a round robin per group, one game to
+  21 with a golden point as a scoring preset, per-round rules for the knockout, and a
+  bracket that sizes itself from the qualifier count.
+- Checks: lint clean, typecheck clean, 306 unit tests, build fine.
+- Known remaining roughness in this flow: a solo registration can only be paired with
+  someone in the same category, which is right, but there is no way yet to pair a waiting
+  person with a walk-in, and no warning when an odd number are left waiting.

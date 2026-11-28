@@ -165,6 +165,14 @@ export interface Registration {
   readonly feeReference: string;
   /** Filled in by an admin during review. */
   readonly matchedPlayerIds: readonly PlayerId[];
+  /**
+   * The entry this registration became, once it has one.
+   *
+   * Someone who registers alone for a doubles category is approved without an entry:
+   * there is no pair yet. An admin pairs two such registrations later, which creates one
+   * entry and records its ID on both. Absent means "approved, still waiting".
+   */
+  readonly entryId?: EntryId;
   readonly reviewedBy: AdminEmail | '';
   /** Must equal the server time on create. */
   readonly createdAt: Instant;

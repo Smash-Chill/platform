@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router';
 import {
   normalizePhone,
+  type Category,
   type Entry,
   type Player,
   type Registration,
@@ -46,6 +47,7 @@ function Entries({ email }: { readonly email: string }) {
   const { tid = '' } = useParams();
   const [registrations, setRegistrations] = useState<readonly Row<Registration>[]>([]);
   const [entries, setEntries] = useState<readonly Row<Entry>[]>([]);
+  const [categories, setCategories] = useState<readonly Row<Category>[]>([]);
   const [matches, setMatches] = useState<Readonly<Record<string, string | null>>>({});
   const [filter, setFilter] = useState<RegistrationStatus | 'all'>('pending');
   const [busy, setBusy] = useState<string | null>(null);
@@ -61,6 +63,13 @@ function Entries({ email }: { readonly email: string }) {
     if (tid === '') return;
     return onSnapshot(col.entries(tid), (snapshot) =>
       setEntries(snapshot.docs.map((d) => ({ id: d.id, data: d.data() }))),
+    );
+  }, [tid]);
+
+  useEffect(() => {
+    if (tid === '') return;
+    return onSnapshot(col.categories(tid), (snapshot) =>
+      setCategories(snapshot.docs.map((d) => ({ id: d.id, data: d.data() }))),
     );
   }, [tid]);
 
@@ -139,33 +148,111 @@ function Entries({ email }: { readonly email: string }) {
     return created.id;
   }
 
+  /**
+   * Players a registration refers to, creating records for anyone new.
+   *
+   * The submitted name comes back alongside the ID. A player created a moment ago has
+   * not reached the players snapshot yet, and building the entry name from that map
+   * alone saved entries with a blank name — found by pairing two new people.
+   */
+  async function playersOf(row: Row<Registration>): Promise<{ id: string; name: string }[]> {
+    const found: { id: string; name: string }[] = [];
+    for (const player of row.data.players) {
+      const key = normalizePhone(player.phone);
+      found.push({ id: matches[key] ?? (await createPlayer(player)), name: player.name });
+    }
+    return found;
+  }
+
+  /** Does this category need two people in an entry? */
+  function isDoubles(categoryId: string): boolean {
+    return categories.find((row) => row.id === categoryId)?.data.kind === 'doubles';
+  }
+
+  /**
+   * Build one entry from a list of players, and return its ID.
+   *
+   * Strength is averaged and snapshotted now, because the draw uses it and it must not
+   * drift if a rating changes later.
+   */
+  async function createEntry(
+    categoryId: string,
+    people: readonly { id: string; name: string }[],
+    side?: string,
+  ) {
+    const playerIds = people.map((person) => person.id);
+    // Prefer the stored player name, falling back to the name as submitted.
+    const names = people.map((person) => players[person.id]?.displayName ?? person.name);
+    const strengths = playerIds.map((id) => players[id]?.rating ?? 1200);
+    const created = await addDoc(col.entries(tid), {
+      categoryId,
+      playerIds,
+      displayName: names.filter((name) => name !== '').join(' & '),
+      ...(side === undefined ? {} : { side }),
+      strength: strengths.reduce((sum, value) => sum + value, 0) / strengths.length,
+      status: 'active',
+      updatedAt: serverTimestamp(),
+    } as never);
+    return created.id;
+  }
+
+  /**
+   * Pair two people who each registered alone, into one entry.
+   *
+   * UI_SPEC.md section 4 asks for this and it was missing: approving a solo registration
+   * for a doubles category used to create a one-player "pair", which the draw would then
+   * treat as a team. Now such a registration is approved and left waiting, and this is
+   * what completes it.
+   */
+  async function pair(first: Row<Registration>, second: Row<Registration>) {
+    setBusy(first.id);
+    try {
+      const people = [...(await playersOf(first)), ...(await playersOf(second))];
+      const entryId = await createEntry(
+        first.data.categoryId,
+        people,
+        first.data.side ?? second.data.side,
+      );
+      const playerIds = people.map((person) => person.id);
+      for (const row of [first, second]) {
+        await updateDoc(ref.registration(tid, row.id), {
+          status: 'approved',
+          entryId,
+          matchedPlayerIds: playerIds,
+          reviewedBy: email,
+          updatedAt: serverTimestamp(),
+        } as never);
+      }
+    } catch (error) {
+      console.error('Could not pair', error);
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function approve(row: Row<Registration>) {
     setBusy(row.id);
     try {
-      const playerIds: string[] = [];
-      for (const player of row.data.players) {
-        const key = normalizePhone(player.phone);
-        playerIds.push(matches[key] ?? (await createPlayer(player)));
+      const people = await playersOf(row);
+      const playerIds = people.map((person) => person.id);
+
+      // One person in a doubles category is approved but has no entry yet: there is no
+      // pair. They appear under "Waiting for a partner" until an admin pairs them.
+      if (isDoubles(row.data.categoryId) && people.length < 2) {
+        await updateDoc(ref.registration(tid, row.id), {
+          status: 'approved',
+          matchedPlayerIds: playerIds,
+          reviewedBy: email,
+          updatedAt: serverTimestamp(),
+        } as never);
+        return;
       }
 
-      const names = playerIds.map((id) => players[id]?.displayName ?? '');
-      const strengths = playerIds.map((id) => players[id]?.rating ?? 1200);
-
-      await addDoc(col.entries(tid), {
-        categoryId: row.data.categoryId,
-        playerIds,
-        displayName:
-          names.filter((name) => name !== '').join(' & ') ||
-          row.data.players.map((player) => player.name).join(' & '),
-        ...(row.data.side === undefined ? {} : { side: row.data.side }),
-        // Strength is a snapshot taken now; the draw uses it and must not drift later.
-        strength: strengths.reduce((sum, value) => sum + value, 0) / strengths.length,
-        status: 'active',
-        updatedAt: serverTimestamp(),
-      } as never);
+      const entryId = await createEntry(row.data.categoryId, people, row.data.side);
 
       await updateDoc(ref.registration(tid, row.id), {
         status: 'approved',
+        entryId,
         matchedPlayerIds: playerIds,
         reviewedBy: email,
         updatedAt: serverTimestamp(),
@@ -176,6 +263,20 @@ function Entries({ email }: { readonly email: string }) {
       setBusy(null);
     }
   }
+
+  /**
+   * Approved, in a doubles category, and not yet part of an entry.
+   *
+   * These are the people who registered alone and said they needed a partner. They are
+   * not in the draw until two of them are paired.
+   */
+  const waitingForPartner = registrations.filter(
+    (row) =>
+      row.data.status === 'approved' &&
+      row.data.entryId === undefined &&
+      isDoubles(row.data.categoryId) &&
+      row.data.players.length < 2,
+  );
 
   async function setStatus(row: Row<Registration>, status: RegistrationStatus) {
     setBusy(row.id);
@@ -338,6 +439,64 @@ function Entries({ email }: { readonly email: string }) {
         {t('entries.walkIn')}
       </h2>
       <WalkIn tournamentId={tid} email={email} />
+
+      {/* Everyone approved for a doubles category who has no entry yet, because they
+          registered alone. Pairing two of them is what creates the entry. */}
+      {waitingForPartner.length > 0 && (
+        <section className="mt-9">
+          <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-muted">
+            {t('entries.waitingTitle', { count: waitingForPartner.length })}
+          </h2>
+          <p className="mt-2 text-sm text-muted">{t('entries.waitingHelp')}</p>
+          <ul className="mt-3 flex flex-col gap-2">
+            {waitingForPartner.map((row) => {
+              const candidates = waitingForPartner.filter(
+                (other) =>
+                  other.id !== row.id && other.data.categoryId === row.data.categoryId,
+              );
+              return (
+                <li
+                  key={row.id}
+                  className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-surface-2 px-4 py-3"
+                >
+                  <span className="font-medium">{row.data.players[0]?.name ?? ''}</span>
+                  <span className="text-sm text-muted">
+                    {categories.find((category) => category.id === row.data.categoryId)?.data
+                      .name ?? row.data.categoryId}
+                  </span>
+                  {candidates.length === 0 ? (
+                    <span className="ml-auto text-sm text-muted">
+                      {t('entries.noCandidate')}
+                    </span>
+                  ) : (
+                    <select
+                      className="ml-auto max-w-xs"
+                      aria-label={t('entries.pairWith', {
+                        name: row.data.players[0]?.name ?? '',
+                      })}
+                      value=""
+                      disabled={busy !== null}
+                      onChange={(event) => {
+                        const other = waitingForPartner.find(
+                          (candidate) => candidate.id === event.target.value,
+                        );
+                        if (other !== undefined) void pair(row, other);
+                      }}
+                    >
+                      <option value="">{t('entries.pairPrompt')}</option>
+                      {candidates.map((candidate) => (
+                        <option key={candidate.id} value={candidate.id}>
+                          {candidate.data.players[0]?.name ?? ''}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
 
       <h2 className="mt-9 text-sm font-semibold uppercase tracking-[0.12em] text-muted">
         {t('entries.entriesList')}
