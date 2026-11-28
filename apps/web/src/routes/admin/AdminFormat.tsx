@@ -232,6 +232,15 @@ function Format({ email }: { readonly email: string }) {
         }
       />
 
+      <Card className="mt-5 border-brand/25">
+        <SectionTitle>{t('format.howTitle')}</SectionTitle>
+        <ol className="mt-2 flex list-decimal flex-col gap-1 pl-5 text-muted">
+          <li>{t('format.how1')}</li>
+          <li>{t('format.how2')}</li>
+          <li>{t('format.how3')}</li>
+        </ol>
+      </Card>
+
       <div className="mt-6">
         <Field label={t('draw.category')}>
           <Select

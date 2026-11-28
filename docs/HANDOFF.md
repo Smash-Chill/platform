@@ -1235,3 +1235,27 @@ entries turned up.
   always, because a demo where seeding never upsets looks fake and flattens the standings.
 - History strings are the real replayable format the engine uses, not placeholders, so
   the control screen's point-by-point replay works on seeded matches too.
+
+## 2026-11-28 · two things were both called "Format"
+The owner could not follow the format part of the admin area. The cause was naming, not
+the feature: the nav said **Formats** for `/admin/templates` (reusable starting points)
+while a tournament's own shape screen at `/admin/t/:tid/format` is called **Format**. Two
+unrelated things under one word, side by side in the same nav.
+
+- `/admin/templates` is now **Templates** everywhere, and its text says plainly that it
+  is optional and that a tournament can be set up without ever opening it.
+- **Import and export are no longer front and centre.** FR-SET-8 makes them a Must, so
+  they stay, but a club volunteer does not need them to run an event. They now sit in a
+  closed panel headed "Moving a template between clubs" that says what the file is for.
+  "Export" became "Save to a file", "Import JSON" became "Import a template file" —
+  neither mentions JSON, which is an implementation detail to the person reading it.
+- The Format screen opens with a three-step "How this works": pick a category and it
+  counts the entries; choose the groups, who goes through and the scoring per round, with
+  every number updating live; save, then make the draw, after which it cannot change
+  because each match carries its own copy of the rules.
+- **Bug found while explaining it**: "Add the two default formats" called `addDoc` every
+  press, so pressing it twice — exactly what someone does when unsure the first press
+  worked — silently created a second copy of each template. It now skips templates whose
+  name is already there and says "Both ready-made templates are already here, so nothing
+  was added." Verified: the list stayed at two and the message appeared. The duplicate my
+  own earlier testing had created was deleted through the app's own delete button.

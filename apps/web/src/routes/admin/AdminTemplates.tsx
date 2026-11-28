@@ -75,11 +75,24 @@ function Templates({ email }: { readonly email: string }) {
     setMessage(t('templates.imported', { name: result.template.name }));
   }
 
+  /**
+   * Add the ready-made templates, skipping any already here.
+   *
+   * Without the name check, pressing the button twice silently created a second copy of
+   * each one — which is exactly what someone does when they are not sure the first press
+   * worked. Adding nothing and saying so is better than adding duplicates.
+   */
   async function addDefaults() {
-    for (const template of defaultTemplates(email)) {
+    const existing = new Set(rows.map((row) => row.data.name));
+    const missing = defaultTemplates(email).filter((template) => !existing.has(template.name));
+    for (const template of missing) {
       await createTemplate(template);
     }
-    setMessage(t('templates.defaultsAdded'));
+    setMessage(
+      missing.length === 0
+        ? t('templates.defaultsAlreadyThere')
+        : t('templates.defaultsAdded', { count: missing.length }),
+    );
   }
 
   return (
@@ -93,29 +106,41 @@ function Templates({ email }: { readonly email: string }) {
         <button
           type="button"
           onClick={() => void addDefaults()}
-          className="min-h-12 rounded-lg bg-surface-2 px-4 font-medium"
+          className="min-h-12 rounded-xl bg-brand px-5 font-semibold text-brand-ink"
         >
           {t('templates.addDefaults')}
         </button>
-        <button
-          type="button"
-          onClick={() => fileInput.current?.click()}
-          className="min-h-12 rounded-lg border border-line bg-surface-3 px-4 hover:bg-line"
-        >
-          {t('templates.import')}
-        </button>
-        <input
-          ref={fileInput}
-          type="file"
-          accept="application/json,.json"
-          className="hidden"
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            if (file !== undefined) void upload(file);
-            event.target.value = '';
-          }}
-        />
       </div>
+
+      {/* Import and export are required (FR-SET-8) but they are not everyday work for a
+          club volunteer, so they sit behind a closed panel that explains what the file
+          is for instead of sitting next to the everyday button. */}
+      <details className="mt-5 rounded-2xl border border-line bg-surface-2">
+        <summary className="min-h-12 cursor-pointer list-none px-4 py-3 font-medium">
+          {t('templates.advanced')}
+        </summary>
+        <div className="border-t border-line px-4 py-3">
+          <p className="text-sm text-muted">{t('templates.advancedHelp')}</p>
+          <button
+            type="button"
+            onClick={() => fileInput.current?.click()}
+            className="mt-3 min-h-12 rounded-xl border border-line bg-surface-3 px-4 hover:bg-line"
+          >
+            {t('templates.import')}
+          </button>
+          <input
+            ref={fileInput}
+            type="file"
+            accept="application/json,.json"
+            className="hidden"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file !== undefined) void upload(file);
+              event.target.value = '';
+            }}
+          />
+        </div>
+      </details>
 
       {message !== null && (
         <p className="mt-4 rounded-lg border border-ok/40 bg-ok/10 p-3">
