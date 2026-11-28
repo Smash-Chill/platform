@@ -1210,3 +1210,28 @@ entries turned up.
 - Still not done: a design pass on the bracket screen specifically, and the owner-side
   items (P0.1 backup codes, P0.4 App Check, P0.5 Cloudflare, P0.6 backup key pair, a
   square PWA icon, P4.8 install over HTTPS). Phase 7 is still ahead.
+
+## 2026-11-28 (later still) · demo data worth looking at
+- **The seed had been wiped.** Running `npm run test:rules` after seeding clears
+  Firestore in `beforeEach`, so the final verification run emptied the database the owner
+  was about to look at. **Seed after running the rules tests, never before.**
+- `scripts/demo-data.mjs` now adds, on top of the bare seed:
+  - **Real names** instead of "Player 7 & Player 18", which makes every screen readable.
+  - **Two thirds of the running tournament played out** (12 of 18), which is what a board
+    looks like mid-afternoon: some groups decided, some open, a queue still to come. The
+    first two groups are finalized so knockout slots resolve and standings stop reading
+    as provisional.
+  - **Spring Classic**: a completed tournament, 8 pairs, 2 groups, 16 matches including
+    semi-finals, a final and a third-place match. The knockout slots stay references
+    (D-06) with `playedEntry` recorded, so the bracket resolves rather than being copied.
+  - **Year End Open**: entries open now and closing in a week, three categories with no
+    stages at all, and **14 approved entries** in the men's draw. 14 is deliberately
+    awkward: it offers 3 groups (5,5,4) or 4 groups (4,4,3,3), which is exactly the
+    judgement the format screen exists to support.
+  - Player ratings and stats, and two more notices.
+- Scores come from a seeded generator, not `Math.random`: the same rule the engine
+  follows. The demo is identical on every run, so a screenshot stays comparable and a bug
+  report reproduces. The stronger side wins about two thirds of the time rather than
+  always, because a demo where seeding never upsets looks fake and flattens the standings.
+- History strings are the real replayable format the engine uses, not placeholders, so
+  the control screen's point-by-point replay works on seeded matches too.

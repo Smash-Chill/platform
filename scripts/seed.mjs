@@ -21,6 +21,7 @@ import { getDatabase } from 'firebase-admin/database';
 // use at draw lock (P6.8) rather than by a second implementation that could disagree.
 // Node strips the TypeScript types natively.
 import { buildCourtQueues, generateFixtures } from '@snc/engine';
+import { NAMES, seedDemoExtras } from './demo-data.mjs';
 
 const PROJECT_ID = process.env.GCLOUD_PROJECT ?? 'demo-snc';
 const TOURNAMENT_ID = 'demo-tournament';
@@ -140,10 +141,11 @@ async function main() {
     const level = LEVELS[i % LEVELS.length];
     const playerId = `player-${String(i).padStart(2, '0')}`;
     const phone = `+9190000${String(10000 + i)}`;
-    players.push({ playerId, level, phone, displayName: `Player ${String(i)}` });
+    const displayName = NAMES[(i - 1) % NAMES.length];
+    players.push({ playerId, level, phone, displayName });
 
     batch.set(db.doc(`players/${playerId}`), {
-      displayName: `Player ${String(i)}`,
+      displayName,
       gender: i % 3 === 0 ? 'F' : 'M',
       level,
       rating: BASELINE[level],
@@ -395,6 +397,17 @@ async function main() {
   }
   await rtdb.ref(`secrets/${TOURNAMENT_ID}`).set(secrets);
   await rtdb.ref(`live/${TOURNAMENT_ID}`).set(live);
+
+  // Demo data on top: played matches, a finished tournament, one taking entries.
+  const extras = await seedDemoExtras({
+    db,
+    now,
+    owners: OWNERS,
+    admins: ADMINS,
+    players,
+    tournamentId: TOURNAMENT_ID,
+    courts: COURTS,
+  });
 
   console.log(`Seeded project ${PROJECT_ID}:`);
   console.log(`  owners (in the rules files, not seeded): ${OWNERS.join(', ')}`);
