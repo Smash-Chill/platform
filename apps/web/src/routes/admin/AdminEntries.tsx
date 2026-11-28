@@ -205,7 +205,7 @@ function Entries({ email }: { readonly email: string }) {
 
   return (
     <section className="mx-auto w-full max-w-4xl px-4 py-6">
-      <h1 className="text-[clamp(1.5rem,5vw,2.25rem)] font-semibold tracking-tight">
+      <h1 className="text-[clamp(1.5rem,5vw,2.25rem)] font-bold tracking-tight">
         {t('admin.entries.title')}
       </h1>
       <p className="mt-1 text-muted">
@@ -232,7 +232,7 @@ function Entries({ email }: { readonly email: string }) {
         {shown.map((row) => {
           const category = row.data.categoryId;
           return (
-            <li key={row.id} className="rounded-lg border border-line p-4">
+            <li key={row.id} className="rounded-2xl border border-line bg-surface-2 p-4">
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <span className="font-medium">
                   {row.data.players.map((player) => player.name).join(' & ')}
@@ -291,7 +291,7 @@ function Entries({ email }: { readonly email: string }) {
                     type="button"
                     disabled={busy === row.id}
                     onClick={() => void setStatus(row, 'waitlist')}
-                    className="min-h-10 rounded border border-line px-3"
+                    className="min-h-10 rounded-lg border border-line bg-surface-3 px-3 hover:bg-line"
                   >
                     {t('entries.waitlist')}
                   </button>
@@ -301,7 +301,7 @@ function Entries({ email }: { readonly email: string }) {
                     type="button"
                     disabled={busy === row.id}
                     onClick={() => void setStatus(row, 'rejected')}
-                    className="min-h-10 rounded border border-line px-3 text-muted"
+                    className="min-h-10 rounded-lg border border-line bg-surface-3 px-3 hover:bg-line text-muted"
                   >
                     {t('entries.reject')}
                   </button>
@@ -313,7 +313,7 @@ function Entries({ email }: { readonly email: string }) {
                       const reference = window.prompt(t('entries.feePrompt')) ?? '';
                       if (reference.trim() !== '') void markPaid(row, reference.trim());
                     }}
-                    className="min-h-10 rounded border border-line px-3"
+                    className="min-h-10 rounded-lg border border-line bg-surface-3 px-3 hover:bg-line"
                   >
                     {t('entries.markPaid')}
                   </button>
@@ -328,23 +328,23 @@ function Entries({ email }: { readonly email: string }) {
           );
         })}
         {shown.length === 0 && (
-          <li className="rounded-lg border border-line p-4 text-muted">
+          <li className="rounded-2xl border border-line bg-surface-2 p-4 text-muted">
             {t('entries.none')}
           </li>
         )}
       </ul>
 
-      <h2 className="mt-9 text-sm font-medium uppercase tracking-wide text-muted">
+      <h2 className="mt-9 text-sm font-semibold uppercase tracking-[0.12em] text-muted">
         {t('entries.walkIn')}
       </h2>
       <WalkIn tournamentId={tid} email={email} />
 
-      <h2 className="mt-9 text-sm font-medium uppercase tracking-wide text-muted">
+      <h2 className="mt-9 text-sm font-semibold uppercase tracking-[0.12em] text-muted">
         {t('entries.entriesList')}
       </h2>
       <ul className="mt-3 flex flex-col gap-1 text-sm">
         {entries.map((entry) => (
-          <li key={entry.id} className="rounded border border-line px-3 py-2">
+          <li key={entry.id} className="rounded-lg border border-line bg-surface-3 px-3 hover:bg-line py-2">
             {entry.data.displayName} · {entry.data.categoryId} ·{' '}
             {t('entries.strength', { strength: Math.round(entry.data.strength) })}
           </li>
@@ -404,12 +404,12 @@ function WalkIn({ tournamentId, email }: { readonly tournamentId: string; readon
         value={name}
         onChange={(event) => setName(event.target.value)}
         placeholder={t('entries.walkInName')}
-        className="min-h-12 flex-1 rounded-lg border border-line bg-transparent px-3"
+        className="min-h-12 flex-1 rounded-lg border border-line bg-surface-2 px-3"
       />
       <select
         value={categoryId}
         onChange={(event) => setCategoryId(event.target.value)}
-        className="min-h-12 rounded-lg border border-line bg-transparent px-3"
+        className="min-h-12 rounded-lg border border-line bg-surface-2 px-3"
       >
         <option value="">{t('entries.walkInCategory')}</option>
         {categories.map((row) => (

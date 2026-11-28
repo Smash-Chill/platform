@@ -78,12 +78,12 @@ function Team({ ownerEmail }: { readonly ownerEmail: string }) {
 
   return (
     <section className="mx-auto w-full max-w-2xl px-4 py-6">
-      <h1 className="text-[clamp(1.5rem,5vw,2.25rem)] font-semibold tracking-tight">
+      <h1 className="text-[clamp(1.5rem,5vw,2.25rem)] font-bold tracking-tight">
         {t('admin.team.title')}
       </h1>
       <p className="mt-2 text-muted">{t('team.intro')}</p>
 
-      <h2 className="mt-7 text-sm font-medium uppercase tracking-wide text-muted">
+      <h2 className="mt-7 text-sm font-semibold uppercase tracking-[0.12em] text-muted">
         {t('team.owners')}
       </h2>
       <ul className="mt-2 flex flex-col gap-1">
@@ -96,7 +96,7 @@ function Team({ ownerEmail }: { readonly ownerEmail: string }) {
       </ul>
       <p className="mt-2 text-sm text-muted">{t('team.ownersNote')}</p>
 
-      <h2 className="mt-8 text-sm font-medium uppercase tracking-wide text-muted">
+      <h2 className="mt-8 text-sm font-semibold uppercase tracking-[0.12em] text-muted">
         {t('team.admins')}
       </h2>
       <ul className="mt-2 flex flex-col gap-2">
@@ -119,7 +119,7 @@ function Team({ ownerEmail }: { readonly ownerEmail: string }) {
               type="button"
               disabled={busy}
               onClick={() => void save(row.data.email, row.data.name, !row.data.active)}
-              className="min-h-10 rounded border border-line px-3 text-sm"
+              className="min-h-10 rounded-lg border border-line bg-surface-3 px-3 hover:bg-line text-sm"
             >
               {row.data.active ? t('team.deactivate') : t('team.reactivate')}
             </button>
@@ -128,7 +128,7 @@ function Team({ ownerEmail }: { readonly ownerEmail: string }) {
         {admins.length === 0 && <li className="text-muted">{t('team.noAdmins')}</li>}
       </ul>
 
-      <h2 className="mt-8 text-sm font-medium uppercase tracking-wide text-muted">
+      <h2 className="mt-8 text-sm font-semibold uppercase tracking-[0.12em] text-muted">
         {t('team.addAdmin')}
       </h2>
       <form
@@ -142,7 +142,7 @@ function Team({ ownerEmail }: { readonly ownerEmail: string }) {
           value={name}
           onChange={(event) => setName(event.target.value)}
           placeholder={t('team.namePlaceholder')}
-          className="min-h-12 rounded-lg border border-line bg-transparent px-3"
+          className="min-h-12 rounded-lg border border-line bg-surface-2 px-3"
         />
         <input
           value={email}
@@ -150,7 +150,7 @@ function Team({ ownerEmail }: { readonly ownerEmail: string }) {
           placeholder={t('team.emailPlaceholder')}
           inputMode="email"
           autoComplete="off"
-          className="min-h-12 rounded-lg border border-line bg-transparent px-3"
+          className="min-h-12 rounded-lg border border-line bg-surface-2 px-3"
         />
         <p className="text-sm text-muted">{t('team.emailNote')}</p>
         <button

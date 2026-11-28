@@ -137,7 +137,7 @@ export function Register() {
     );
   }
 
-  const field = 'min-h-12 w-full rounded-lg border border-line bg-transparent px-3';
+  const field = 'min-h-12 w-full rounded-lg border border-line bg-surface-2 px-3';
   const needed = doubles && !needsPartner ? 2 : 1;
 
   return (
@@ -182,7 +182,7 @@ export function Register() {
 
         {players.slice(0, needed).map((player, index) => (
           <fieldset key={index} className="flex flex-col gap-3">
-            <legend className="text-sm font-medium uppercase tracking-wide text-muted">
+            <legend className="text-sm font-semibold uppercase tracking-[0.12em] text-muted">
               {needed === 1 ? t('register.yourDetails') : t('register.playerN', { n: index + 1 })}
             </legend>
             <input
@@ -286,7 +286,7 @@ export function Register() {
           <span className="text-sm text-muted">{t('register.noteCount', { n: 200 - note.length })}</span>
         </label>
 
-        <section className="rounded-lg border border-line p-4 text-sm">
+        <section className="rounded-2xl border border-line bg-surface-2 p-4 text-sm">
           <h2 className="font-medium">{t('register.privacyTitle')}</h2>
           <p className="mt-2">{t('register.privacy')}</p>
           <label className="mt-3 flex items-start gap-3">

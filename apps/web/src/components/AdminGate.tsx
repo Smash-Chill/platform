@@ -96,7 +96,7 @@ export function AdminGate({ children, ownerOnly }: Props) {
         <button
           type="button"
           onClick={() => void session.signOutNow()}
-          className="min-h-9 rounded border border-line px-3"
+          className="min-h-9 rounded-lg border border-line bg-surface-3 px-3 hover:bg-line"
         >
           {t('admin.signOut')}
         </button>

@@ -58,7 +58,7 @@ export function GroupStandings() {
             <p className="mt-2 text-sm text-muted">{t('group.tieNeedsAdmin')}</p>
           )}
 
-          <h2 className="mt-8 text-sm font-medium uppercase tracking-wide text-muted">
+          <h2 className="mt-8 text-sm font-semibold uppercase tracking-[0.12em] text-muted">
             {t('group.matches')}
           </h2>
           <ul className="mt-3 flex flex-col gap-2">

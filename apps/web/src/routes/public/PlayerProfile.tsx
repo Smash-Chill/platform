@@ -86,7 +86,7 @@ export function PlayerProfile() {
 
   return (
     <section className="mx-auto w-full max-w-xl px-4 py-8">
-      <h1 className="text-[clamp(1.5rem,5vw,2.25rem)] font-semibold tracking-tight">
+      <h1 className="text-[clamp(1.5rem,5vw,2.25rem)] font-bold tracking-tight">
         {player.displayName}
       </h1>
       <p className="mt-1 text-muted">

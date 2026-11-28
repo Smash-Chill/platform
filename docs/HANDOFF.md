@@ -1183,3 +1183,30 @@ entries turned up.
 - Note for the next session: Vite's module graph went stale after the bulk rewrite and
   served a layout with no exports, which looked like a blank page. Restarting the dev
   server and clearing `apps/web/node_modules/.vite` fixed it; it was never a code fault.
+
+## 2026-11-28 (later) · board layout, live glow, and a consistency pass
+- **The board is laid out rather than stacked.** On a wide screen it is now two columns:
+  the courts and the group boxes on the left, "Up next" as a rail on the right. Below
+  1280px the rail drops underneath, so a laptop, a tablet and a spare phone all get a
+  sensible version of the same screen. Measured, not assumed: at 1600px the grid computes
+  to `1165px 352px`; at 1024px and 420px it is a single column, with no horizontal
+  overflow at any of the three.
+- **Each group table sits in its own box** with its name in brand lime, instead of six
+  tables running together along one strip.
+- **Live reads as motion.** A court in play gets a slowly pulsing badge and a glowing
+  border (`snc-pulse`, `snc-glow`, 2.4s). Slow on purpose: a fast blink is unbearable
+  over an afternoon. Both are disabled under `prefers-reduced-motion`.
+- Verified against real live data rather than a mock: claimed court 1, started M1, scored
+  it to 7-4, and confirmed the board showed one `.live-card` with `snc-glow`, one
+  `.live-badge` with `snc-pulse`, idle courts reading "Next here: M7 ...", and the rail
+  listing the queue.
+- **Consistency pass** over the screens that had not had one (control, entries, players,
+  bracket and the public pages): outline-only buttons gained a surface so they read as
+  buttons, transparent inputs gained the panel background they were missing on a dark
+  page, page titles share one weight, and flat panels share one radius.
+- Checks after all of it: lint clean, typecheck clean, 306 unit tests, 131 rules tests,
+  production build 76.6 KB gzipped (down from 82.2, since the old light-theme classes are
+  gone).
+- Still not done: a design pass on the bracket screen specifically, and the owner-side
+  items (P0.1 backup codes, P0.4 App Check, P0.5 Cloudflare, P0.6 backup key pair, a
+  square PWA icon, P4.8 install over HTTPS). Phase 7 is still ahead.

@@ -103,7 +103,7 @@ function Export() {
 
   return (
     <section className="mx-auto w-full max-w-2xl px-4 py-6">
-      <h1 className="text-[clamp(1.5rem,5vw,2.25rem)] font-semibold tracking-tight">
+      <h1 className="text-[clamp(1.5rem,5vw,2.25rem)] font-bold tracking-tight">
         {t('admin.export.title')}
       </h1>
       <p className="mt-2 text-muted">{t('export.intro')}</p>
@@ -118,7 +118,7 @@ function Export() {
         {busy === 'all' ? t('export.working') : t('export.everything')}
       </button>
 
-      <h2 className="mt-8 text-sm font-medium uppercase tracking-wide text-muted">
+      <h2 className="mt-8 text-sm font-semibold uppercase tracking-[0.12em] text-muted">
         {t('export.oneTournament')}
       </h2>
       <ul className="mt-3 flex flex-col gap-2">
@@ -133,7 +133,7 @@ function Export() {
               type="button"
               disabled={busy !== null}
               onClick={() => void exportTournament(row)}
-              className="ml-auto min-h-10 rounded border border-line px-3 text-sm disabled:opacity-40"
+              className="ml-auto min-h-10 rounded-lg border border-line bg-surface-3 px-3 hover:bg-line text-sm disabled:opacity-40"
             >
               {busy === row.id ? t('export.working') : t('export.download')}
             </button>

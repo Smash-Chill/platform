@@ -66,7 +66,7 @@ export function RefClaim() {
 
   return (
     <section className="mx-auto w-full max-w-xl px-4 py-6">
-      <h1 className="text-[clamp(1.5rem,5vw,2.25rem)] font-semibold tracking-tight">
+      <h1 className="text-[clamp(1.5rem,5vw,2.25rem)] font-bold tracking-tight">
         {t('ref.claim.title')}
       </h1>
 
@@ -83,7 +83,7 @@ export function RefClaim() {
         {/* Tournament: hidden when a QR code or a single running event settles it. */}
         {options.length > 1 && (
           <label className="flex flex-col gap-2">
-            <span className="text-sm font-medium uppercase tracking-wide text-muted">
+            <span className="text-sm font-semibold uppercase tracking-[0.12em] text-muted">
               {t('ref.claim.tournament')}
             </span>
             <select
@@ -105,7 +105,7 @@ export function RefClaim() {
         )}
 
         {!loading && options.length === 0 && (
-          <p className="rounded-lg border border-line p-4">
+          <p className="rounded-2xl border border-line bg-surface-2 p-4">
             {t('ref.claim.noTournaments')}
           </p>
         )}
@@ -113,7 +113,7 @@ export function RefClaim() {
         {/* Court: big buttons, because this is the tap that happens court-side. */}
         {courts.length > 0 && (
           <fieldset className="flex flex-col gap-2">
-            <legend className="text-sm font-medium uppercase tracking-wide text-muted">
+            <legend className="text-sm font-semibold uppercase tracking-[0.12em] text-muted">
               {t('ref.claim.court')}
             </legend>
             <div className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(5rem,1fr))] gap-3">
@@ -137,7 +137,7 @@ export function RefClaim() {
         )}
 
         <label className="flex flex-col gap-2">
-          <span className="text-sm font-medium uppercase tracking-wide text-muted">
+          <span className="text-sm font-semibold uppercase tracking-[0.12em] text-muted">
             {t('ref.claim.pin')}
           </span>
           <input
@@ -152,7 +152,7 @@ export function RefClaim() {
         </label>
 
         <label className="flex flex-col gap-2">
-          <span className="text-sm font-medium uppercase tracking-wide text-muted">
+          <span className="text-sm font-semibold uppercase tracking-[0.12em] text-muted">
             {t('ref.claim.name')}
           </span>
           <input

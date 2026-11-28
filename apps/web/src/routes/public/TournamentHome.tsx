@@ -50,7 +50,7 @@ export function TournamentHome() {
 
   return (
     <section className="mx-auto w-full max-w-3xl px-4 py-6">
-      <h1 className="text-[clamp(1.5rem,5vw,2.25rem)] font-semibold tracking-tight">
+      <h1 className="text-[clamp(1.5rem,5vw,2.25rem)] font-bold tracking-tight">
         {data.tournament?.name ?? t('public.tournament.title')}
       </h1>
       {data.tournament !== null && (
@@ -71,7 +71,7 @@ export function TournamentHome() {
 
       {data.liveAvailable && liveCourts.length > 0 && (
         <section className="mt-7">
-          <h2 className="text-sm font-medium uppercase tracking-wide text-muted">
+          <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-muted">
             {t('public.liveNow')}
           </h2>
           <ul className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -120,7 +120,7 @@ export function TournamentHome() {
 
       {upNext.length > 0 && (
         <section className="mt-8">
-          <h2 className="text-sm font-medium uppercase tracking-wide text-muted">
+          <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-muted">
             {t('public.upNext')}
           </h2>
           <ul className="mt-3 flex flex-col gap-2">
@@ -146,7 +146,7 @@ export function TournamentHome() {
 
       {recent.length > 0 && (
         <section className="mt-8">
-          <h2 className="text-sm font-medium uppercase tracking-wide text-muted">
+          <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-muted">
             {t('public.recentResults')}
           </h2>
           <ul className="mt-3 flex flex-col gap-2">
@@ -173,7 +173,7 @@ export function TournamentHome() {
 
       {data.standings.length > 0 && selected !== undefined && (
         <section className="mt-8">
-          <h2 className="text-sm font-medium uppercase tracking-wide text-muted">
+          <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-muted">
             {t('public.standings')}
           </h2>
           {/* Chips rather than tabs: a tournament can have a dozen groups and these wrap. */}

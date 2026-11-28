@@ -21,7 +21,7 @@ export function Shell({ titleKey, task }: { titleKey: TranslationKey; task: stri
       <p className="mt-3">{t('shell.placeholder')}</p>
       <p className="mt-1 text-sm text-muted">{t('shell.plannedIn', { task })}</p>
 
-      <h2 className="mt-8 text-sm font-medium uppercase tracking-wide text-muted">
+      <h2 className="mt-8 text-sm font-semibold uppercase tracking-[0.12em] text-muted">
         {t('shell.routeParams')}
       </h2>
       {entries.length === 0 ? (

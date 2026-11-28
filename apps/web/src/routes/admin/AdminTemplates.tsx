@@ -84,7 +84,7 @@ function Templates({ email }: { readonly email: string }) {
 
   return (
     <section className="mx-auto w-full max-w-3xl px-4 py-6">
-      <h1 className="text-[clamp(1.5rem,5vw,2.25rem)] font-semibold tracking-tight">
+      <h1 className="text-[clamp(1.5rem,5vw,2.25rem)] font-bold tracking-tight">
         {t('admin.templates.title')}
       </h1>
       <p className="mt-2 text-muted">{t('templates.intro')}</p>
@@ -100,7 +100,7 @@ function Templates({ email }: { readonly email: string }) {
         <button
           type="button"
           onClick={() => fileInput.current?.click()}
-          className="min-h-12 rounded-lg border border-line px-4"
+          className="min-h-12 rounded-lg border border-line bg-surface-3 px-4 hover:bg-line"
         >
           {t('templates.import')}
         </button>
@@ -139,7 +139,7 @@ function Templates({ email }: { readonly email: string }) {
 
       <ul className="mt-7 flex flex-col gap-3">
         {rows.map((row) => (
-          <li key={row.id} className="rounded-lg border border-line p-4">
+          <li key={row.id} className="rounded-2xl border border-line bg-surface-2 p-4">
             <div className="flex flex-wrap items-baseline gap-x-3">
               <span className="font-medium">{row.data.name}</span>
               <span className="text-sm text-muted">
@@ -181,7 +181,7 @@ function Templates({ email }: { readonly email: string }) {
           </li>
         ))}
         {rows.length === 0 && (
-          <li className="rounded-lg border border-line p-4 text-muted">
+          <li className="rounded-2xl border border-line bg-surface-2 p-4 text-muted">
             {t('templates.none')}
           </li>
         )}

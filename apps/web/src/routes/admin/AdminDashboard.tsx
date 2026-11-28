@@ -46,7 +46,7 @@ function Dashboard({ role }: { readonly role: string }) {
 
   return (
     <section className="mx-auto w-full max-w-5xl px-4 py-6">
-      <h1 className="text-[clamp(1.5rem,5vw,2.25rem)] font-semibold tracking-tight">
+      <h1 className="text-[clamp(1.5rem,5vw,2.25rem)] font-bold tracking-tight">
         {t('admin.dashboard.title')}
       </h1>
 
@@ -83,7 +83,7 @@ function Dashboard({ role }: { readonly role: string }) {
         if (rows.length === 0) return null;
         return (
           <section key={status} className="mt-7">
-            <h2 className="text-sm font-medium uppercase tracking-wide text-muted">
+            <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-muted">
               {t(`admin.status.${status}`)}
             </h2>
             <ul className="mt-3 flex flex-col gap-2">
@@ -129,7 +129,7 @@ function Dashboard({ role }: { readonly role: string }) {
       })}
 
       {tournaments.length === 0 && (
-        <p className="mt-8 rounded-lg border border-line p-4 text-muted">
+        <p className="mt-8 rounded-2xl border border-line bg-surface-2 p-4 text-muted">
           {t('admin.noTournaments')}
         </p>
       )}

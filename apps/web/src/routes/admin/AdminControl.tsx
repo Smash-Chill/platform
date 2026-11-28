@@ -113,7 +113,7 @@ function Control({ email }: { readonly email: string }) {
 
   return (
     <section className="mx-auto w-full max-w-5xl px-4 py-6">
-      <h1 className="text-[clamp(1.5rem,5vw,2.25rem)] font-semibold tracking-tight">
+      <h1 className="text-[clamp(1.5rem,5vw,2.25rem)] font-bold tracking-tight">
         {t('admin.control.title')}
       </h1>
       <p className="mt-1 text-muted">{data.tournament?.name ?? ''}</p>
@@ -142,7 +142,7 @@ function Control({ email }: { readonly email: string }) {
             const live = data.liveByCourt[courtId];
             const match = live === undefined ? undefined : data.matches.find((m) => m.id === live.matchId);
             return (
-              <article key={courtId} className="rounded-lg border border-line p-4">
+              <article key={courtId} className="rounded-2xl border border-line bg-surface-2 p-4">
                 <div className="flex items-baseline justify-between">
                   <h2 className="font-medium">
                     {t('public.court')} {courtId}
@@ -183,7 +183,7 @@ function Control({ email }: { readonly email: string }) {
                         rotatePin({ tournamentId: tid, courtId, pin: generatePin(), adminEmail: email }),
                       );
                     }}
-                    className="min-h-10 rounded border border-line px-3"
+                    className="min-h-10 rounded-lg border border-line bg-surface-3 px-3 hover:bg-line"
                   >
                     {t('control.rotatePin')}
                   </button>
@@ -200,7 +200,7 @@ function Control({ email }: { readonly email: string }) {
                           }),
                         )
                       }
-                      className="min-h-10 rounded border border-line px-3"
+                      className="min-h-10 rounded-lg border border-line bg-surface-3 px-3 hover:bg-line"
                     >
                       {t('control.callCourt')}
                     </button>
@@ -215,7 +215,7 @@ function Control({ email }: { readonly email: string }) {
       {panel === 'queues' && (
         <div className="mt-5 grid gap-3 md:grid-cols-2">
           {(data.tournament?.courts ?? []).map((courtId) => (
-            <article key={courtId} className="rounded-lg border border-line p-4">
+            <article key={courtId} className="rounded-2xl border border-line bg-surface-2 p-4">
               <h2 className="font-medium">
                 {t('public.court')} {courtId}
               </h2>
@@ -245,7 +245,7 @@ function Control({ email }: { readonly email: string }) {
                           )
                         }
                         aria-label={t('control.moveCourt')}
-                        className="min-h-9 rounded border border-line bg-transparent px-2"
+                        className="min-h-9 rounded border border-line bg-surface-2 px-2"
                       >
                         {(data.tournament?.courts ?? []).map((option) => (
                           <option key={option} value={option}>
@@ -274,7 +274,7 @@ function Control({ email }: { readonly email: string }) {
             ).length;
             const finalized = standing.group.data.status === 'finalized';
             return (
-              <article key={standing.group.id} className="rounded-lg border border-line p-4">
+              <article key={standing.group.id} className="rounded-2xl border border-line bg-surface-2 p-4">
                 <div className="flex flex-wrap items-baseline gap-x-3">
                   <h2 className="font-medium">{standing.group.data.name}</h2>
                   <span className="text-sm text-muted">
@@ -340,7 +340,7 @@ function Control({ email }: { readonly email: string }) {
             </li>
           ))}
           {conflicts.length === 0 && (
-            <li className="rounded-lg border border-line p-4 text-muted">
+            <li className="rounded-2xl border border-line bg-surface-2 p-4 text-muted">
               {t('control.noConflicts')}
             </li>
           )}
@@ -350,7 +350,7 @@ function Control({ email }: { readonly email: string }) {
       {panel === 'audit' && (
         <ul className="mt-5 flex flex-col gap-1 text-sm">
           {audit.map((entry) => (
-            <li key={entry.id} className="rounded border border-line px-3 py-2">
+            <li key={entry.id} className="rounded-lg border border-line bg-surface-3 px-3 hover:bg-line py-2">
               <span className="font-mono text-muted">
                 {new Date(entry.data.at).toLocaleTimeString()}
               </span>{' '}
@@ -365,7 +365,7 @@ function Control({ email }: { readonly email: string }) {
       )}
 
       <section className="mt-9">
-        <h2 className="text-sm font-medium uppercase tracking-wide text-muted">
+        <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-muted">
           {t('control.share')}
         </h2>
         <div className="mt-3 flex flex-wrap gap-3 text-sm">
@@ -390,7 +390,7 @@ function Control({ email }: { readonly email: string }) {
                 }),
               )
             }
-            className="min-h-11 rounded-lg border border-line px-4"
+            className="min-h-11 rounded-lg border border-line bg-surface-3 px-4 hover:bg-line"
           >
             {t('control.shareResults')}
           </button>
@@ -413,7 +413,7 @@ function Control({ email }: { readonly email: string }) {
                 }),
               )
             }
-            className="min-h-11 rounded-lg border border-line px-4"
+            className="min-h-11 rounded-lg border border-line bg-surface-3 px-4 hover:bg-line"
           >
             {t('control.shareStandings')}
           </button>
@@ -451,11 +451,11 @@ function MatchesPanel({ email }: { readonly email: string }) {
         value={search}
         onChange={(event) => setSearch(event.target.value)}
         placeholder={t('control.searchMatches')}
-        className="min-h-12 w-full rounded-lg border border-line bg-transparent px-3"
+        className="min-h-12 w-full rounded-lg border border-line bg-surface-2 px-3"
       />
       <ul className="mt-3 flex flex-col gap-2">
         {shown.map((match) => (
-          <li key={match.id} className="rounded-lg border border-line p-3 text-sm">
+          <li key={match.id} className="rounded-2xl border border-line bg-surface-2 p-3 text-sm">
             <div className="flex flex-wrap items-baseline gap-x-3">
               <span className="font-mono text-muted">M{match.data.number}</span>
               <span>
@@ -490,7 +490,7 @@ function MatchesPanel({ email }: { readonly email: string }) {
                       adminEmail: email,
                     })
                   }
-                  className="min-h-10 rounded border border-line px-3"
+                  className="min-h-10 rounded-lg border border-line bg-surface-3 px-3 hover:bg-line"
                 >
                   {match.data.locked ? t('control.unlock') : t('control.lock')}
                 </button>
@@ -520,7 +520,7 @@ function MatchesPanel({ email }: { readonly email: string }) {
                       adminEmail: email,
                     });
                   }}
-                  className="min-h-10 rounded border border-line px-3"
+                  className="min-h-10 rounded-lg border border-line bg-surface-3 px-3 hover:bg-line"
                 >
                   {t('control.correct')}
                 </button>
@@ -546,7 +546,7 @@ function MatchesPanel({ email }: { readonly email: string }) {
                         );
                       }
                     }}
-                    className="min-h-10 rounded border border-line px-3"
+                    className="min-h-10 rounded-lg border border-line bg-surface-3 px-3 hover:bg-line"
                   >
                     {t('control.replay')}
                   </button>

@@ -105,11 +105,11 @@ function Wizard({ email }: { readonly email: string }) {
     }
   }
 
-  const field = 'min-h-12 rounded-lg border border-line bg-transparent px-3 w-full';
+  const field = 'min-h-12 rounded-lg border border-line bg-surface-2 px-3 w-full';
 
   return (
     <section className="mx-auto w-full max-w-2xl px-4 py-6">
-      <h1 className="text-[clamp(1.5rem,5vw,2.25rem)] font-semibold tracking-tight">
+      <h1 className="text-[clamp(1.5rem,5vw,2.25rem)] font-bold tracking-tight">
         {t('admin.tournamentNew.title')}
       </h1>
 
@@ -121,7 +121,7 @@ function Wizard({ email }: { readonly email: string }) {
         }}
       >
         <fieldset className="flex flex-col gap-3">
-          <legend className="text-sm font-medium uppercase tracking-wide text-muted">
+          <legend className="text-sm font-semibold uppercase tracking-[0.12em] text-muted">
             {t('wizard.details')}
           </legend>
           <label className="flex flex-col gap-1">
@@ -162,7 +162,7 @@ function Wizard({ email }: { readonly email: string }) {
         </fieldset>
 
         <fieldset className="flex flex-col gap-3">
-          <legend className="text-sm font-medium uppercase tracking-wide text-muted">
+          <legend className="text-sm font-semibold uppercase tracking-[0.12em] text-muted">
             {t('wizard.registrationWindow')}
           </legend>
           <div className="flex flex-wrap gap-3">
@@ -189,7 +189,7 @@ function Wizard({ email }: { readonly email: string }) {
         </fieldset>
 
         <fieldset className="flex flex-col gap-3">
-          <legend className="text-sm font-medium uppercase tracking-wide text-muted">
+          <legend className="text-sm font-semibold uppercase tracking-[0.12em] text-muted">
             {t('wizard.template')}
           </legend>
           {templates.length === 0 ? (
@@ -211,8 +211,8 @@ function Wizard({ email }: { readonly email: string }) {
         </fieldset>
 
         {template !== undefined && (
-          <section className="rounded-lg border border-line p-4">
-            <h2 className="text-sm font-medium uppercase tracking-wide text-muted">
+          <section className="rounded-2xl border border-line bg-surface-2 p-4">
+            <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-muted">
               {t('wizard.review')}
             </h2>
             <ul className="mt-2 flex flex-col gap-1 text-sm">

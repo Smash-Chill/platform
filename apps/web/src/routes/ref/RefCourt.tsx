@@ -109,7 +109,7 @@ export function RefCourt() {
   return (
     <section className="mx-auto w-full max-w-3xl px-4 py-5">
       <header className="flex flex-wrap items-baseline justify-between gap-3">
-        <h1 className="text-[clamp(1.5rem,5vw,2.25rem)] font-semibold tracking-tight">
+        <h1 className="text-[clamp(1.5rem,5vw,2.25rem)] font-bold tracking-tight">
           {t('ref.court.title')} {courtId}
         </h1>
         <span
@@ -125,7 +125,7 @@ export function RefCourt() {
 
       {!loading && next !== null && (
         <article className="mt-6 rounded-xl border border-line p-5">
-          <p className="text-sm font-medium uppercase tracking-wide text-muted">
+          <p className="text-sm font-semibold uppercase tracking-[0.12em] text-muted">
             {t('ref.court.nextMatch')}
           </p>
           <p className="mt-2 text-[clamp(1.1rem,3.5vw,1.5rem)] font-semibold">
@@ -173,7 +173,7 @@ export function RefCourt() {
       {/* Why the earlier matches are not being offered. */}
       {blockedById.size > 0 && (
         <section className="mt-8">
-          <h2 className="text-sm font-medium uppercase tracking-wide text-muted">
+          <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-muted">
             {t('ref.court.waiting')}
           </h2>
           <ul className="mt-3 flex flex-col gap-2">
@@ -196,7 +196,7 @@ export function RefCourt() {
 
       {upcoming.length > 0 && (
         <section className="mt-8">
-          <h2 className="text-sm font-medium uppercase tracking-wide text-muted">
+          <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-muted">
             {t('ref.court.upNext')}
           </h2>
           <ol className="mt-3 flex flex-col gap-2">

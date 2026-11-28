@@ -185,7 +185,7 @@ function Draw({ email }: { readonly email: string }) {
 
   return (
     <section className="mx-auto w-full max-w-4xl px-4 py-6">
-      <h1 className="text-[clamp(1.5rem,5vw,2.25rem)] font-semibold tracking-tight">
+      <h1 className="text-[clamp(1.5rem,5vw,2.25rem)] font-bold tracking-tight">
         {t('admin.draw.title')}
       </h1>
       <p className="mt-1 text-muted">{tournament?.name ?? ''}</p>
@@ -199,7 +199,7 @@ function Draw({ email }: { readonly email: string }) {
             setGroups(null);
             setReport(null);
           }}
-          className="min-h-12 w-full rounded-lg border border-line bg-transparent px-3"
+          className="min-h-12 w-full rounded-lg border border-line bg-surface-2 px-3"
         >
           <option value="">{t('draw.chooseCategory')}</option>
           {categories.map((row) => (
@@ -227,7 +227,7 @@ function Draw({ email }: { readonly email: string }) {
       )}
 
       {category !== undefined && groupsStage === undefined && (
-        <p className="mt-4 rounded-lg border border-line p-3">
+        <p className="mt-4 rounded-2xl border border-line bg-surface-2 p-3">
           {t('draw.noGroupStage')}{' '}
           <Link to={`/admin/t/${tid}/format`} className="text-brand underline">
             {t('draw.setFormat')}
@@ -248,7 +248,7 @@ function Draw({ email }: { readonly email: string }) {
             <button
               type="button"
               onClick={() => runProposal(seed + 1)}
-              className="min-h-12 rounded-lg border border-line px-4"
+              className="min-h-12 rounded-lg border border-line bg-surface-3 px-4 hover:bg-line"
             >
               {t('draw.reroll')}
             </button>
@@ -260,7 +260,7 @@ function Draw({ email }: { readonly email: string }) {
       {report !== null && groups !== null && (
         <>
           <section className="mt-6">
-            <h2 className="text-sm font-medium uppercase tracking-wide text-muted">
+            <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-muted">
               {t('draw.balanceReport')}
             </h2>
             <p className="mt-2 text-sm">
@@ -277,7 +277,7 @@ function Draw({ email }: { readonly email: string }) {
             {groups.map((group, index) => {
               const row = report.groups[index];
               return (
-                <section key={index} className="rounded-lg border border-line p-4">
+                <section key={index} className="rounded-2xl border border-line bg-surface-2 p-4">
                   <h3 className="font-medium">
                     {t('draw.groupN', { n: index + 1 })}
                     <span className="ml-2 text-sm text-muted">
@@ -301,7 +301,7 @@ function Draw({ email }: { readonly email: string }) {
                           value={index}
                           onChange={(event) => move(entryId, Number(event.target.value))}
                           aria-label={t('draw.moveTo')}
-                          className="min-h-9 rounded border border-line bg-transparent px-2"
+                          className="min-h-9 rounded border border-line bg-surface-2 px-2"
                         >
                           {groups.map((_, target) => (
                             <option key={target} value={target}>

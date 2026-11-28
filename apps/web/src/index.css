@@ -100,3 +100,48 @@ select option {
 .tabular {
   font-variant-numeric: tabular-nums;
 }
+
+/*
+ * The live badge, and the ring around a court that is playing.
+ *
+ * A board is watched from across a hall, often out of the corner of an eye, so "which
+ * court is actually in play" has to read as motion rather than as a colour difference.
+ * The pulse is slow on purpose: a fast blink is distracting over a whole afternoon.
+ */
+@keyframes snc-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-ok) 55%, transparent);
+  }
+  50% {
+    opacity: 0.82;
+    box-shadow: 0 0 0 0.55rem color-mix(in srgb, var(--color-ok) 0%, transparent);
+  }
+}
+
+.live-badge {
+  animation: snc-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes snc-glow {
+  0%,
+  100% {
+    border-color: color-mix(in srgb, var(--color-ok) 55%, var(--color-line));
+  }
+  50% {
+    border-color: color-mix(in srgb, var(--color-ok) 18%, var(--color-line));
+  }
+}
+
+.live-card {
+  animation: snc-glow 2.4s ease-in-out infinite;
+}
+
+/* Someone who has asked for less motion gets the colour without the movement. */
+@media (prefers-reduced-motion: reduce) {
+  .live-badge,
+  .live-card {
+    animation: none;
+  }
+}

@@ -144,11 +144,11 @@ function Players() {
     }
   }
 
-  const field = 'min-h-12 w-full rounded-lg border border-line bg-transparent px-3';
+  const field = 'min-h-12 w-full rounded-lg border border-line bg-surface-2 px-3';
 
   return (
     <section className="mx-auto w-full max-w-3xl px-4 py-6">
-      <h1 className="text-[clamp(1.5rem,5vw,2.25rem)] font-semibold tracking-tight">
+      <h1 className="text-[clamp(1.5rem,5vw,2.25rem)] font-bold tracking-tight">
         {t('admin.players.title')}
       </h1>
 
@@ -179,7 +179,7 @@ function Players() {
 
       <ul className="mt-5 flex flex-col gap-2">
         {shown.map((row) => (
-          <li key={row.id} className="rounded-lg border border-line p-4">
+          <li key={row.id} className="rounded-2xl border border-line bg-surface-2 p-4">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <span className="font-medium">{row.data.displayName}</span>
               <span className="text-sm text-muted">
@@ -199,7 +199,7 @@ function Players() {
               <button
                 type="button"
                 onClick={() => setOpenId(openId === row.id ? null : row.id)}
-                className="ml-auto min-h-10 rounded border border-line px-3 text-sm"
+                className="ml-auto min-h-10 rounded-lg border border-line bg-surface-3 px-3 hover:bg-line text-sm"
               >
                 {openId === row.id ? t('players.close') : t('players.edit')}
               </button>
@@ -249,7 +249,7 @@ function Players() {
                     <button
                       type="button"
                       onClick={() => setMergeFrom(row.id)}
-                      className="min-h-10 rounded border border-line px-3"
+                      className="min-h-10 rounded-lg border border-line bg-surface-3 px-3 hover:bg-line"
                     >
                       {t('players.mergeStart')}
                     </button>
@@ -268,7 +268,7 @@ function Players() {
                   <button
                     type="button"
                     onClick={() => void deletePrivate(row)}
-                    className="min-h-10 rounded border border-line px-3"
+                    className="min-h-10 rounded-lg border border-line bg-surface-3 px-3 hover:bg-line"
                   >
                     {t('players.deletePrivate')}
                   </button>
@@ -279,7 +279,7 @@ function Players() {
           </li>
         ))}
         {shown.length === 0 && (
-          <li className="rounded-lg border border-line p-4 text-muted">
+          <li className="rounded-2xl border border-line bg-surface-2 p-4 text-muted">
             {t('players.none')}
           </li>
         )}

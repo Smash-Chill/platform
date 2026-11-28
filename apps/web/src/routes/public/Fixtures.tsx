@@ -81,7 +81,7 @@ export function Fixtures() {
               setFilter('category', event.target.value);
               setFilter('group', '');
             }}
-            className="min-h-11 rounded-lg border border-line bg-transparent px-3 text-sm"
+            className="min-h-11 rounded-lg border border-line bg-surface-2 px-3 text-sm"
           >
             <option value="">{t('fixtures.allCategories')}</option>
             {data.categories.map((category) => (
@@ -96,7 +96,7 @@ export function Fixtures() {
           <select
             value={groupId}
             onChange={(event) => setFilter('group', event.target.value)}
-            className="min-h-11 rounded-lg border border-line bg-transparent px-3 text-sm"
+            className="min-h-11 rounded-lg border border-line bg-surface-2 px-3 text-sm"
           >
             <option value="">{t('fixtures.allGroups')}</option>
             {groupsForCategory.map((group) => (
@@ -150,7 +150,7 @@ export function Fixtures() {
       </ul>
 
       {rows.length === 0 && (
-        <p className="mt-6 rounded-lg border border-line p-4 text-muted">
+        <p className="mt-6 rounded-2xl border border-line bg-surface-2 p-4 text-muted">
           {t('fixtures.none')}
         </p>
       )}

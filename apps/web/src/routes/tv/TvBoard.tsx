@@ -37,7 +37,11 @@ function CourtCard({ court, large }: { readonly court: CourtView; readonly large
   const scoreSize = large ? 'clamp(6rem,28vw,22rem)' : 'clamp(3rem,9vw,8rem)';
 
   return (
-    <article className="flex min-w-0 flex-col justify-between rounded-2xl border border-line bg-surface-2 p-[clamp(0.5rem,1.5vw,2rem)]">
+    <article
+      className={`flex min-w-0 flex-col justify-between rounded-2xl border bg-surface-2 p-[clamp(0.5rem,1.5vw,2rem)] ${
+        idle ? 'border-line' : 'live-card border-ok/50'
+      }`}
+    >
       <header className="flex items-baseline justify-between gap-2">
         <span className="flex items-center gap-2">
           <span
@@ -48,9 +52,10 @@ function CourtCard({ court, large }: { readonly court: CourtView; readonly large
           </span>
           {!idle && (
             <span
-              className="rounded-full bg-ok/20 px-2 font-bold text-ok uppercase"
+              className="live-badge inline-flex items-center gap-1.5 rounded-full bg-ok/20 px-2 font-bold text-ok uppercase"
               style={{ fontSize: 'clamp(0.6rem,1vw,0.9rem)' }}
             >
+              <span className="inline-block size-1.5 rounded-full bg-ok" />
               {t('tv.live')}
             </span>
           )}
@@ -212,71 +217,95 @@ export function TvBoard() {
         </div>
       </header>
 
-      <main
-        className={`grid flex-1 gap-[clamp(0.5rem,1.2vw,1.5rem)] px-[clamp(0.5rem,1.5vw,2rem)] pb-[clamp(0.5rem,1.5vw,2rem)] ${
-          shown.length <= 1
-            ? 'grid-cols-1'
-            : 'grid-cols-[repeat(auto-fit,minmax(min(100%,22rem),1fr))]'
+      <div
+        className={`grid flex-1 content-start gap-[clamp(0.5rem,1.2vw,1.5rem)] px-[clamp(0.5rem,1.5vw,2rem)] pb-[clamp(0.5rem,1.5vw,2rem)] ${
+          single === null && upNext.length > 0
+            ? 'xl:grid-cols-[minmax(0,1fr)_clamp(16rem,22vw,24rem)]'
+            : 'grid-cols-1'
         }`}
       >
-        {shown.map((court) => (
-          <CourtCard key={court.courtId} court={court} large={shown.length === 1} />
-        ))}
-        {shown.length === 0 && (
-          <p className="content-center text-center text-muted" style={{ fontSize: 'clamp(1rem,3vw,2rem)' }}>
-            {t('tv.noCourts')}
-          </p>
-        )}
-      </main>
-
-      {/* Group tables. UI_SPEC.md section 2 puts these in the main area; they needed the
-          standings machinery Phase 5 built, which is why P4.7 shipped without them.
-          Hidden in single-court mode, where the score is the whole point. */}
-      {single === null && data.standings.length > 0 && (
-        <section className="border-t border-line px-[clamp(0.75rem,2vw,2rem)] py-[clamp(0.4rem,1vw,1rem)]">
-          <div className="grid gap-[clamp(0.5rem,1.5vw,2rem)] md:grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))]">
-            {data.standings.slice(0, 6).map((standing) => (
-              <div key={standing.group.id} className="min-w-0">
-                <h3
-                  className="font-semibold text-muted"
-                  style={{ fontSize: 'clamp(0.7rem,1.3vw,1.1rem)' }}
-                >
-                  {standing.group.data.name}
-                </h3>
-                <div style={{ fontSize: 'clamp(0.6rem,1.1vw,1rem)' }}>
-                  <StandingsTable
-                    rows={standing.rows.slice(0, 4)}
-                    entryNames={data.entryNames}
-                    provisional={standing.group.data.status !== 'finalized'}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Up next, hidden in single-court mode where the score is the whole point. */}
-      {single === null && upNext.length > 0 && (
-        <footer className="border-t border-line px-[clamp(0.75rem,2vw,2rem)] py-[clamp(0.4rem,1vw,1rem)]">
-          <h2 className="uppercase tracking-wide text-muted" style={{ fontSize: 'clamp(0.65rem,1.1vw,1rem)' }}>
-            {t('tv.upNext')}
-          </h2>
-          <ul
-            className="mt-1 flex flex-wrap gap-x-6 gap-y-1"
-            style={{ fontSize: 'clamp(0.75rem,1.4vw,1.3rem)' }}
+        <div className="flex min-w-0 flex-col gap-[clamp(0.5rem,1.2vw,1.5rem)]">
+          <main
+            className={`grid flex-1 gap-[clamp(0.5rem,1.2vw,1.5rem)] ${
+              shown.length <= 1
+                ? 'grid-cols-1'
+                : 'grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))]'
+            }`}
           >
-            {upNext.map((match) => (
-              <li key={match.number} className="opacity-85">
-                <span className="font-mono text-muted">M{match.number}</span>{' '}
-                <span className="text-muted">({t('tv.court')} {match.courtId})</span> {match.a}
-                <span className="text-muted"> v </span>
-                {match.b}
-              </li>
+            {shown.map((court) => (
+              <CourtCard key={court.courtId} court={court} large={shown.length === 1} />
             ))}
-          </ul>
-        </footer>
-      )}
+            {shown.length === 0 && (
+              <p
+                className="content-center text-center text-muted"
+                style={{ fontSize: 'clamp(1rem,3vw,2rem)' }}
+              >
+                {t('tv.noCourts')}
+              </p>
+            )}
+          </main>
+
+          {/* Group tables, each in its own box so a glance separates them. UI_SPEC.md
+              section 2 puts these in the main area. Hidden in single-court mode, where
+              the score is the whole point. */}
+          {single === null && data.standings.length > 0 && (
+            <section className="grid gap-[clamp(0.5rem,1vw,1rem)] grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
+              {data.standings.slice(0, 6).map((standing) => (
+                <div
+                  key={standing.group.id}
+                  className="min-w-0 rounded-2xl border border-line bg-surface-2 p-[clamp(0.5rem,0.9vw,1rem)]"
+                >
+                  <h3
+                    className="font-bold tracking-wide text-brand uppercase"
+                    style={{ fontSize: 'clamp(0.7rem,1.2vw,1.05rem)' }}
+                  >
+                    {standing.group.data.name}
+                  </h3>
+                  <div className="mt-1" style={{ fontSize: 'clamp(0.6rem,1vw,0.95rem)' }}>
+                    <StandingsTable
+                      rows={standing.rows.slice(0, 4)}
+                      entryNames={data.entryNames}
+                      provisional={standing.group.data.status !== 'finalized'}
+                    />
+                  </div>
+                </div>
+              ))}
+            </section>
+          )}
+        </div>
+
+        {/* Up next, as a rail beside the courts on a wide screen and stacked under them
+            on a narrow one. Hidden in single-court mode. */}
+        {single === null && upNext.length > 0 && (
+          <aside className="min-w-0 rounded-2xl border border-line bg-surface-2 p-[clamp(0.5rem,1vw,1.25rem)]">
+            <h2
+              className="font-bold tracking-wide text-muted uppercase"
+              style={{ fontSize: 'clamp(0.65rem,1.1vw,1rem)' }}
+            >
+              {t('tv.upNext')}
+            </h2>
+            <ul className="mt-2 flex flex-col gap-1.5">
+              {upNext.map((match) => (
+                <li
+                  key={match.number}
+                  className="rounded-xl bg-surface px-3 py-2"
+                  style={{ fontSize: 'clamp(0.72rem,1.15vw,1.05rem)' }}
+                >
+                  <div className="flex items-center gap-2 text-muted">
+                    <span className="font-mono">M{match.number}</span>
+                    <span className="rounded bg-surface-3 px-1.5">
+                      {t('tv.court')} {match.courtId}
+                    </span>
+                  </div>
+                  <div className="mt-0.5 truncate">{match.a}</div>
+                  <div className="truncate text-muted">{match.b}</div>
+                </li>
+              ))}
+            </ul>
+          </aside>
+        )}
+      </div>
+
     </div>
   );
 }

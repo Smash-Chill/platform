@@ -53,14 +53,14 @@ export function Bracket() {
       </h1>
 
       {rounds.length === 0 ? (
-        <p className="mt-6 rounded-lg border border-line p-4 text-muted">
+        <p className="mt-6 rounded-2xl border border-line bg-surface-2 p-4 text-muted">
           {t('bracket.none')}
         </p>
       ) : (
         <div className="mt-6 grid gap-4 md:grid-cols-[repeat(auto-fit,minmax(14rem,1fr))]">
           {rounds.map((round) => (
             <section key={round.round}>
-              <h2 className="text-sm font-medium uppercase tracking-wide text-muted">
+              <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-muted">
                 {round.name}
               </h2>
               <ul className="mt-3 flex flex-col gap-3">
