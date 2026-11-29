@@ -49,6 +49,48 @@ permanent and cannot be changed without creating a new project.
   the repository.
 - Freeze dependency upgrades for two weeks before an event.
 
+### Setting Cloudflare up, once (P0.5 and P7.1)
+
+Done once by an owner, signed in as the club Gmail. Checked against Cloudflare's docs on
+29 November 2026; their dashboard wording moves, so trust the docs over these menu names
+if the two disagree.
+
+**1. Create the account.** Sign up at dash.cloudflare.com with the club Gmail. The free
+plan is all this needs. No domain and no card are required: the site is served on a
+`*.workers.dev` address until the club decides it wants its own domain.
+
+**2. Do the first deploy by hand.** This is the step that looks optional and is not.
+Cloudflare's authorization docs say deploying an **existing** Worker needs "Editor
+scoped to that Worker, or Editor at the Workers product scope", but **creating** one
+needs "Admin at the Workers product scope". If CI makes the Worker, the CI token has to
+be an admin token for ever. Create it once from a laptop instead, and CI only ever needs
+the narrower Editor token:
+
+```
+npm run build
+cd apps/web
+npx wrangler login      # opens a browser, signs in as the club Gmail
+npx wrangler deploy     # creates the snc-web Worker and prints its URL
+```
+
+Open the URL it prints. The site should load. If it 404s on anything but the home page,
+`not_found_handling` in `apps/web/wrangler.jsonc` is wrong.
+
+**3. Create the CI token.** Manage Account > API Tokens > Create Token, and pick the
+**Edit Cloudflare Workers** template. Scope it to this one account. Cloudflare shows the
+token **once**: copy it then, not later.
+
+**4. Find the Account ID.** It is on the account's overview page in the dashboard, and
+`npx wrangler whoami` prints it too, which is the quicker way if the dashboard has
+moved things again.
+
+**5. Add two GitHub organisation secrets**, under Settings > Secrets and variables >
+Actions: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The deploy workflow
+passes both to `cloudflare/wrangler-action@v4` explicitly.
+
+After that, every merge to main deploys. Nothing deploys from a laptop again except in
+an emergency, and that gets noted in the repository.
+
 ## 3. Admin management
 
 - Owners: changed only by pull request to both rules files, reviewed by the other owner.

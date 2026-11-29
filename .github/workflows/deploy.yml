@@ -95,7 +95,8 @@ jobs:
           fi
 
       - name: Deploy the site to Cloudflare
-        uses: cloudflare/wrangler-action@v3
+        # v4 is what Cloudflare's own CI guide uses.
+        uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
