@@ -29,7 +29,7 @@ function walk(dir) {
   return files;
 }
 
-let found = [];
+const found = [];
 try {
   for (const file of walk(distDir)) {
     if (!/\.(js|css|html|webmanifest)$/.test(file)) continue;
