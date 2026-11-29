@@ -70,6 +70,38 @@ permanent and cannot be changed without creating a new project.
   only if needed. Decrypting private data needs an owner's private key.
 - Rehearse a full restore before the first real event and after any schema change.
 
+**The commands**
+
+| What | Command |
+|---|---|
+| Generate the key pair, once, by an owner | `npm run backup:keys` |
+| Take a backup by hand | `BACKUP_PUBLIC_KEY=... npm run backup -- --out <dir>` |
+| Rehearse the whole cycle on the emulators | `npm run restore:rehearse` |
+| Restore into the emulators | `BACKUP_PRIVATE_KEY=... npm run restore -- --from <dir> --target emulator` |
+| Restore into snc-dev | `... --target snc-dev-aa140` |
+
+`npm run restore:rehearse` seeds, backs up, wipes, restores and then compares document
+counts and phone numbers, failing if anything does not come back. It needs no accounts
+and no real keys, so there is no excuse not to run it.
+
+**What a backup looks like**
+
+Each day is a folder holding three files:
+
+- `meta.json` — when, which project, how many documents, which parts are encrypted.
+- `public.json` — everything a visitor could already see, in plain readable JSON.
+- `private.json.enc` — `playerPrivate`, `playerPhones`, every tournament's
+  `registrations`, and the court PINs and claims, encrypted.
+
+The encryption is RSA-OAEP (SHA-256) wrapping a per-file AES-256-GCM key, using
+`node:crypto` alone so a backup stays readable years from now without depending on a
+package that may be unmaintained by then. GCM is authenticated, so a corrupted or
+tampered file fails loudly on restore instead of yielding quietly wrong data.
+
+A restore refuses to run without `--target`, and refuses a production project unless
+`--i-understand-this-overwrites-production` is typed in full. Without a private key it
+restores the public half and says plainly what it skipped.
+
 ## 5. Free-tier watch
 
 | Limit | What to watch | If reached |

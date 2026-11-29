@@ -16,13 +16,18 @@
   "scripts": {
     "dev": "npm run dev -w @snc/web",
     "emulators": "firebase emulators:start --config firebase/firebase.json --project demo-snc",
-    "test": "npm run test --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present && npm run test:scripts",
+    "test:scripts": "vitest run --root scripts",
     "test:rules": "firebase emulators:exec --config firebase/firebase.json --project demo-snc --only firestore,database \"vitest run --root firebase/tests\"",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint .",
     "build": "npm run build -w @snc/web",
     "seed": "node scripts/seed.mjs",
-    "reset": "node scripts/reset.mjs"
+    "reset": "node scripts/reset.mjs",
+    "backup": "node scripts/backup.mjs",
+    "backup:keys": "node scripts/backup-keys.mjs",
+    "restore": "node scripts/restore.mjs",
+    "restore:rehearse": "node scripts/rehearse-restore.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

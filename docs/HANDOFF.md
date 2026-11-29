@@ -1350,3 +1350,40 @@ were not open. Two separate faults.
   pushed forward, then restored), and the fixtures rows at 420px and 900px.
 - The owner's own tournament was left untouched throughout: the demo data was seeded to
   check the fixtures design and then removed by ID, leaving theirs in place.
+
+## 2026-11-29 · Phase 7, the parts that are code
+Cleared the database for the owner's own run, then built the operations work that does
+not need an account.
+
+- **P7.2 backup** (`scripts/backup.mjs`). Reads every Firestore collection and the whole
+  Realtime Database and writes three files a day: `meta.json`, a plain readable
+  `public.json`, and an encrypted `private.json.enc` holding `playerPrivate`,
+  `playerPhones`, every tournament's `registrations`, and the court PINs and claims.
+- **The encryption is public-key on purpose.** An unattended Action cannot be trusted
+  with a decryption key, so it holds only the public half and writes a backup it cannot
+  itself read. RSA-OAEP (SHA-256) wrapping a per-file AES-256-GCM key, `node:crypto`
+  only — a backup must still open in five years, and an unmaintained package is exactly
+  the failure this guards against. 10 tests cover the round trip, tampering, the wrong
+  key, an unknown scheme, an empty club and Tamil and emoji in a note.
+- **The crypto tests were not running.** `npm test` iterates workspaces and `scripts/` is
+  not one, so CI would have been green with the backup untested — the precise failure
+  the tests exist to prevent. Added `test:scripts` and wired it into `npm test`.
+- **P7.3 restore** (`scripts/restore.mjs`), with three guards: nothing without
+  `--target`, production only with `--i-understand-this-overwrites-production` typed in
+  full, and private data only when a key is supplied, saying plainly what it skipped.
+- **`npm run restore:rehearse`** does the whole cycle — seed, back up, wipe, restore,
+  compare — and fails if anything does not come back. **Run and passing**: 34 matches, 28
+  results, 24 phone numbers, 3 tournaments restored exactly, timestamps returning as real
+  Timestamps rather than strings. Verified separately that `public.json` contains **zero**
+  phone numbers.
+- The backup script also runs against the emulators, with the same demo- guard as the
+  seed, because a rehearsal needing production credentials is one nobody runs.
+- **P7.1 deploy** (`.github/workflows/deploy.yml`) and `apps/web/wrangler.jsonc`. Re-runs
+  every check including the rules tests before deploying, builds with the prod config,
+  **refuses to deploy a build containing emulator settings**, then ships the site to
+  Cloudflare and the rules and indexes to Firebase from the same commit. SPA mode is set
+  so a QR link to /t/<id>/fixtures resolves instead of 404ing.
+- `.github/workflows/backup.yml` runs daily at 08:30 UTC (14:00 IST), just after the
+  Firestore quota reset, with a read-only service account.
+- P7.1 is left unticked: it is written but nothing has deployed, and it cannot until the
+  secrets exist. P7.4 and P7.5 are the owner's.

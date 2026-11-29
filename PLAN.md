@@ -132,8 +132,9 @@ using only the UI.
 
 ## Phase 7: Operations and handover (FR-OPS)
 - [ ] P7.1 Deploy workflow to Cloudflare and snc-prod on merge to main.
-- [ ] P7.2 Daily backup workflow with encryption of private data.
-- [ ] P7.3 Restore script, rehearsed on snc-dev.
+- [x] P7.2 Daily backup workflow with encryption of private data.
+- [x] P7.3 Restore script, rehearsed on the emulators by `npm run restore:rehearse`.
+      Rehearse on snc-dev too once P0.4 and the service accounts exist.
 - [ ] P7.4 Venue dry run following OPERATIONS.md section 6; fix every issue found.
 - [ ] P7.5 Handover checklist in OPERATIONS.md section 8 complete.
 
