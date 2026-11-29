@@ -73,8 +73,18 @@ npx wrangler login      # opens a browser, signs in as the club Gmail
 npx wrangler deploy     # creates the snc-web Worker and prints its URL
 ```
 
-Open the URL it prints. The site should load. If it 404s on anything but the home page,
-`not_found_handling` in `apps/web/wrangler.jsonc` is wrong.
+Two things to expect here:
+
+- Cloudflare warns that no **workers.dev subdomain** is registered. Follow the link it
+  prints and pick one; until then the URL does not resolve.
+- The site this first deploy puts up is **built from `.env.local`, so it points at the
+  emulators and nothing in it works**. That is fine: the only job of this step is to
+  create the Worker so the CI token can stay narrow. The first deploy from CI replaces
+  it with a real build.
+
+Never deploy by hand again except in an emergency, and use `npm run deploy -w @snc/web`
+when you do: it refuses to ship a build containing emulator settings, which is exactly
+what went live the first time this was done.
 
 **3. Create the CI token.** Manage Account > API Tokens > Create Token, and pick the
 **Edit Cloudflare Workers** template. Scope it to this one account. Cloudflare shows the

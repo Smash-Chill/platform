@@ -9,7 +9,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "dev:lan": "vite --host"
+    "dev:lan": "vite --host",
+    "deploy": "node ../../scripts/check-prod-build.mjs && wrangler deploy"
   },
   "dependencies": {
     "@snc/engine": "*",
