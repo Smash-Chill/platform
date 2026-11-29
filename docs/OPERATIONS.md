@@ -63,8 +63,9 @@ permanent and cannot be changed without creating a new project.
   account and writes compact JSON files to the backup repository.
 - Private player data (playerPrivate, playerPhones, registrations) is encrypted with the
   backup public key before committing. Public data is stored in plain JSON.
-- The private key is held outside GitHub by both owners (password manager plus a sealed
-  printed copy).
+- The private key is held outside GitHub, somewhere both owners can reach it: a shared
+  password manager entry, or the club Gmail's own Drive. One copy both owners can get at
+  beats two copies one person has to remember to update.
 - Reads used by a backup are about one per document (a few thousand), well inside quota.
 - Restore: run the restore script against snc-dev first, check the data, then against prod
   only if needed. Decrypting private data needs an owner's private key.
@@ -164,7 +165,7 @@ End of day:
 - [ ] Two admins (not developers) have run a full event.
 - [ ] Admin walkthrough video saved in the club drive.
 - [ ] Both owners can sign in to GitHub, Firebase and Cloudflare.
-- [ ] Both owners hold the backup private key.
+- [ ] Both owners can reach the backup private key.
 - [ ] A restore from the latest backup succeeded on snc-dev.
 - [ ] PLAN.md, DECISIONS.md and this file match reality.
 - [ ] Departing developer removed from every service after a replacement is added.

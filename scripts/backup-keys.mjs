@@ -9,8 +9,8 @@
 // 0600 files instead, says where they are, and leaves moving them to the owner.
 //
 // The public key becomes the BACKUP_PUBLIC_KEY organisation secret, so the nightly job
-// can write a backup it cannot itself read. The private key goes to both owners — a
-// password manager each, plus a sealed printed copy — and must never be added to GitHub.
+// can write a backup it cannot itself read. The private key goes somewhere both owners
+// can reach — a shared password manager entry or the club Drive — and never into GitHub.
 // If it is lost, every encrypted backup taken with its public half is unreadable for
 // ever; there is no recovery and no support line.
 //
@@ -62,8 +62,8 @@ console.log('Neither key was printed, so neither is in your terminal scrollback.
 console.log('Now, in this order:');
 console.log('  1. Copy the PUBLIC key into GitHub as the organisation secret');
 console.log('     BACKUP_PUBLIC_KEY (Settings, Secrets and variables, Actions).');
-console.log('  2. Put the PRIVATE key in both owners’ password managers, and print a');
-console.log('     sealed copy. It is never added to GitHub and never committed.');
+console.log('  2. Put the PRIVATE key somewhere both owners can reach: a shared');
+console.log('     password manager entry, or the club Drive. Never in GitHub.');
 console.log('  3. Delete both files from this machine once they are stored.\n');
 console.log('If the private key is lost, every backup encrypted with this public key is');
 console.log('unreadable for ever.');
