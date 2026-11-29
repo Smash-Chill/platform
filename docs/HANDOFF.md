@@ -1324,3 +1324,29 @@ Other work in this pass:
 - Verified by walking it: reset, created "Friday Night Doubles" with two categories and
   no templates at all, and confirmed four court PINs were written and both categories
   have zero stages, ready for the format screen.
+
+## 2026-11-29 · "entries not open", and the public pages were drab
+The owner created a tournament, opened their own registration link and were told entries
+were not open. Two separate faults.
+
+- **The wizard defaulted the window to 18:00–21:00 on the day of creation.** Someone
+  setting an event up in the afternoon therefore had a link that would not work until
+  the evening, and would be shut again by nine. Entries now open **immediately** and
+  close at noon the day before the event, with the event date defaulting to a week out.
+  The input is built in local time, not from `toISOString`, which would have shifted an
+  Indian evening onto the wrong day.
+- **The page said "Registration is closed" when it had not opened yet**, which is simply
+  wrong and leaves the reader with nothing to do. It now distinguishes three cases —
+  not open yet, closed, and not taking entries at all — and says **when**: "Entries open
+  on Tue 1 Dec, 15:11. Come back then, or ask an organiser to add you." Both states link
+  on to the tournament and the fixtures rather than dead-ending.
+- **Register** gained a real header: the club mark, the tournament name, and when it
+  plays, where, and when entries close.
+- **Fixtures rows were a single baseline-aligned line** with the score crammed at the
+  end. A row is now a quiet metadata line (match number, round, court), the two names
+  stacked as the content, and the games stacked down the right. A live row is tinted and
+  carries the blinking red dot with the running score large.
+- Verified all three states against real data: the open form, the not-yet state (window
+  pushed forward, then restored), and the fixtures rows at 420px and 900px.
+- The owner's own tournament was left untouched throughout: the demo data was seeded to
+  check the fixtures design and then removed by ID, leaving theirs in place.

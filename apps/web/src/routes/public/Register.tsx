@@ -2,6 +2,7 @@ import { addDoc, serverTimestamp } from 'firebase/firestore';
 import { useState } from 'react';
 import { useParams } from 'react-router';
 import { normalizePhone, type Category, type Gender, type Level } from '@snc/engine';
+import { ButtonLink, Card, Logo } from '../../components/ui.tsx';
 import { col } from '../../data/firestore.ts';
 import { useNow } from '../../hooks/useNow.ts';
 import { usePublicTournament } from '../../hooks/usePublicTournament.ts';
@@ -55,6 +56,23 @@ export function Register() {
     data.tournament.status === 'registration' &&
     now >= data.tournament.registrationOpensAt &&
     now <= data.tournament.registrationClosesAt;
+
+  /** Early, over, or the tournament is simply not taking entries at all. */
+  const closedReason: 'early' | 'over' | 'notTakingEntries' =
+    data.tournament === null || data.tournament.status !== 'registration'
+      ? 'notTakingEntries'
+      : now < data.tournament.registrationOpensAt
+        ? 'early'
+        : 'over';
+
+  const whenText = (at: number) =>
+    new Date(at).toLocaleString(undefined, {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      hour: 'numeric',
+      minute: '2-digit',
+    });
 
   /** Mirrors the rules, plus the category rules the rules cannot check. */
   function problem(): string | null {
@@ -129,10 +147,37 @@ export function Register() {
   if (data.tournament !== null && !open) {
     return (
       <section className="mx-auto w-full max-w-xl px-4 py-10">
-        <h1 className="text-[clamp(1.4rem,4.5vw,2rem)] font-semibold">
-          {t('register.closedTitle')}
-        </h1>
-        <p className="mt-3">{t('register.closed')}</p>
+        <Card className="text-center">
+          <p className="text-4xl" aria-hidden="true">
+            {closedReason === 'early' ? '📅' : '🔒'}
+          </p>
+          <h1 className="mt-3 text-[clamp(1.4rem,4.5vw,2rem)] font-bold tracking-tight">
+            {closedReason === 'early'
+              ? t('register.notYetTitle')
+              : closedReason === 'over'
+                ? t('register.closedTitle')
+                : t('register.noEntriesTitle')}
+          </h1>
+          <p className="mt-3 text-muted">
+            {closedReason === 'early'
+              ? t('register.opensAt', {
+                  when: whenText(data.tournament.registrationOpensAt),
+                })
+              : closedReason === 'over'
+                ? t('register.closedAt', {
+                    when: whenText(data.tournament.registrationClosesAt),
+                  })
+                : t('register.closed')}
+          </p>
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
+            <ButtonLink to={`/t/${tid}`} variant="primary">
+              {t('register.backToTournament')}
+            </ButtonLink>
+            <ButtonLink to={`/t/${tid}/fixtures`} variant="secondary">
+              {t('home.fixtures')}
+            </ButtonLink>
+          </div>
+        </Card>
       </section>
     );
   }
@@ -142,10 +187,37 @@ export function Register() {
 
   return (
     <section className="mx-auto w-full max-w-xl px-4 py-6">
-      <h1 className="text-[clamp(1.4rem,4.5vw,2rem)] font-semibold tracking-tight">
-        {t('public.register.title')}
-      </h1>
-      <p className="mt-1 text-muted">{data.tournament?.name ?? ''}</p>
+      <header className="rounded-2xl border border-brand/30 bg-gradient-to-br from-brand/10 to-transparent p-5">
+        <div className="flex items-center gap-3">
+          <Logo size={44} />
+          <div className="min-w-0">
+            <p className="text-sm font-semibold tracking-wide text-brand uppercase">
+              {t('public.register.title')}
+            </p>
+            <h1 className="truncate text-[clamp(1.3rem,4.5vw,1.9rem)] font-bold tracking-tight">
+              {data.tournament?.name ?? ''}
+            </h1>
+          </div>
+        </div>
+        <dl className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+          <div>
+            <dt className="text-muted">{t('register.playsOn')}</dt>
+            <dd className="font-medium">{data.tournament?.date ?? ''}</dd>
+          </div>
+          <div>
+            <dt className="text-muted">{t('register.venue')}</dt>
+            <dd className="font-medium">{data.tournament?.venue ?? ''}</dd>
+          </div>
+          <div>
+            <dt className="text-muted">{t('register.entriesClose')}</dt>
+            <dd className="font-medium">
+              {data.tournament === null
+                ? ''
+                : whenText(data.tournament.registrationClosesAt)}
+            </dd>
+          </div>
+        </dl>
+      </header>
 
       <form
         className="mt-6 flex flex-col gap-6"

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router';
 import { usePublicTournament } from '../../hooks/usePublicTournament.ts';
+import { PageHeader } from '../../components/ui.tsx';
 import { useT } from '../../i18n/index.tsx';
 
 type View = 'all' | 'live' | 'upcoming' | 'results';
@@ -53,9 +54,11 @@ export function Fixtures() {
 
   return (
     <section className="mx-auto w-full max-w-3xl px-4 py-6">
-      <h1 className="text-[clamp(1.4rem,4.5vw,2rem)] font-semibold tracking-tight">
-        {t('public.fixtures.title')}
-      </h1>
+      <PageHeader
+        above={data.tournament?.name ?? ''}
+        title={t('public.fixtures.title')}
+        sub={t('fixtures.count', { count: rows.length })}
+      />
 
       <div className="mt-5 flex flex-wrap gap-2">
         {(['all', 'live', 'upcoming', 'results'] as const).map((option) => (
@@ -108,10 +111,6 @@ export function Fixtures() {
         )}
       </div>
 
-      <p className="mt-4 text-sm text-muted">
-        {t('fixtures.count', { count: rows.length })}
-      </p>
-
       <ul className="mt-3 flex flex-col gap-2">
         {rows.slice(0, limit).map((match) => {
           const live = data.liveByCourt[match.data.courtId];
@@ -124,26 +123,53 @@ export function Fixtures() {
           return (
             <li
               key={match.id}
-              className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-lg border border-line px-3 py-2"
+              className={`rounded-2xl border bg-surface-2 px-4 py-3 ${
+                showingLive ? 'border-live/50 bg-live/5' : 'border-line'
+              }`}
             >
-              <span className="font-mono text-sm text-muted">M{match.data.number}</span>
-              <span className="text-sm text-muted">{match.data.roundName}</span>
-              <span className="text-sm text-muted">
-                {t('public.court')} {match.data.courtId}
-              </span>
-              <span className="min-w-0 basis-full sm:basis-auto">
-                {data.nameOf(match.id, 'a')}
-                <span className="mx-1.5 text-muted">v</span>
-                {data.nameOf(match.id, 'b')}
-              </span>
-              <span className="ml-auto font-mono text-sm">
-                {showingLive
-                  ? `${String(live.a)}-${String(live.b)}`
-                  : match.data.result !== undefined
-                    ? match.data.result.games.map(([a, b]) => `${a}-${b}`).join(', ') ||
-                      t(`public.status.${match.data.status}`)
-                    : t(`public.status.${match.data.status}`)}
-              </span>
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted">
+                <span className="font-mono">M{match.data.number}</span>
+                <span>·</span>
+                <span>{match.data.roundName}</span>
+                <span>·</span>
+                <span>
+                  {t('public.court')} {match.data.courtId}
+                </span>
+                {showingLive && (
+                  <span className="ml-auto inline-flex items-center gap-1.5 font-semibold text-live uppercase">
+                    <span className="live-dot inline-block size-2 rounded-full" />
+                    {t('tv.live')}
+                  </span>
+                )}
+              </div>
+
+              <div className="mt-1.5 flex items-center gap-3">
+                <div className="min-w-0 flex-1">
+                  <div className="truncate font-medium">{data.nameOf(match.id, 'a')}</div>
+                  <div className="truncate font-medium">{data.nameOf(match.id, 'b')}</div>
+                </div>
+                <div className="shrink-0 text-right">
+                  {showingLive ? (
+                    <div className="tabular text-2xl leading-tight font-bold">
+                      <div>{live.a}</div>
+                      <div>{live.b}</div>
+                    </div>
+                  ) : match.data.result !== undefined &&
+                    match.data.result.games.length > 0 ? (
+                    <div className="tabular text-sm leading-tight font-semibold">
+                      {match.data.result.games.map(([a, b], index) => (
+                        <div key={index}>
+                          {a}-{b}
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <span className="rounded-full bg-surface-3 px-2.5 py-1 text-xs text-muted">
+                      {t(`public.status.${match.data.status}`)}
+                    </span>
+                  )}
+                </div>
+              </div>
             </li>
           );
         })}
@@ -161,7 +187,7 @@ export function Fixtures() {
         <button
           type="button"
           onClick={() => setLimit((value) => value + 40)}
-          className="mt-5 min-h-12 w-full rounded-lg border border-line font-medium"
+          className="mt-5 min-h-12 w-full rounded-xl border border-line bg-surface-2 font-medium hover:bg-surface-3"
         >
           {t('fixtures.showMore')}
         </button>

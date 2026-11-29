@@ -46,14 +46,28 @@ function Wizard({ email }: { readonly email: string }) {
   const navigate = useNavigate();
   const [templates, setTemplates] = useState<readonly { id: string; data: Template }[]>([]);
 
-  const today = new Date().toISOString().slice(0, 10);
+  /**
+   * Entries open now and close the evening before the event.
+   *
+   * The old default was 18:00 to 21:00 on the day the tournament was created, which
+   * meant a host who set an event up in the afternoon found their own registration link
+   * saying "not open" — exactly what happened to the owner. Someone creating a
+   * tournament almost always wants entries open immediately.
+   */
+  const localInput = (at: Date) => {
+    const local = new Date(at.getTime() - at.getTimezoneOffset() * 60_000);
+    return local.toISOString().slice(0, 16);
+  };
+  const eventDate = new Date();
+  eventDate.setDate(eventDate.getDate() + 7);
+  const defaultDate = localInput(eventDate).slice(0, 10);
   const [name, setName] = useState('');
-  const [date, setDate] = useState(today);
+  const [date, setDate] = useState(defaultDate);
   const [venue, setVenue] = useState('');
   const [courtCount, setCourtCount] = useState(4);
   const [sides, setSides] = useState('');
-  const [opensAt, setOpensAt] = useState(`${today}T18:00`);
-  const [closesAt, setClosesAt] = useState(`${today}T21:00`);
+  const [opensAt, setOpensAt] = useState(localInput(new Date()));
+  const [closesAt, setClosesAt] = useState(`${defaultDate}T12:00`);
   const [templateId, setTemplateId] = useState('');
   const [categories, setCategories] = useState<readonly DraftCategory[]>([
     { name: "Men's Doubles", kind: 'doubles', genderRule: 'men' },
