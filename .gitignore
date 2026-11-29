@@ -16,4 +16,6 @@ ui-debug.log
 *service-account*.json
 *private-key*
 *.pem
+# Backup key pair, in case one is generated inside the repository by mistake.
+snc-backup-*.pem
 .claude/settings.local.json

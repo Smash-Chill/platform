@@ -1387,3 +1387,17 @@ not need an account.
   Firestore quota reset, with a read-only service account.
 - P7.1 is left unticked: it is written but nothing has deployed, and it cannot until the
   secrets exist. P7.4 and P7.5 are the owner's.
+
+## 2026-11-29 · the key script printed the private key, and that was wrong
+`npm run backup:keys` printed both halves to the terminal. The first time an owner ran
+it for real, the private key went straight into their shell scrollback **and into the
+transcript of the session that ran it**. That pair was discarded unused — no backup had
+been taken with it, so it cost nothing — but the design was the fault, not the owner.
+
+- The script now **writes two 0600 files and prints neither key**, says where they are,
+  and leaves moving them to the owner. It refuses to overwrite an existing pair, because
+  the old private half may be the only way to read backups already taken.
+- `.gitignore` already covered `*.pem`; `snc-backup-*.pem` is listed explicitly too.
+- The lesson generalises: anything in this repo that handles a secret should write it,
+  never print it. Printing puts it in scrollback, in CI logs, and in any transcript of
+  the session that ran it.
