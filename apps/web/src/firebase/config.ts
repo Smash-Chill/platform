@@ -62,6 +62,20 @@ export const firebaseConfig: FirebaseConfig = {
 };
 
 /**
+ * reCAPTCHA Enterprise site key for App Check (D-17).
+ *
+ * Deliberately **not** passed through `required()`. The key is created by an owner in the
+ * Google Cloud console (P0.4) and the app has to keep working before that happens: a
+ * missing key means App Check is simply not started, not that the whole app refuses to
+ * load. Unlike the values above, there is no sensible local default for it.
+ *
+ * It is public, like the rest of this file — a site key is readable in any page that uses
+ * it. What makes it useful is that reCAPTCHA checks the domain it is called from.
+ */
+export const appCheckSiteKey: string | undefined =
+  env.VITE_FB_APPCHECK_KEY === '' ? undefined : env.VITE_FB_APPCHECK_KEY;
+
+/**
  * "Never point local development at prod" (CLAUDE.md), enforced rather than remembered.
  *
  * A project ID starting with `demo-` is special to Firebase: the emulators refuse to

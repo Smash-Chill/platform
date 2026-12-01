@@ -14,6 +14,14 @@ screens: it proves the hardest promises (speed, offline, PIN) early.
 
 ## Phase 0: Accounts (people, no code)
 - [ ] P0.1 Club Gmail with 2-step verification; backup codes reachable by both owners.
+      **Declined by the owner on 2026-12-01**, deliberately, not forgotten. Left unticked
+      because the task is not done, and because the consequence should stay visible to
+      whoever reads this next: that single Google account owns the Firebase projects, the
+      Cloudflare account and the GitHub organisation, so anyone who gets into it gets all
+      three, and without 2-step verification a reused or guessed password is enough. There
+      is no recovery path the club controls. Backup codes are not shared either, so if
+      access to the account is lost there is currently no second way in.
+      Revisit before the first real event.
 - [x] P0.2 GitHub organization Smash-Chill with two owners; private repositories platform and backup.
       `platform` was public from creation until 2026-12-01 and is now private, which is
       what this task always said. Nothing secret had been committed (checked: no private
@@ -35,6 +43,11 @@ screens: it proves the hardest promises (speed, offline, PIN) early.
       Verified except App Check, which is the only thing left: providers, Spark plan,
       Firestore (Standard, asia-south1), Realtime Database (asia-southeast1), both
       locked, owners. Use reCAPTCHA Enterprise, not v3 Classic (D-17).
+      The **app side is now written** (`apps/web/src/firebase/appCheck.ts`, wired into
+      `firebase/app.ts`, 2026-12-01). It is inert until an owner creates the reCAPTCHA
+      Enterprise key and sets `VITE_FB_APPCHECK_KEY`; a missing key logs a warning rather
+      than breaking the app, and nothing starts under the emulators. Console steps are in
+      OPERATIONS.md section 2.
 - [x] P0.5 Cloudflare account owned by the club Gmail. Workers subdomain
       `smashandchill` registered; the `snc-web` Worker exists and serves on
       https://snc-web.smashandchill.workers.dev with SPA fallback verified.
@@ -127,6 +140,12 @@ Acceptance: fast on a mid-range phone on 4G; fallback works when live is unavail
 - [x] P6.3 Templates with import and export; BWF and quick club defaults.
 - [x] P6.4 New tournament wizard.
 - [x] P6.5 Registration form with App Check, window, validation, consent.
+      This tick was **wrong about App Check** until 2026-12-01: the window, validation and
+      consent were built, but App Check was not in the code at all, and `firebase/app.ts`
+      carried a comment deferring it to this task. Found only by grepping for it while
+      doing P0.4. The wiring exists now; the key is still P0.4's. The lesson is that a
+      tick covering several things can be true of most of them and false of the one that
+      mattered.
 - [x] P6.6 Entries review: phone matching, pairing, fees, walk-ins.
 - [x] P6.7 Players: search, edit, opt-out, merge (with rating recalculation), delete
       private data.

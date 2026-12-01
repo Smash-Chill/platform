@@ -101,10 +101,10 @@ passes both to `cloudflare/wrangler-action@v4` explicitly.
 After that, every merge to main deploys. Nothing deploys from a laptop again except in
 an emergency, and that gets noted in the repository.
 
-### The organisation secrets, once (P0.5, P0.6, P7.1)
+### The secrets, once (P0.5, P0.6, P7.1)
 
-Twelve organisation secrets, under Settings > Secrets and variables > Actions, each
-scoped to the `platform` repository (`BACKUP_REPO_TOKEN` also needs `backup`). Set up on
+Thirteen secrets, under Settings > Secrets and variables > Actions. They belong to the
+**repository**, not the organisation, for the reason in the next subsection. Set up on
 1 December 2026.
 
 | Secret | Where it comes from |
@@ -116,6 +116,7 @@ scoped to the `platform` repository (`BACKUP_REPO_TOKEN` also needs `backup`). S
 | `BACKUP_PUBLIC_KEY` | `snc-backup-public.pem` from `npm run backup:keys` |
 | `BACKUP_REPO_TOKEN` | Fine-grained PAT, Smash-Chill, `backup` repository only, Contents read and write |
 | `VITE_FB_*` (six) | Firebase console, snc-prod-73911, Project settings, Your apps, Config |
+| `VITE_FB_APPCHECK_KEY` | reCAPTCHA Enterprise site key; optional, see App Check below |
 
 The two service accounts are **deliberately separate**, made in the Google Cloud console
 rather than the Firebase one. Firebase's own Project settings > Service accounts button
@@ -133,6 +134,49 @@ it and the backups with it.
 
 A service-account JSON cannot be downloaded twice. If one is lost, delete that key in the
 Cloud console and add a new one; do not try to recover it.
+
+### Organisation secrets do not reach a private repository on the free plan
+
+Found the hard way on 1 December 2026, immediately after making `platform` private: the
+twelve secrets above stopped being visible to it. GitHub shares **organisation** secrets
+with any public repository, but with private ones only on Team or Enterprise.
+
+The fix is not to make the repository public again. **Repository** secrets work on a free
+private repository, and workflows read `secrets.NAME` identically either way, so no
+workflow changes. Add them under the repository's own Settings > Secrets and variables >
+Actions instead of the organisation's.
+
+The one real cost is that `BACKUP_REPO_TOKEN` has to be added twice if the backup
+repository ever needs secrets of its own, since nothing is shared any more.
+
+### Setting App Check up, once (P0.4)
+
+The app side is already written and needs nothing further. `appCheck.ts` starts App Check
+when `VITE_FB_APPCHECK_KEY` is set, skips it under the emulators, and logs a warning
+instead of failing when the key is absent. So the app runs today with no App Check and no
+rate limit on the registration form; these steps close that.
+
+Use **reCAPTCHA Enterprise**, not v3 Classic (D-17). Enterprise allows 10,000 assessments
+a month at no cost and works on Spark without a billing account, which is the only reason
+it is acceptable here.
+
+1. **Create the key.** Google Cloud console, project `snc-prod-73911`, Security >
+   reCAPTCHA. Create a key of type **Website**. Add the domains the app is served from:
+   `snc-web.smashandchill.workers.dev`, plus any custom domain later. Do **not** tick
+   "Use checkbox challenge" — App Check needs a score-based key.
+2. **Copy the key ID.** It looks like a long opaque string; that is the site key.
+3. **Register the app.** Firebase console, snc-prod-73911, Build > App Check, the web app,
+   Register, provider **reCAPTCHA Enterprise**, paste the key.
+4. **Add the secret.** `VITE_FB_APPCHECK_KEY` as a repository secret, then deploy. The
+   browser console warning disappears when it is working.
+5. **Leave enforcement off at first.** App Check reports before it blocks. Watch the
+   metrics in the Firebase console for a few days, confirm legitimate traffic is being
+   verified, and only then turn enforcement on for Firestore and Realtime Database.
+   Enforcing it early blocks real registrations, and a club has no way to tell affected
+   players to try again.
+6. Repeat for snc-dev-aa140 if the dry run needs it.
+
+Enforcement is the step that actually protects anything; registering alone only measures.
 
 ### What is not protected, and why
 

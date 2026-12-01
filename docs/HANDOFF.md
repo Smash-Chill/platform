@@ -1466,3 +1466,44 @@ Left for an owner, none of which anyone else can do: App Check with reCAPTCHA En
 (the last of P0.4), 2-step verification on the club Gmail (P0.1), `BACKUP_REPO_TOKEN`,
 the club account as second org owner, and getting the backup private key off the laptop
 into somewhere both owners can reach. P0.6 stays unticked until that last one is true.
+
+## 2026-12-01 (later) · App Check was ticked but absent, and secrets stopped reaching the repo
+**P6.5 claimed App Check and there was none.** Grepping for `AppCheck` across the app and
+engine returned nothing. The window, validation and consent parts of P6.5 were real; App
+Check was not, and `firebase/app.ts` carried a comment deferring it to P6.5 — the task
+that claimed it. A tick covering four things was true of three.
+
+That matters more than a bookkeeping error, because with no backend `registrations` is an
+open create-only endpoint. The rules can say what a registration must look like; they
+cannot say "not four thousand per minute". App Check is the only rate limit the form has.
+
+Written now: `apps/web/src/firebase/appCheck.ts`, started from `app.ts` immediately after
+`initializeApp` so no protected write can beat it. Two choices that look like omissions
+and are not, both argued in the file: it does nothing under the emulators, and a missing
+site key logs a warning instead of throwing, because a club that cannot open its own
+registration page is worse off than one whose form is briefly unprotected. Imported
+statically rather than dynamically so the first submission after a cold load cannot race
+the token. Typecheck, lint, build and all 316 tests pass; still inert until an owner makes
+the key. Console steps, including **leaving enforcement off at first**, are in
+OPERATIONS.md section 2.
+
+**Making the repository private broke the secrets.** GitHub shares organisation secrets
+with public repositories, but with private ones only on Team or Enterprise — so all twelve
+became invisible the moment `platform` went private. The fix is repository secrets, which
+are free on a private repository and read by `secrets.NAME` identically, so no workflow
+changed. Going public again to keep org secrets would have traded a real exposure for a
+convenience; recorded in OPERATIONS.md section 2.
+
+**The backup key files are deleted** from `C:\Users\darsh\snc-keys`. Safe to do because
+`backup.yml` is not on the default branch yet, so the scheduled job has never run and
+nothing has been encrypted with that public key. Until the first backup runs, a lost
+private key costs only a regenerated pair and a replaced secret. After it runs, it costs
+every backup.
+
+**P0.1 is declined, not pending.** The owner decided against 2-step verification on the
+club Gmail, and backup codes are not shared. Left unticked with the consequence written
+into the task: one account owns Firebase, Cloudflare and GitHub, and there is no recovery
+path the club controls.
+
+Still an owner's to do: the reCAPTCHA Enterprise key, `BACKUP_REPO_TOKEN`, moving the
+secrets to repository level, and the club account as second org owner.

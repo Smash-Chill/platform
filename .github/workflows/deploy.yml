@@ -82,6 +82,10 @@ jobs:
           VITE_FB_DATABASE_URL: ${{ secrets.VITE_FB_DATABASE_URL }}
           VITE_FB_APP_ID: ${{ secrets.VITE_FB_APP_ID }}
           VITE_FB_MESSAGING_SENDER_ID: ${{ secrets.VITE_FB_MESSAGING_SENDER_ID }}
+          # Optional on purpose. Unset, the build succeeds and the app runs without App
+          # Check, which is the state until an owner creates the key (P0.4). The app logs
+          # a warning rather than refusing to start.
+          VITE_FB_APPCHECK_KEY: ${{ secrets.VITE_FB_APPCHECK_KEY }}
           VITE_FB_USE_EMULATORS: 'false'
         run: npm run build
 

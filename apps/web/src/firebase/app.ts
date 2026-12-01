@@ -4,9 +4,9 @@
 // and from P3.1 onwards they go through the typed data access layer rather than touching
 // these handles directly.
 //
-// App Check is not initialized here: it belongs to the registration form (P6.5), needs
-// the reCAPTCHA Enterprise key from P0.4, and enforcing it would block local
-// development (D-17).
+// App Check starts here, immediately after the app exists, so that the first protected
+// write cannot beat it. It does nothing under the emulators and nothing without a site
+// key; see appCheck.ts for why both of those are deliberate (D-17).
 
 import { getApps, initializeApp, type FirebaseApp } from 'firebase/app';
 import { connectAuthEmulator, getAuth, type Auth } from 'firebase/auth';
@@ -18,10 +18,16 @@ import {
   persistentMultipleTabManager,
   type Firestore,
 } from 'firebase/firestore';
+import { startAppCheck } from './appCheck.ts';
 import { EMULATOR_HOST, EMULATOR_PORTS, firebaseConfig, useEmulators } from './config.ts';
 
 /** Reuse the app across Vite hot reloads instead of initializing it twice. */
-const app: FirebaseApp = getApps()[0] ?? initializeApp(firebaseConfig);
+const existing = getApps()[0];
+const app: FirebaseApp = existing ?? initializeApp(firebaseConfig);
+
+// Only on a fresh app. Calling initializeAppCheck twice for the same app throws, and a
+// Vite hot reload re-runs this module.
+if (existing === undefined) startAppCheck(app);
 
 export const auth: Auth = getAuth(app);
 
