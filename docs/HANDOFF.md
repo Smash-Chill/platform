@@ -1559,3 +1559,30 @@ failure cannot be diagnosed from its own log costs a day the next time it breaks
 one broke on its first run. Also fixed while there: the step deleted the service-account
 key with a plain `rm` after the deploy, so a **failed** deploy left the key on the
 runner's disk. It is a `trap ... EXIT` now.
+
+## 2026-12-01 (late) · the real cause: one missing IAM permission
+`--debug` earned its place on the first run. firebase-tools asks Google which permissions
+the account holds and prints both lists:
+
+```
+requested: datastore.indexes.create/delete/list/update, firebase.projects.get,
+           firebasedatabase.instances.update
+granted:   datastore.indexes.create/delete/list/update, firebase.projects.get
+```
+
+`firebasedatabase.instances.update` was absent, so `PUT /.settings/rules.json` returned
+**401 Permission denied**. firebase-tools then tried to refresh an OAuth token that does
+not exist for a service account, threw
+`TypeError: Cannot read properties of undefined (reading 'access_token')`, and reported
+**that** instead of the 401. The opaque "An unexpected error has occurred" was a bug in
+the tool masking a plain permissions error.
+
+The cause was a role swap in the wrong direction: `Firebase Admin` contains the Realtime
+Database permissions, `Firebase Rules Admin` does not, so replacing the first with the
+second removed exactly what the failing step needed. Fixed by granting **Firebase Realtime
+Database Admin** alongside the other three, rather than going back to the broad role.
+
+**Where to look if this step ever fails again:** the `[iam] checking project ... for
+permissions` line and the `testIamPermissions` response immediately after it. The
+difference between those two lists is the answer, and it appears in the log *before*
+anything fails.
