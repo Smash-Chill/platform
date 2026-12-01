@@ -114,11 +114,22 @@ jobs:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ github.workspace }}/firebase-key.json
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           PROD_PROJECT_ID: ${{ secrets.VITE_FB_PROJECT_ID }}
+        # --debug is permanent, not temporary. The first real run of this step failed with
+        # "An unexpected error has occurred" and nothing else: no HTTP status, no API
+        # name, no hint whether it was a missing role or a disabled API. A deploy step
+        # whose failure cannot be diagnosed from its own log is a step that costs a day
+        # the next time it breaks. The debug output names the request that failed.
+        #
+        # It is safe to leave on: the credentials are written to a file and referenced by
+        # path, never echoed, and firebase-tools redacts the access token in debug output.
+        # `rm -f` runs even on failure because of the trap, which the first version got
+        # wrong: a failed deploy left the service-account key on the runner's disk.
         run: |
+          trap 'rm -f "$GOOGLE_APPLICATION_CREDENTIALS"' EXIT
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$GOOGLE_APPLICATION_CREDENTIALS"
           npx firebase deploy \
             --config firebase/firebase.json \
             --project "$PROD_PROJECT_ID" \
             --only firestore:rules,firestore:indexes,database \
-            --non-interactive
-          rm -f "$GOOGLE_APPLICATION_CREDENTIALS"
+            --non-interactive \
+            --debug
