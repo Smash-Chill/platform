@@ -25,7 +25,11 @@ screens: it proves the hardest promises (speed, offline, PIN) early.
       Verified except App Check, which is the only thing left: providers, Spark plan,
       Firestore (Standard, asia-south1), Realtime Database (asia-southeast1), both
       locked, owners. Use reCAPTCHA Enterprise, not v3 Classic (D-17).
-- [ ] P0.5 Cloudflare account owned by the club Gmail.
+- [x] P0.5 Cloudflare account owned by the club Gmail. Workers subdomain
+      `smashandchill` registered; the `snc-web` Worker exists and serves on
+      https://snc-web.smashandchill.workers.dev with SPA fallback verified.
+      `CLOUDFLARE_API_TOKEN` (Edit Cloudflare Workers template) and
+      `CLOUDFLARE_ACCOUNT_ID` are org secrets scoped to the platform repository.
 - [ ] P0.6 Backup key pair generated; public key stored as an org secret; private key
       held by both owners outside GitHub.
 - [ ] P0.7 Developers install Node LTS, Firebase CLI, Java 21 or newer and Claude Code.

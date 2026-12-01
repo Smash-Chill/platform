@@ -1401,3 +1401,28 @@ been taken with it, so it cost nothing — but the design was the fault, not the
 - The lesson generalises: anything in this repo that handles a secret should write it,
   never print it. Printing puts it in scrollback, in CI logs, and in any transcript of
   the session that ran it.
+
+## 2026-12-01 · P0.5 Cloudflare is done, and the live address exists
+The club Gmail owns the Cloudflare account. `npx wrangler whoami` confirms the OAuth
+token belongs to smashandchill26@gmail.com, account `4ba7be3c2956c13bed98d38a679df824`.
+
+- Workers subdomain **`smashandchill`** registered, so the site answers on
+  **https://snc-web.smashandchill.workers.dev**. The subdomain is effectively permanent;
+  changing it breaks every QR code ever printed.
+- Verified by request, not by assumption: `/`, `/tv`, `/admin`, `/register` and a
+  deliberately invalid route all return 200, and `/manifest.webmanifest` resolves. That
+  is the SPA fallback in `wrangler.jsonc` working — the failure it prevents is a QR link
+  to `/t/<id>/fixtures` 404ing in the hall.
+- **The site currently serves the emulator build** and nothing in it works. That is the
+  expected state after the by-hand Worker-creating deploy (OPERATIONS.md section 2); the
+  first CI deploy replaces it. Anyone opening the URL before then should not go
+  debugging it.
+- `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are organisation secrets scoped to
+  the platform repository. The token came from the **Edit Cloudflare Workers** template,
+  not a hand-picked custom token, and it is an Editor-scope token: enough to update the
+  existing Worker, not enough to create one. That is the whole reason the first deploy
+  was done from a laptop.
+
+Still blocking the first real deploy: the two Firebase service accounts, the
+`BACKUP_PUBLIC_KEY` pair (the earlier one was discarded), the six `VITE_FB_*` secrets,
+the `production` environment on the repository, and `BACKUP_REPO_TOKEN`.
