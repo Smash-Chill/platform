@@ -23,17 +23,19 @@ screens: it proves the hardest promises (speed, offline, PIN) early.
       access to the account is lost there is currently no second way in.
       Revisit before the first real event.
 - [x] P0.2 GitHub organization Smash-Chill with two owners; private repositories platform and backup.
-      `platform` was public from creation until 2026-12-01 and is now private, which is
-      what this task always said. Nothing secret had been committed (checked: no private
-      key in any branch, no service-account JSON, only `.env.example`), but both owner
-      addresses were readable, and they own every account the club has.
-      Branch protection on main is **not possible** and is not being pursued: GitHub
-      refuses it on a free private repository ("Upgrade to GitHub Pro or make this
-      repository public"), and paying breaks non-negotiable 1 while going public
-      re-exposes the owner addresses. Environment reviewers are Pro-only here too, so a
-      deploy has no human gate. What stands in for one: the deploy workflow re-runs every
-      check including the rules tests, and refuses any build carrying emulator settings.
-      Outstanding: club account as second org owner.
+      `platform` is **public**, by the owner's decision on 2026-12-01, which contradicts
+      the line above and is the live state. It was made private that day and put back
+      within the hour: GitHub only shares organisation secrets with public repositories on
+      the free plan, so going private made all twelve invisible and would have required
+      re-entering them as repository secrets.
+      Nothing secret is committed — checked, not assumed: no private key in any branch, no
+      service-account JSON, only `.env.example` with demo values, `dist/` untracked. The
+      exposure is that **both owner addresses are world-readable** and those accounts own
+      Firebase, Cloudflare and this organisation. 2-step verification is the compensating
+      control and P0.1 declines it, so this gap is real and open.
+      Branch protection **is** available now, since the repository is public; it was not
+      while private ("Upgrade to GitHub Pro or make this repository public"). Not yet set.
+      Outstanding: club account as second org owner; branch protection on main.
 - [x] P0.3 Firebase projects snc-dev and snc-prod on Spark, owned by the club Gmail;
       console access for prod limited to owners. Real IDs: snc-dev-aa140, snc-prod-73911
       (see OPERATIONS.md section 1).

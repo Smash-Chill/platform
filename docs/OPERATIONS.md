@@ -135,19 +135,33 @@ it and the backups with it.
 A service-account JSON cannot be downloaded twice. If one is lost, delete that key in the
 Cloud console and add a new one; do not try to recover it.
 
-### Organisation secrets do not reach a private repository on the free plan
+### Why `platform` is public
 
-Found the hard way on 1 December 2026, immediately after making `platform` private: the
-twelve secrets above stopped being visible to it. GitHub shares **organisation** secrets
-with any public repository, but with private ones only on Team or Enterprise.
+GitHub shares **organisation** secrets with any public repository, but with private ones
+only on Team or Enterprise. Making `platform` private on 1 December 2026 therefore made
+all twelve secrets invisible to it at once, and the deploy could not have run.
 
-The fix is not to make the repository public again. **Repository** secrets work on a free
-private repository, and workflows read `secrets.NAME` identically either way, so no
-workflow changes. Add them under the repository's own Settings > Secrets and variables >
-Actions instead of the organisation's.
+Two ways out, and the owner chose the first:
 
-The one real cost is that `BACKUP_REPO_TOKEN` has to be added twice if the backup
-repository ever needs secrets of its own, since nothing is shared any more.
+- **Public repository, organisation secrets.** What is in place. Nothing to re-enter, and
+  branch protection becomes available again, since GitHub allows it on public
+  repositories at no cost.
+- Private repository, **repository** secrets. Also free and needs no workflow change,
+  since `secrets.NAME` reads either kind — but the thirteen values have to be entered
+  again by hand.
+
+The cost of public is not the code, which is designed to be readable: protection comes
+from the security rules, not from hiding them (ARCHITECTURE.md section 6). It is that
+**both owner addresses are world-readable**, in the two rules files, in `owners.ts` and in
+these documents, and those two Google accounts own the Firebase projects, the Cloudflare
+account and the GitHub organisation. Anyone can see exactly which two addresses to go
+after. That makes 2-step verification on both of them the compensating control, and P0.1
+currently declines it.
+
+What is *not* exposed, checked rather than assumed on 1 December 2026: no private key in
+any branch's history, no service-account JSON, no `.env` file — only `.env.example` with
+demo values, and `dist/` untracked. If that ever stops being true the repository has to go
+private the same day, and the secrets move with it.
 
 ### Setting App Check up, once (P0.4)
 
@@ -177,6 +191,17 @@ it is acceptable here.
 6. Repeat for snc-dev-aa140 if the dry run needs it.
 
 Enforcement is the step that actually protects anything; registering alone only measures.
+
+**Not done as of 1 December 2026.** The owner was unsure about reCAPTCHA and deferred it,
+so `VITE_FB_APPCHECK_KEY` is unset and the app runs without App Check. It logs a warning
+on every load and nothing else breaks. The consequence to weigh before the first public
+event: the registration form is an unauthenticated create-only endpoint with no rate limit
+of any kind, so one person with the bundle open can fill `registrations` with junk, and the
+only remedy afterwards is deleting rows by hand. The quota that would be burned through is
+the same 50,000 daily Firestore reads the whole event depends on.
+
+It is reversible at any time and needs no code change or redeploy beyond setting the
+secret, so deferring costs nothing except during the window a form is publicly open.
 
 ### What is not protected, and why
 

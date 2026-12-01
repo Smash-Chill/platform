@@ -1507,3 +1507,25 @@ path the club controls.
 
 Still an owner's to do: the reCAPTCHA Enterprise key, `BACKUP_REPO_TOKEN`, moving the
 secrets to repository level, and the club account as second org owner.
+
+## 2026-12-01 (later still) · public repository by decision, and the merge
+Three owner decisions, recorded so nobody later reads them as oversights.
+
+**`platform` stays public.** Private lasted under an hour: the free plan does not share
+organisation secrets with private repositories, so all twelve went invisible and the
+deploy could not have run. The alternative was repository secrets — equally free, no
+workflow change — at the cost of re-entering thirteen values by hand. The owner chose
+public. Branch protection becomes available again as a side effect, and is still not set.
+The open risk is both owner addresses being world-readable while P0.1 declines 2-step
+verification on them; that pairing is the thing to revisit, not the repository setting on
+its own.
+
+**The backup key pair was regenerated**, so the private half of the previous pair is gone
+unreplaced — which was safe only because `backup.yml` had never run. `BACKUP_PUBLIC_KEY`
+must be replaced with the new public half or every backup will be encrypted to a key
+nobody holds. That is the kind of mismatch that stays invisible until a restore.
+
+**App Check is deferred.** The owner was unsure about reCAPTCHA, so `VITE_FB_APPCHECK_KEY`
+is unset. The code handles it: a warning, not a failure. The registration form therefore
+has no rate limit, which matters only while a form is publicly open, and is fixed by
+setting one secret with no redeploy of code.
