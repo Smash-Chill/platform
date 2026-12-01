@@ -1529,3 +1529,33 @@ nobody holds. That is the kind of mismatch that stays invisible until a restore.
 is unset. The code handles it: a warning, not a failure. The registration form therefore
 has no rate limit, which matters only while a form is publicly open, and is fixed by
 setting one secret with no redeploy of code.
+
+## 2026-12-01 (evening) · the first production deploy, half of it
+Merged PR #3. The `production` environment's required reviewers held the deploy until an
+owner approved it, which is the gate working as intended.
+
+**Cloudflare succeeded.** https://snc-web.smashandchill.workers.dev now serves a real
+production build, verified from the deployed bundle rather than assumed: it contains
+`snc-prod-73911`, `snc-prod-73911.firebaseapp.com` and
+`snc-prod-73911-default-rtdb.asia-southeast1.firebasedatabase.app`, and **zero**
+occurrences of `demo-snc`. The one `127.0.0.1` left is the server-side fallback in
+`config.ts`, not an emulator setting.
+
+**Firebase rules failed**, so snc-prod is still in locked mode and the live site loads and
+then fails every read. The entire error was:
+
+```
+i  deploying database, firestore
+i  database: checking rules syntax...
+Error: An unexpected error has occurred.
+```
+
+No HTTP status, no API name, nothing to act on. Two candidates: the `github-deploy`
+service account is missing the Firebase Realtime Database Admin role, or the Realtime
+Database management API is not enabled on the project.
+
+Rather than guess, `--debug` is now **permanent** on that step. A deploy step whose
+failure cannot be diagnosed from its own log costs a day the next time it breaks, and this
+one broke on its first run. Also fixed while there: the step deleted the service-account
+key with a plain `rm` after the deploy, so a **failed** deploy left the key on the
+runner's disk. It is a `trap ... EXIT` now.
