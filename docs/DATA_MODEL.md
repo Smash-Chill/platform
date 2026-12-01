@@ -248,7 +248,17 @@ match that every screen already has loaded.
 | matches | status, queueOrder | Up next |
 | matches | categoryId, stageId, groupId, number | Group fixtures |
 | registrations | status, createdAt | Review queue |
-| auditLog | at (descending) | Control page log |
+
+The control page orders `auditLog` by `at` descending, and that needs **no entry here**.
+Firestore indexes every single field automatically, ascending and descending, so a
+one-field composite index is not just redundant — it is **rejected**, with
+`400 this index is not necessary, configure using single field index controls`, and the
+rejection fails the whole deploy rather than being skipped. One was declared for
+`auditLog` and broke the first production deploy on 1 December 2026.
+
+So the rule for this table: a row belongs here only when a query combines **two or more**
+fields, or filters on one field and orders by another. A single `orderBy`, or a single
+`where`, needs nothing.
 
 ## 6. Read budget rules
 

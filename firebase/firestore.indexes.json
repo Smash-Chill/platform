@@ -33,11 +33,6 @@
         { "fieldPath": "status", "order": "ASCENDING" },
         { "fieldPath": "createdAt", "order": "ASCENDING" }
       ]
-    },
-    {
-      "collectionGroup": "auditLog",
-      "queryScope": "COLLECTION",
-      "fields": [{ "fieldPath": "at", "order": "DESCENDING" }]
     }
   ],
   "fieldOverrides": []

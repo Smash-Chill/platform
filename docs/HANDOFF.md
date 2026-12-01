@@ -1586,3 +1586,36 @@ Database Admin** alongside the other three, rather than going back to the broad 
 permissions` line and the `testIamPermissions` response immediately after it. The
 difference between those two lists is the answer, and it appears in the log *before*
 anything fails.
+
+## 2026-12-01 (night) · the RTDB rules went up, then an index failed the deploy
+Granting **Firebase Realtime Database Admin** fixed the permission: `PUT /.settings/rules.json`
+returned 200 and the Realtime Database rules are deployed. The step then failed further
+along, on a different and entirely self-inflicted problem:
+
+```
+POST .../collectionGroups/auditLog/indexes
+400 this index is not necessary, configure using single field index controls
+```
+
+`firestore.indexes.json` declared a composite index on one field, `auditLog.at` descending.
+Firestore indexes every single field automatically in both directions, so a one-field
+composite index is not redundant, it is **rejected** — and the rejection fails the whole
+deploy. The control page's query is `orderBy('at', 'desc')` with no filter, so it never
+needed an entry at all.
+
+Removed. Two things added so it cannot come back:
+
+- **`scripts/firestore-indexes.test.mjs`** rejects any index with fewer than two fields,
+  names the offender in the failure message, and also checks the JSON against DATA_MODEL.md
+  section 5 so the table and the file cannot drift. It lives in `scripts/` rather than
+  `firebase/tests/` because the file is static JSON and needs no emulator: in
+  `firebase/tests/` it would only run behind `npm run test:rules`, which needs Java and a
+  running emulator and is the slower guard to reach. Verified by reintroducing the bad
+  index and watching it fail with `expected [ 'auditLog (at)' ] to deeply equal []`.
+- **DATA_MODEL.md section 5** now states the rule: a row belongs in that table only when a
+  query combines two or more fields, or filters on one and orders by another. A single
+  `orderBy` or a single `where` needs nothing.
+
+Worth noting about the deploy's shape: rules and indexes go up in one `firebase deploy`,
+so a bad index aborts it **after** the rules have been written. The two are not atomic,
+and a failed deploy can leave prod with new rules and old indexes.
