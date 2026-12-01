@@ -1,12 +1,12 @@
 import { Outlet } from 'react-router';
 
 /**
- * Referee screens: fixed high-contrast dark theme, one-handed use, generous tap targets
- * (UI_SPEC.md section 3). Wake lock, offline state and the claim flow are Phase 4.
+ * Referee screens: one-handed use, generous tap targets, no text selection so a long
+ * press during a rally cannot start a selection instead of scoring (UI_SPEC.md section 3).
  */
 export function RefLayout() {
   return (
-    <div className="min-h-dvh touch-manipulation bg-neutral-950 text-white select-none">
+    <div className="min-h-dvh touch-manipulation bg-surface text-text select-none">
       <main>
         <Outlet />
       </main>

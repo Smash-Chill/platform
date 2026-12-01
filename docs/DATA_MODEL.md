@@ -109,6 +109,7 @@ Public create only (while open). Admin read and update.
 | status | one of: pending, approved, rejected, waitlist | Created as pending |
 | feePaid, feeReference | yes/no, text | Admin only |
 | matchedPlayerIds | list of player ID or empty | Set by admin during review |
+| entryId | entry ID, optional | The entry this became. Absent on an approved solo registration still waiting for a partner |
 | reviewedBy | text | Admin email |
 | createdAt | time | Must equal the server time on create |
 
@@ -158,7 +159,7 @@ SECURITY.md.
 | playedEntryA, playedEntryB | entry IDs, optional | Recorded at Start: who actually played |
 | rules | scoring rules snapshot | Copied at draw lock |
 | status | one of: scheduled, live, done, walkover, retired, cancelled | "Playable" is derived, not stored |
-| result | group: games (list of score pairs), winner (A or B), reason (text), history (compressed point sequence) | |
+| result | group: games (list of score pairs), winner (A or B), reason (text), history (compressed point sequence) | A score pair is stored as `{a, b}`, not as a two-element array: Firestore rejects nested arrays. The engine uses tuples and the data layer converts. |
 | locked | yes/no | Locked matches reject referee writes |
 | version | number | Every write increases it by exactly one |
 | refereeName | text | From the court claim |
@@ -203,7 +204,7 @@ Admin read. Append only. Nobody can edit or delete.
 | by | text | Admin email or referee device ID |
 | byName | text | Admin name or referee name |
 | role | one of: owner, admin, referee | |
-| action | one of: finish, walkover, retired, correct, lock, unlock, start, reassign, pinRotate, drawLock, groupFinalize, merge, adminAdd, adminRemove, conflict, close | |
+| action | one of: finish, walkover, retired, correct, lock, unlock, start, reassign, pinRotate, drawLock, formatSet, groupFinalize, merge, adminAdd, adminRemove, conflict, close | |
 | courtId, matchId, targetId | optional IDs | |
 | before, after | optional snapshots | Never contain phone numbers |
 | reason | text, optional | |
@@ -215,7 +216,7 @@ Admin read. Append only. Nobody can edit or delete.
 | adminMirror/{encodedEmail} | yes | Rules only | Owners (app writes it with the Firestore admins change). Encode dots as commas. |
 | secrets/{tournamentId}/{courtId} | pin | Admins | Admins |
 | claims/{tournamentId}/{courtId} | deviceId, pin, refereeName, claimedAt | The claiming device, admins | Device with the right PIN; admins |
-| live/{tournamentId}/{courtId} | matchId, a, b, games (list of score pairs), gameNo, status (idle, live, done), by, updatedAt | Public | Device holding a valid claim for that court; admins |
+| live/{tournamentId}/{courtId} | matchId, a, b, games (list of {a, b} maps, as in Firestore), gameNo, status (idle, live, done), by, updatedAt | Public | Device holding a valid claim for that court; admins |
 
 The live record carries only scores and the match ID. Names come from the Firestore
 match that every screen already has loaded.

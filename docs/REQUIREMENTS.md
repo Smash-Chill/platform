@@ -86,7 +86,7 @@ Each requirement has an ID used in `PLAN.md`, tests and commit messages.
 | FR-SCR-3 | Printable QR page: one public QR and one referee QR per court. | Must |
 | FR-SCR-4 | If the live connection is refused or slow, public pages switch to results-only mode (updates at match end) with a small notice. | Must |
 | FR-SCR-5 | WhatsApp share buttons for results, standings and match calls. | Should |
-| FR-SCR-6 | Labels in English and Tamil, switchable. | Should |
+| FR-SCR-6 | Labels in English and Tamil, switchable. (Tamil dropped 27 November 2026; see PLAN.md P6.12) | Should |
 | FR-SCR-7 | Court call screen: "Court 3: Arun and Bala vs Dev and Hari, report now". | Should |
 
 ## 7. Operations

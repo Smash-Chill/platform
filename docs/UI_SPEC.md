@@ -2,7 +2,9 @@
 
 General rules for every screen:
 - Mobile-first, then scale up. Test on a mid-range Android phone and an iPhone.
-- All text through the translation layer (English first, Tamil in Phase 6).
+- All text through the translation layer. English only: Tamil was dropped on the
+  owner's instruction (27 November 2026, PLAN.md P6.12). The layer stays, so adding a
+  language later means writing one dictionary file, not touching every screen.
 - Light and dark modes for public and admin screens; TV and referee screens use a fixed
   high-contrast dark theme.
 - Every live screen shows a connection indicator: green (connected), amber (reconnecting),
@@ -52,7 +54,11 @@ PINs are not printed by default (admin can print PIN cards separately from the c
 
 ## 2. TV board (/tv/:tid)
 
-- Layout designed for 1920 by 1080, scales to any screen including a laptop.
+- **Screen agnostic.** The board is whatever screen is to hand: a TV, a laptop, a
+  tablet or a spare phone. Size from the viewport, never from an assumed 1920 by 1080;
+  scale type and spacing with the viewport so the same page is readable across a hall on
+  a TV and at arm's length on a laptop. A fixed pixel layout is a bug here, not a style
+  choice. (Owner's instruction, 26 November 2026: the club will often use a laptop.)
 - Header: club name, tournament name, stage, clock, connection indicator.
 - Main area: group tables in a grid (rank, name, W, L, point difference, Q marks), auto
   scrolling or paging if they do not fit.

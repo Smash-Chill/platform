@@ -1,0 +1,22 @@
+// Cloudflare Workers static assets (OPERATIONS.md section 2, D-03).
+//
+// There is no Worker script: this deploys the built site as static assets and nothing
+// else. The platform serves them from Cloudflare's edge on the free plan, which is what
+// "zero running cost" requires (non-negotiable 1).
+//
+// `single-page-application` is the important line. The app uses real paths —
+// /t/<id>/fixtures, /ref/<tid>/<court>, /admin/t/<id>/draw — and a spectator opening one
+// from a QR code or a WhatsApp link requests that path directly. Without this, the edge
+// looks for a file at that path, finds none and returns 404; with it, index.html is
+// served and React Router takes over.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "snc-web",
+  // Pinned rather than "latest": a runtime that changes under us the week before an
+  // event is exactly the surprise OPERATIONS.md's dependency freeze exists to avoid.
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}

@@ -104,6 +104,7 @@ export const AUDIT_ACTIONS = [
   'reassign',
   'pinRotate',
   'drawLock',
+  'formatSet',
   'groupFinalize',
   'merge',
   'adminAdd',

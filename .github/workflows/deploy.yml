@@ -1,0 +1,124 @@
+name: Deploy
+
+# Only merges to main reach production (OPERATIONS.md section 2). Nothing deploys from a
+# laptop; if it ever has to, the rule is to note it in the repository.
+#
+# It can also be run by hand, which is what an emergency rollback looks like: re-run this
+# workflow from the last good commit.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Two deploys of the same commit range must never interleave. A deploy is not cancelled
+# half way, because a cancelled rules deploy could leave prod with rules that do not
+# match the deployed app.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Verify before deploying
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Cache emulator binaries
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: firebase-emulators-${{ runner.os }}-
+
+      - run: npm ci
+
+      # The same checks as CI, run again here rather than trusted from the pull request.
+      # A merge can combine two green branches into a broken main, and the security
+      # rules tests are the ones that must never be skipped on the way to production.
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run test:rules
+
+  deploy:
+    name: Cloudflare and Firebase
+    needs: checks
+    runs-on: ubuntu-latest
+    # A deployment environment, so an owner can require a review before production and
+    # so the secrets below are scoped to it rather than to every workflow in the org.
+    environment: production
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build the web app
+        # These values are public by design: the security rules are the protection, not
+        # secrecy (ARCHITECTURE.md section 6). They are secrets here only so that one
+        # place decides which project a build points at.
+        env:
+          VITE_FB_API_KEY: ${{ secrets.VITE_FB_API_KEY }}
+          VITE_FB_AUTH_DOMAIN: ${{ secrets.VITE_FB_AUTH_DOMAIN }}
+          VITE_FB_PROJECT_ID: ${{ secrets.VITE_FB_PROJECT_ID }}
+          VITE_FB_DATABASE_URL: ${{ secrets.VITE_FB_DATABASE_URL }}
+          VITE_FB_APP_ID: ${{ secrets.VITE_FB_APP_ID }}
+          VITE_FB_MESSAGING_SENDER_ID: ${{ secrets.VITE_FB_MESSAGING_SENDER_ID }}
+          # Optional on purpose. Unset, the build succeeds and the app runs without App
+          # Check, which is the state until an owner creates the key (P0.4). The app logs
+          # a warning rather than refusing to start.
+          VITE_FB_APPCHECK_KEY: ${{ secrets.VITE_FB_APPCHECK_KEY }}
+          VITE_FB_USE_EMULATORS: 'false'
+        run: npm run build
+
+      - name: Refuse to deploy a build pointing at the emulators
+        # Cheap insurance against a misconfigured secret shipping a site that talks to
+        # 127.0.0.1, which would look fine in CI and be completely dead in the hall.
+        run: |
+          if grep -rq "127.0.0.1:8080\|demo-snc" apps/web/dist/assets; then
+            echo "The build contains emulator settings. Check the VITE_FB_* secrets."
+            exit 1
+          fi
+
+      - name: Deploy the site to Cloudflare
+        # v4 is what Cloudflare's own CI guide uses.
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: apps/web
+          command: deploy
+
+      - name: Deploy the security rules and indexes to Firebase
+        # The rules are the whole of the protection, so they ship with the app that
+        # depends on them, in the same run, from the same commit.
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ github.workspace }}/firebase-key.json
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          PROD_PROJECT_ID: ${{ secrets.VITE_FB_PROJECT_ID }}
+        run: |
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$GOOGLE_APPLICATION_CREDENTIALS"
+          npx firebase deploy \
+            --config firebase/firebase.json \
+            --project "$PROD_PROJECT_ID" \
+            --only firestore:rules,firestore:indexes,database \
+            --non-interactive
+          rm -f "$GOOGLE_APPLICATION_CREDENTIALS"

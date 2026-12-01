@@ -6,13 +6,13 @@ function ErrorScreen() {
   return (
     <section role="alert" className="mx-auto w-full max-w-xl px-4 py-16 text-center">
       <h1 className="text-2xl font-semibold">{t('error.title')}</h1>
-      <p className="mt-3 opacity-80">{t('error.body')}</p>
+      <p className="mt-3">{t('error.body')}</p>
       <button
         type="button"
         onClick={() => {
           window.location.reload();
         }}
-        className="mt-6 min-h-12 rounded-lg border border-current px-6 font-medium"
+        className="mt-6 min-h-12 rounded-lg border border-line px-6 font-medium"
       >
         {t('error.reload')}
       </button>

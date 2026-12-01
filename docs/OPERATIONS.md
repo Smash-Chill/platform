@@ -49,6 +49,181 @@ permanent and cannot be changed without creating a new project.
   the repository.
 - Freeze dependency upgrades for two weeks before an event.
 
+### Setting Cloudflare up, once (P0.5 and P7.1)
+
+Done once by an owner, signed in as the club Gmail. Checked against Cloudflare's docs on
+29 November 2026; their dashboard wording moves, so trust the docs over these menu names
+if the two disagree.
+
+**1. Create the account.** Sign up at dash.cloudflare.com with the club Gmail. The free
+plan is all this needs. No domain and no card are required: the site is served on a
+`*.workers.dev` address until the club decides it wants its own domain.
+
+**2. Do the first deploy by hand.** This is the step that looks optional and is not.
+Cloudflare's authorization docs say deploying an **existing** Worker needs "Editor
+scoped to that Worker, or Editor at the Workers product scope", but **creating** one
+needs "Admin at the Workers product scope". If CI makes the Worker, the CI token has to
+be an admin token for ever. Create it once from a laptop instead, and CI only ever needs
+the narrower Editor token:
+
+```
+npm run build
+cd apps/web
+npx wrangler login      # opens a browser, signs in as the club Gmail
+npx wrangler deploy     # creates the snc-web Worker and prints its URL
+```
+
+Two things to expect here:
+
+- Cloudflare warns that no **workers.dev subdomain** is registered. Follow the link it
+  prints and pick one; until then the URL does not resolve.
+- The site this first deploy puts up is **built from `.env.local`, so it points at the
+  emulators and nothing in it works**. That is fine: the only job of this step is to
+  create the Worker so the CI token can stay narrow. The first deploy from CI replaces
+  it with a real build.
+
+Never deploy by hand again except in an emergency, and use `npm run deploy -w @snc/web`
+when you do: it refuses to ship a build containing emulator settings, which is exactly
+what went live the first time this was done.
+
+**3. Create the CI token.** Manage Account > API Tokens > Create Token, and pick the
+**Edit Cloudflare Workers** template. Scope it to this one account. Cloudflare shows the
+token **once**: copy it then, not later.
+
+**4. Find the Account ID.** It is on the account's overview page in the dashboard, and
+`npx wrangler whoami` prints it too, which is the quicker way if the dashboard has
+moved things again.
+
+**5. Add two GitHub organisation secrets**, under Settings > Secrets and variables >
+Actions: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The deploy workflow
+passes both to `cloudflare/wrangler-action@v4` explicitly.
+
+After that, every merge to main deploys. Nothing deploys from a laptop again except in
+an emergency, and that gets noted in the repository.
+
+### The secrets, once (P0.5, P0.6, P7.1)
+
+Thirteen secrets, under Settings > Secrets and variables > Actions. They belong to the
+**repository**, not the organisation, for the reason in the next subsection. Set up on
+1 December 2026.
+
+| Secret | Where it comes from |
+|---|---|
+| `CLOUDFLARE_API_TOKEN` | Cloudflare, **Edit Cloudflare Workers** template. Editor scope: enough to update the existing Worker, not to create one |
+| `CLOUDFLARE_ACCOUNT_ID` | `4ba7be3c2956c13bed98d38a679df824`; `npx wrangler whoami` prints it |
+| `FIREBASE_SERVICE_ACCOUNT` | JSON key for `github-deploy@snc-prod-73911.iam.gserviceaccount.com` |
+| `FIREBASE_BACKUP_SERVICE_ACCOUNT` | JSON key for `github-backup@snc-prod-73911.iam.gserviceaccount.com` |
+| `BACKUP_PUBLIC_KEY` | `snc-backup-public.pem` from `npm run backup:keys` |
+| `BACKUP_REPO_TOKEN` | Fine-grained PAT, Smash-Chill, `backup` repository only, Contents read and write |
+| `VITE_FB_*` (six) | Firebase console, snc-prod-73911, Project settings, Your apps, Config |
+| `VITE_FB_APPCHECK_KEY` | reCAPTCHA Enterprise site key; optional, see App Check below |
+
+The two service accounts are **deliberately separate**, made in the Google Cloud console
+rather than the Firebase one. Firebase's own Project settings > Service accounts button
+keys the auto-created `firebase-adminsdk` account, whose role grants data access but not
+permission to publish security rules, so a deploy with it fails on `PERMISSION_DENIED`.
+
+| Account | Roles | Why |
+|---|---|---|
+| `github-deploy` | Firebase Rules Admin, Firebase Realtime Database Admin, Cloud Datastore Index Admin, Firebase Viewer | publishes rules and indexes |
+| `github-backup` | Cloud Datastore Viewer, Firebase Realtime Database Viewer | reads, and can do nothing else |
+
+The backup account is read-only because its key sits in GitHub unattended for years. If
+it leaks, someone can read the club's data; a read-write key would let them delete all of
+it and the backups with it.
+
+A service-account JSON cannot be downloaded twice. If one is lost, delete that key in the
+Cloud console and add a new one; do not try to recover it.
+
+### Why `platform` is public
+
+GitHub shares **organisation** secrets with any public repository, but with private ones
+only on Team or Enterprise. Making `platform` private on 1 December 2026 therefore made
+all twelve secrets invisible to it at once, and the deploy could not have run.
+
+Two ways out, and the owner chose the first:
+
+- **Public repository, organisation secrets.** What is in place. Nothing to re-enter, and
+  branch protection becomes available again, since GitHub allows it on public
+  repositories at no cost.
+- Private repository, **repository** secrets. Also free and needs no workflow change,
+  since `secrets.NAME` reads either kind — but the thirteen values have to be entered
+  again by hand.
+
+The cost of public is not the code, which is designed to be readable: protection comes
+from the security rules, not from hiding them (ARCHITECTURE.md section 6). It is that
+**both owner addresses are world-readable**, in the two rules files, in `owners.ts` and in
+these documents, and those two Google accounts own the Firebase projects, the Cloudflare
+account and the GitHub organisation. Anyone can see exactly which two addresses to go
+after. That makes 2-step verification on both of them the compensating control, and P0.1
+currently declines it.
+
+What is *not* exposed, checked rather than assumed on 1 December 2026: no private key in
+any branch's history, no service-account JSON, no `.env` file — only `.env.example` with
+demo values, and `dist/` untracked. If that ever stops being true the repository has to go
+private the same day, and the secrets move with it.
+
+### Setting App Check up, once (P0.4)
+
+The app side is already written and needs nothing further. `appCheck.ts` starts App Check
+when `VITE_FB_APPCHECK_KEY` is set, skips it under the emulators, and logs a warning
+instead of failing when the key is absent. So the app runs today with no App Check and no
+rate limit on the registration form; these steps close that.
+
+Use **reCAPTCHA Enterprise**, not v3 Classic (D-17). Enterprise allows 10,000 assessments
+a month at no cost and works on Spark without a billing account, which is the only reason
+it is acceptable here.
+
+1. **Create the key.** Google Cloud console, project `snc-prod-73911`, Security >
+   reCAPTCHA. Create a key of type **Website**. Add the domains the app is served from:
+   `snc-web.smashandchill.workers.dev`, plus any custom domain later. Do **not** tick
+   "Use checkbox challenge" — App Check needs a score-based key.
+2. **Copy the key ID.** It looks like a long opaque string; that is the site key.
+3. **Register the app.** Firebase console, snc-prod-73911, Build > App Check, the web app,
+   Register, provider **reCAPTCHA Enterprise**, paste the key.
+4. **Add the secret.** `VITE_FB_APPCHECK_KEY` as a repository secret, then deploy. The
+   browser console warning disappears when it is working.
+5. **Leave enforcement off at first.** App Check reports before it blocks. Watch the
+   metrics in the Firebase console for a few days, confirm legitimate traffic is being
+   verified, and only then turn enforcement on for Firestore and Realtime Database.
+   Enforcing it early blocks real registrations, and a club has no way to tell affected
+   players to try again.
+6. Repeat for snc-dev-aa140 if the dry run needs it.
+
+Enforcement is the step that actually protects anything; registering alone only measures.
+
+**Not done as of 1 December 2026.** The owner was unsure about reCAPTCHA and deferred it,
+so `VITE_FB_APPCHECK_KEY` is unset and the app runs without App Check. It logs a warning
+on every load and nothing else breaks. The consequence to weigh before the first public
+event: the registration form is an unauthenticated create-only endpoint with no rate limit
+of any kind, so one person with the bundle open can fill `registrations` with junk, and the
+only remedy afterwards is deleting rows by hand. The quota that would be burned through is
+the same 50,000 daily Firestore reads the whole event depends on.
+
+It is reversible at any time and needs no code change or redeploy beyond setting the
+secret, so deferring costs nothing except during the window a form is publicly open.
+
+### What is not protected, and why
+
+Branch protection on main is **not available**: GitHub refuses it on a free private
+repository, and both ways out are worse than going without. Paying for Pro breaks
+non-negotiable 1, and making the repository public to get it back re-exposes the two
+owner addresses that own every account the club has. Environment reviewers on the
+`production` environment are Pro-only on a private repository for the same reason, so the
+environment exists but gates nothing.
+
+So nothing mechanically stops a push straight to main. What stands in its place:
+
+- The deploy workflow re-runs lint, typecheck, unit tests **and the rules tests** before
+  it deploys anything, so a broken merge does not reach production even unreviewed.
+- `scripts/check-prod-build.mjs` refuses any build containing emulator settings, in CI
+  and before a by-hand `npm run deploy -w @snc/web`.
+- Two owners by convention: changes to the rules files or the owner list go through a
+  pull request the other owner reads.
+
+If the club ever has a GitHub Team plan for another reason, turn branch protection on;
+until then this is a known, accepted gap rather than an oversight.
+
 ## 3. Admin management
 
 - Owners: changed only by pull request to both rules files, reviewed by the other owner.
@@ -63,12 +238,45 @@ permanent and cannot be changed without creating a new project.
   account and writes compact JSON files to the backup repository.
 - Private player data (playerPrivate, playerPhones, registrations) is encrypted with the
   backup public key before committing. Public data is stored in plain JSON.
-- The private key is held outside GitHub by both owners (password manager plus a sealed
-  printed copy).
+- The private key is held outside GitHub, somewhere both owners can reach it: a shared
+  password manager entry, or the club Gmail's own Drive. One copy both owners can get at
+  beats two copies one person has to remember to update.
 - Reads used by a backup are about one per document (a few thousand), well inside quota.
 - Restore: run the restore script against snc-dev first, check the data, then against prod
   only if needed. Decrypting private data needs an owner's private key.
 - Rehearse a full restore before the first real event and after any schema change.
+
+**The commands**
+
+| What | Command |
+|---|---|
+| Generate the key pair, once, by an owner | `npm run backup:keys` |
+| Take a backup by hand | `BACKUP_PUBLIC_KEY=... npm run backup -- --out <dir>` |
+| Rehearse the whole cycle on the emulators | `npm run restore:rehearse` |
+| Restore into the emulators | `BACKUP_PRIVATE_KEY=... npm run restore -- --from <dir> --target emulator` |
+| Restore into snc-dev | `... --target snc-dev-aa140` |
+
+`npm run restore:rehearse` seeds, backs up, wipes, restores and then compares document
+counts and phone numbers, failing if anything does not come back. It needs no accounts
+and no real keys, so there is no excuse not to run it.
+
+**What a backup looks like**
+
+Each day is a folder holding three files:
+
+- `meta.json` — when, which project, how many documents, which parts are encrypted.
+- `public.json` — everything a visitor could already see, in plain readable JSON.
+- `private.json.enc` — `playerPrivate`, `playerPhones`, every tournament's
+  `registrations`, and the court PINs and claims, encrypted.
+
+The encryption is RSA-OAEP (SHA-256) wrapping a per-file AES-256-GCM key, using
+`node:crypto` alone so a backup stays readable years from now without depending on a
+package that may be unmaintained by then. GCM is authenticated, so a corrupted or
+tampered file fails loudly on restore instead of yielding quietly wrong data.
+
+A restore refuses to run without `--target`, and refuses a production project unless
+`--i-understand-this-overwrites-production` is typed in full. Without a private key it
+restores the public half and says plainly what it skipped.
 
 ## 5. Free-tier watch
 
@@ -132,7 +340,7 @@ End of day:
 - [ ] Two admins (not developers) have run a full event.
 - [ ] Admin walkthrough video saved in the club drive.
 - [ ] Both owners can sign in to GitHub, Firebase and Cloudflare.
-- [ ] Both owners hold the backup private key.
+- [ ] Both owners can reach the backup private key.
 - [ ] A restore from the latest backup succeeded on snc-dev.
 - [ ] PLAN.md, DECISIONS.md and this file match reality.
 - [ ] Departing developer removed from every service after a replacement is added.

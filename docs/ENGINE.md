@@ -37,6 +37,16 @@ storage (for example a string of A and B characters per game) and saved with the
 The engine can replay a history into scores and must reject a history that is
 impossible under the rules.
 
+Three readings the behaviour above left open, settled in P2.1:
+
+- The decider, for change-ends, is the last game the rules allow (game number equals
+  best-of). For best of 1 that is game 1.
+- Deuce off ignores any golden point setting: first to the target wins. The admin wording
+  "Deuce off (golden point at 20-all)" is plain deuce off.
+- The compressed history joins games with a vertical bar, for example AABB|BBAA. Without
+  a boundary a stored history cannot be replayed, because 21-19 and 19-21 would look the
+  same.
+
 Tests:
 - 21-19 ends in every mode. 21-20 ends only with deuce off.
 - Deuce on: 22-20 ends; 21-20 continues; with golden point 29, 29-29 then 30-29 ends.
@@ -58,6 +68,12 @@ round-by-round pairings using the circle method.
 - A number k takes the first k rounds; full takes all rounds.
 - Also report the number of matches per entry, and a warning when counts differ by more
   than one (possible with odd group sizes and partial rounds).
+
+Note from P2.1 and P2.2: with the circle method the spread cannot actually exceed one.
+Each entry takes the bye at most once across the rounds produced, so counts differ by at
+most one and the warning never fires for these inputs. It is implemented and reported
+anyway, because a later draw method or a hand-edited group could break that property,
+and an admin should hear about it before locking rather than after.
 
 Tests:
 - 8 entries, k = 4: 16 matches, every entry plays 4, no repeated pair.
@@ -106,6 +122,10 @@ Rules:
 - K is 32 for players with fewer than 30 rated matches, 24 after that.
 - Doubles: a side's rating is the average of its two players; both players receive the
   same change.
+  Settled in P2.4: "the same change" means the change is not split or weighted between
+  partners, each takes the full change for the side result, using their own K. Partners
+  with the same experience therefore move identically. A newcomer partnered with a
+  veteran moves further, which is what the K rule is for.
 - Walkovers, retirements before the first point, and cancelled matches are not rated.
 - Ratings update when a tournament closes, processing matches in finish order.
 - Ratings can be recalculated from all history (used after a player merge).

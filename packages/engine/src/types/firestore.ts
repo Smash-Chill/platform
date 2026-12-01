@@ -89,6 +89,25 @@ export interface PlayerPhone {
   readonly updatedAt: Instant;
 }
 
+/**
+ * announcements/{announcementId}: short club notices on the front page.
+ *
+ * Public read, admin write. There is no file storage on the Spark plan, so an image is a
+ * link out rather than an upload, and the rules cap the title and body so one bad paste
+ * cannot bloat the page every visitor loads.
+ */
+export interface Announcement {
+  readonly title: string;
+  readonly body: string;
+  /** Shown first, for the thing that matters this week. */
+  readonly pinned: boolean;
+  /** Optional link out, for example to the club's Instagram post. */
+  readonly link?: string;
+  readonly createdBy: AdminEmail;
+  readonly createdAt: Instant;
+  readonly updatedAt: Instant;
+}
+
 /** tournaments/{tournamentId}, public read, admin write. */
 export interface Tournament {
   readonly name: string;
@@ -146,6 +165,14 @@ export interface Registration {
   readonly feeReference: string;
   /** Filled in by an admin during review. */
   readonly matchedPlayerIds: readonly PlayerId[];
+  /**
+   * The entry this registration became, once it has one.
+   *
+   * Someone who registers alone for a doubles category is approved without an entry:
+   * there is no pair yet. An admin pairs two such registrations later, which creates one
+   * entry and records its ID on both. Absent means "approved, still waiting".
+   */
+  readonly entryId?: EntryId;
   readonly reviewedBy: AdminEmail | '';
   /** Must equal the server time on create. */
   readonly createdAt: Instant;

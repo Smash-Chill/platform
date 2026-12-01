@@ -194,6 +194,12 @@ the old one; do not edit history.
 - **Consequences:** Plurals and date or number formatting are not handled. Add them with
   `Intl` when a screen actually needs them. Keys are flat, so the file needs grouping
   discipline by comment, which `en.ts` follows.
+- **Update, 27 November 2026:** Tamil was dropped on the owner's instruction, so the app
+  ships English only and P6.12 is closed without being built. The layer itself is kept.
+  It still earns its place: every string is in one file rather than scattered through 40
+  screens, and the completeness check means a language added later cannot ship
+  half-done. Roughly 185 of the 386 strings are the ones a player, spectator or referee
+  reads; the rest are admin screens, which a future translation need not cover.
 
 ## D-19 Engine time is epoch milliseconds
 - **Chosen:** `Instant = number`, epoch milliseconds in UTC, for every time in the

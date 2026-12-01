@@ -18,19 +18,19 @@ export function Shell({ titleKey, task }: { titleKey: TranslationKey; task: stri
   return (
     <section className="mx-auto w-full max-w-3xl px-4 py-8">
       <h1 className="text-2xl font-semibold tracking-tight">{t(titleKey)}</h1>
-      <p className="mt-3 opacity-80">{t('shell.placeholder')}</p>
-      <p className="mt-1 text-sm opacity-60">{t('shell.plannedIn', { task })}</p>
+      <p className="mt-3">{t('shell.placeholder')}</p>
+      <p className="mt-1 text-sm text-muted">{t('shell.plannedIn', { task })}</p>
 
-      <h2 className="mt-8 text-sm font-medium uppercase tracking-wide opacity-60">
+      <h2 className="mt-8 text-sm font-semibold uppercase tracking-[0.12em] text-muted">
         {t('shell.routeParams')}
       </h2>
       {entries.length === 0 ? (
-        <p className="mt-2 text-sm opacity-60">{t('shell.noRouteParams')}</p>
+        <p className="mt-2 text-sm text-muted">{t('shell.noRouteParams')}</p>
       ) : (
         <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 font-mono text-sm">
           {entries.map(([name, value]) => (
             <div key={name} className="contents">
-              <dt className="opacity-60">{name}</dt>
+              <dt className="text-muted">{name}</dt>
               <dd>{value ?? ''}</dd>
             </div>
           ))}

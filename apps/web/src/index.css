@@ -1,13 +1,155 @@
 @import 'tailwindcss';
 
-/* Referee tap targets must be at least 64 px tall (CLAUDE.md conventions). Phase 4
-   builds the real controls; this is the shared floor for anything tappable. */
+/*
+ * Smash & Chill brand theme.
+ *
+ * Colours sampled from assets/Logo.jpeg: lime #C0F800, deep teal #085858, near-black
+ * ink, white. Dark everywhere, on the owner's instruction (27 November 2026): it matches
+ * the logo, reads across a hall on a TV, and is easier on a phone in a bright sports hall
+ * than white.
+ *
+ * Lime is the action colour and is used sparingly — if everything is lime, nothing is.
+ * Teal carries structure: headers, rails, panels.
+ */
 @theme {
+  /* Surfaces, darkest first. */
+  --color-surface: #080a07;
+  --color-surface-2: #11150f;
+  --color-surface-3: #1a2017;
+  --color-line: #2a3326;
+
+  /* Brand. */
+  --color-brand: #c0f800;
+  --color-brand-dim: #8fb800;
+  --color-brand-ink: #0a0f00;
+  --color-teal: #085858;
+  --color-teal-bright: #10a3a3;
+
+  /* Text. */
+  --color-text: #eaf0e6;
+  --color-muted: #96a291;
+
+  /* Status. Green reads as "good" even though lime is the brand, so status green is
+     deliberately bluer than the brand to avoid confusing "live" with "a button". */
+  --color-ok: #34d399;
+  --color-warn: #fbbf24;
+  --color-danger: #f87171;
+  /* The "on air" red of the live dot, brighter than the danger red so it reads as
+     activity rather than as an error. */
+  --color-live: #ff3b30;
+
+  /* Referee tap targets are at least 64px tall (CLAUDE.md conventions). */
   --spacing-tap: 4rem;
 }
 
 html {
-  /* Stop iOS from zooming the referee screen on a double tap mid-rally. */
+  /* Stop iOS zooming the referee screen on a double tap mid-rally. */
   touch-action: manipulation;
   -webkit-text-size-adjust: 100%;
+  color-scheme: dark;
+  background: var(--color-surface);
+}
+
+body {
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+/*
+ * Every native select, restyled.
+ *
+ * The browser default is a light box with a tiny system arrow, which on a dark page looks
+ * broken and was the main thing making the admin screens feel unfinished. This matches
+ * every select rather than an opt-in class, because a screen that builds its own select
+ * would otherwise silently fall back to the system look — which is exactly what was
+ * happening on the fixtures and control screens.
+ *
+ * Native is kept on purpose: it gives the phone's own wheel picker, which beats any
+ * custom dropdown on a touch screen.
+ */
+select {
+  min-height: 3rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--color-line);
+  background-color: var(--color-surface-2);
+  color: var(--color-text);
+  padding-left: 0.75rem;
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--color-muted) 50%),
+    linear-gradient(135deg, var(--color-muted) 50%, transparent 50%);
+  background-position:
+    calc(100% - 1.15rem) center,
+    calc(100% - 0.75rem) center;
+  background-size:
+    0.4rem 0.4rem,
+    0.4rem 0.4rem;
+  background-repeat: no-repeat;
+  padding-right: 2.25rem;
+}
+
+select option {
+  background: var(--color-surface-2);
+  color: var(--color-text);
+}
+
+/* Focus that is visible on dark without being noisy. */
+:where(button, a, select, input, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+  border-radius: 0.5rem;
+}
+
+/* A number that changes constantly should not make the layout jitter. */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * The live indicator: a red dot that blinks on and off.
+ *
+ * Red because it is the universal "recording / on air" signal, and a hard on-off blink
+ * rather than a soft fade because a board is read from across a hall and out of the
+ * corner of an eye, where a gentle pulse simply disappears. The cycle is slow enough
+ * (1.6s) not to be irritating over an afternoon.
+ *
+ * The same dot marks whoever is on court inside the group tables, so a spectator
+ * scanning the standings can see which pair is playing right now.
+ */
+@keyframes snc-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0.12;
+  }
+}
+
+.live-dot {
+  background-color: var(--color-live);
+  animation: snc-blink 1.6s steps(1, end) infinite;
+}
+
+@keyframes snc-glow {
+  0%,
+  49% {
+    border-color: color-mix(in srgb, var(--color-live) 70%, var(--color-line));
+  }
+  50%,
+  100% {
+    border-color: color-mix(in srgb, var(--color-live) 20%, var(--color-line));
+  }
+}
+
+.live-card {
+  animation: snc-glow 1.6s steps(1, end) infinite;
+}
+
+/* Someone who has asked for less motion gets the colour without the movement. */
+@media (prefers-reduced-motion: reduce) {
+  .live-dot,
+  .live-card {
+    animation: none;
+  }
 }

@@ -1,0 +1,83 @@
+name: Backup
+
+# Daily, just after the Firestore quota resets (OPERATIONS.md sections 4 and 5).
+#
+# 08:30 UTC is 14:00 IST. The reset is around 13:30 IST in winter, so the backup spends
+# its few thousand reads at the start of a fresh day's quota and can never be the thing
+# that exhausts an event day's budget.
+#
+# It can also be run by hand, which is what to do straight after an event, before anyone
+# edits a result.
+on:
+  schedule:
+    - cron: '30 8 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    name: Back up Firestore and the Realtime Database
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the platform repository
+        uses: actions/checkout@v7
+
+      - name: Check out the backup repository
+        uses: actions/checkout@v7
+        with:
+          repository: Smash-Chill/backup
+          # A token with write access to the backup repository only. The platform
+          # repository's own token cannot write to another repository.
+          token: ${{ secrets.BACKUP_REPO_TOKEN }}
+          path: backup-repo
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Take the backup
+        env:
+          # A read-only service account: this job can never change production data,
+          # whatever goes wrong inside it.
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_BACKUP_SERVICE_ACCOUNT }}
+          # The public half only. The job writes a backup it cannot itself read; only an
+          # owner with the private key can restore the encrypted part.
+          BACKUP_PUBLIC_KEY: ${{ secrets.BACKUP_PUBLIC_KEY }}
+        run: npm run backup -- --out backup-repo/data
+
+      - name: Commit it
+        working-directory: backup-repo
+        run: |
+          git config user.name "Smash and Chill backup"
+          git config user.email "noreply@github.com"
+          git add data
+          # A day with no changes is normal between events, and an empty commit would
+          # only add noise to a history someone may one day have to read.
+          if git diff --cached --quiet; then
+            echo "Nothing changed since the last backup."
+            exit 0
+          fi
+          git commit -m "Backup $(date -u +%Y-%m-%d)"
+          git push
+
+      - name: Say what was taken
+        working-directory: backup-repo
+        # The summary is what an owner checks on a phone without opening the repository.
+        run: |
+          latest=$(ls -1d data/*/ | tail -1)
+          {
+            echo "### Backup complete"
+            echo ''
+            echo '```json'
+            cat "${latest}meta.json"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

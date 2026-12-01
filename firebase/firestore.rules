@@ -1,15 +1,287 @@
 rules_version = '2';
 
-// Deny all (P1.4). The real rules arrive in P3.2 and P3.3, written test-first against
-// the checklist in docs/SECURITY.md section 7.
+// Firestore security rules (SECURITY.md sections 2, 4 and 5).
 //
-// Starting from deny-all means there is never a window in which a database is open:
-// both Firebase projects were created in locked mode, and this file keeps them that way
-// until a reviewed rule says otherwise.
+// The web configuration is public, so these rules are the whole of the protection. Every
+// statement in SECURITY.md section 7 has an emulator test in firebase/tests; a rule
+// change is only done when those pass (non-negotiable 10: never weaken a rule to make a
+// test pass).
+//
+// App Check is not referenced here. For Firestore it is enforced per product in the
+// console, and enforcement stays off until the registration form needs it in P6.5
+// (D-17); putting `request.app != null` in these rules would block local development and
+// every rules test.
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if false;
+
+    // ---- Identities (section 1) ------------------------------------------------
+
+    // Exactly two, changed only by pull request and deploy (D-09). These must match
+    // OPERATIONS.md section 1 and the Realtime Database rules.
+    function ownerEmails() {
+      return ['smashandchill26@gmail.com', 'darshansadashiva@gmail.com'];
+    }
+
+    function callerEmail() {
+      return request.auth != null && 'email' in request.auth.token
+        && request.auth.token.email_verified == true
+        ? request.auth.token.email.lower()
+        : '';
+    }
+
+    function isOwner() {
+      return callerEmail() in ownerEmails();
+    }
+
+    // One extra read per admin request, which SECURITY.md section 5 accepts because
+    // admin activity is low and public reads never trigger it.
+    function isAdmin() {
+      return isOwner()
+        || (callerEmail() != ''
+            && exists(/databases/$(database)/documents/admins/$(callerEmail()))
+            && get(/databases/$(database)/documents/admins/$(callerEmail())).data.active == true);
+    }
+
+    function tournamentStatus(tid) {
+      return exists(/databases/$(database)/documents/tournaments/$(tid))
+        ? get(/databases/$(database)/documents/tournaments/$(tid)).data.status
+        : '';
+    }
+
+    // A completed tournament is read-only except for owners (section 5). This applies to
+    // every writer, not only admins: a referee device and an audit append are writes too.
+    function tournamentOpenToWrites(tid) {
+      return isOwner() || tournamentStatus(tid) != 'completed';
+    }
+
+    function adminMayWrite(tid) {
+      return isAdmin() && tournamentOpenToWrites(tid);
+    }
+
+    function claimPath(tid, courtId) {
+      return /databases/$(database)/documents/tournaments/$(tid)/courtClaims/$(courtId);
+    }
+
+    function secretPath(tid, courtId) {
+      return /databases/$(database)/documents/tournaments/$(tid)/courtSecrets/$(courtId);
+    }
+
+    // A claim is valid when it names the caller and its PIN still equals the court's
+    // current secret, so rotating the PIN revokes every old claim at once (section 3).
+    function holdsClaim(tid, courtId) {
+      return request.auth != null
+        && exists(claimPath(tid, courtId))
+        && exists(secretPath(tid, courtId))
+        && get(claimPath(tid, courtId)).data.deviceId == request.auth.uid
+        && get(claimPath(tid, courtId)).data.pin == get(secretPath(tid, courtId)).data.pin;
+    }
+
+    function claimName(tid, courtId) {
+      return get(claimPath(tid, courtId)).data.refereeName;
+    }
+
+    function changedKeys() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    function versionIncreasedByOne() {
+      return request.resource.data.version == resource.data.version + 1;
+    }
+
+    // ---- Top level (section 2) -------------------------------------------------
+
+    match /admins/{email} {
+      allow read: if isAdmin();
+      // Owners manage admins, and an owner cannot be removed through this collection
+      // because owners live in the rules files (D-09).
+      allow write: if isOwner() && !(email in ownerEmails());
+    }
+
+    // Short club notices shown on the front page. Public read, admin write. There is no
+    // file storage on the Spark plan, so an announcement is text plus an optional link
+    // out; it never carries an uploaded image.
+    match /announcements/{announcementId} {
+      allow read: if true;
+      allow write: if isAdmin()
+        && (request.method == 'delete' || (
+          request.resource.data.title is string
+          && request.resource.data.title.size() > 0
+          && request.resource.data.title.size() <= 80
+          && request.resource.data.body is string
+          && request.resource.data.body.size() <= 500
+          && request.resource.data.pinned is bool
+        ));
+    }
+
+    match /players/{playerId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Never public, encrypted in backups (non-negotiable 8).
+    match /playerPrivate/{playerId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /playerPhones/{phone} {
+      allow read, write: if isAdmin();
+    }
+
+    match /templates/{templateId} {
+      allow read, write: if isAdmin();
+    }
+
+    // ---- Tournaments and everything under them ---------------------------------
+
+    match /tournaments/{tid} {
+      allow read: if true;
+      allow create: if isAdmin();
+      allow update, delete: if isOwner() || (isAdmin() && resource.data.status != 'completed');
+
+      match /categories/{categoryId} {
+        allow read: if true;
+        allow write: if adminMayWrite(tid);
+      }
+
+      match /entries/{entryId} {
+        allow read: if true;
+        allow write: if adminMayWrite(tid);
+      }
+
+      match /groups/{groupId} {
+        allow read: if true;
+        allow create, delete: if adminMayWrite(tid);
+        // Version check on updates, so two admins cannot silently overwrite each other.
+        allow update: if adminMayWrite(tid) && versionIncreasedByOne();
+      }
+
+      match /registrations/{registrationId} {
+        allow read, update, delete: if adminMayWrite(tid);
+
+        // Public create only, inside the window, with exactly the listed fields
+        // (section 5). Everything an admin owns must arrive at its empty value.
+        allow create: if
+          request.resource.data.keys().hasOnly([
+            'categoryId', 'players', 'side', 'needsPartner', 'note', 'consent',
+            'status', 'feePaid', 'feeReference', 'matchedPlayerIds', 'reviewedBy',
+            'createdAt', 'updatedAt'
+          ])
+          && request.resource.data.keys().hasAll([
+            'categoryId', 'players', 'needsPartner', 'consent', 'status',
+            'feePaid', 'feeReference', 'matchedPlayerIds', 'reviewedBy', 'createdAt'
+          ])
+          && tournamentStatus(tid) != ''
+          && tournamentStatus(tid) != 'completed'
+          && request.time >= get(/databases/$(database)/documents/tournaments/$(tid)).data.registrationOpensAt
+          && request.time <= get(/databases/$(database)/documents/tournaments/$(tid)).data.registrationClosesAt
+          && request.resource.data.status == 'pending'
+          && request.resource.data.consent == true
+          && request.resource.data.players.size() >= 1
+          && request.resource.data.players.size() <= 2
+          && request.resource.data.needsPartner is bool
+          && (!('note' in request.resource.data) || request.resource.data.note.size() <= 200)
+          && request.resource.data.feePaid == false
+          && request.resource.data.feeReference == ''
+          && request.resource.data.matchedPlayerIds.size() == 0
+          && request.resource.data.reviewedBy == ''
+          && request.resource.data.createdAt == request.time;
+      }
+
+      match /courtSecrets/{courtId} {
+        allow read, write: if adminMayWrite(tid);
+      }
+
+      match /courtClaims/{courtId} {
+        // A device may read only a claim that names it, so a replaced device loses access
+        // and can show "Court taken over" (section 3).
+        allow read: if adminMayWrite(tid)
+          || (request.auth != null && resource.data.deviceId == request.auth.uid);
+
+        allow write: if adminMayWrite(tid)
+          || (tournamentOpenToWrites(tid)
+              && request.auth != null
+              && request.resource.data.keys().hasOnly(['deviceId', 'pin', 'refereeName', 'claimedAt'])
+              && request.resource.data.keys().hasAll(['deviceId', 'pin', 'refereeName', 'claimedAt'])
+              && request.resource.data.deviceId == request.auth.uid
+              && exists(secretPath(tid, courtId))
+              && request.resource.data.pin == get(secretPath(tid, courtId)).data.pin
+              && request.resource.data.refereeName is string
+              && request.resource.data.refereeName.size() >= 1
+              && request.resource.data.refereeName.size() <= 40
+              && request.resource.data.claimedAt == request.time);
+      }
+
+      match /matches/{matchId} {
+        allow read: if true;
+        allow create, delete: if adminMayWrite(tid);
+
+        // Section 4. Admins may update anything, with a version increase. A referee may
+        // only start or finish a match on the court it holds, and only the listed fields.
+        allow update: if
+          (adminMayWrite(tid) && versionIncreasedByOne())
+          || refereeStart(tid)
+          || refereeFinish(tid);
+
+        function refereeBasics(tid) {
+          return tournamentOpenToWrites(tid)
+            && resource.data.locked == false
+            && versionIncreasedByOne()
+            && holdsClaim(tid, resource.data.courtId)
+            && request.resource.data.courtId == resource.data.courtId
+            && request.resource.data.refereeName == claimName(tid, resource.data.courtId);
+        }
+
+        function refereeStart(tid) {
+          return refereeBasics(tid)
+            && resource.data.status == 'scheduled'
+            && request.resource.data.status == 'live'
+            && changedKeys().hasOnly([
+              'status', 'playedEntryA', 'playedEntryB', 'refereeName', 'startedAt',
+              'version', 'updatedAt'
+            ])
+            && request.resource.data.startedAt == request.time;
+        }
+
+        function finishStatusAllowed() {
+          return (request.resource.data.status == 'done' && resource.data.status == 'live')
+            || ((request.resource.data.status == 'walkover' || request.resource.data.status == 'retired')
+                && (resource.data.status == 'scheduled' || resource.data.status == 'live'));
+        }
+
+        function resultIsWellFormed() {
+          return request.resource.data.result.winner in ['A', 'B']
+            && request.resource.data.result.games is list
+            && (request.resource.data.status == 'done'
+                || request.resource.data.result.reason.size() > 0);
+        }
+
+        function refereeFinish(tid) {
+          return refereeBasics(tid)
+            && finishStatusAllowed()
+            && resultIsWellFormed()
+            && changedKeys().hasOnly([
+              'status', 'result', 'declaredBy', 'refereeName', 'finishedAt',
+              'version', 'updatedAt'
+            ])
+            && request.resource.data.declaredBy == request.auth.uid
+            && request.resource.data.finishedAt == request.time;
+        }
+      }
+
+      // Append only: nobody can edit or delete, not even an owner (section 2).
+      match /auditLog/{logId} {
+        allow read: if isAdmin();
+        allow update, delete: if false;
+        allow create: if tournamentOpenToWrites(tid) && (
+          (isAdmin() && request.resource.data.at == request.time)
+          || (request.auth != null
+              && request.resource.data.role == 'referee'
+              && request.resource.data.by == request.auth.uid
+              && 'courtId' in request.resource.data
+              && holdsClaim(tid, request.resource.data.courtId)
+              && request.resource.data.at == request.time));
+      }
     }
   }
 }
