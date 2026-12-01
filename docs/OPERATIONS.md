@@ -101,6 +101,60 @@ passes both to `cloudflare/wrangler-action@v4` explicitly.
 After that, every merge to main deploys. Nothing deploys from a laptop again except in
 an emergency, and that gets noted in the repository.
 
+### The organisation secrets, once (P0.5, P0.6, P7.1)
+
+Twelve organisation secrets, under Settings > Secrets and variables > Actions, each
+scoped to the `platform` repository (`BACKUP_REPO_TOKEN` also needs `backup`). Set up on
+1 December 2026.
+
+| Secret | Where it comes from |
+|---|---|
+| `CLOUDFLARE_API_TOKEN` | Cloudflare, **Edit Cloudflare Workers** template. Editor scope: enough to update the existing Worker, not to create one |
+| `CLOUDFLARE_ACCOUNT_ID` | `4ba7be3c2956c13bed98d38a679df824`; `npx wrangler whoami` prints it |
+| `FIREBASE_SERVICE_ACCOUNT` | JSON key for `github-deploy@snc-prod-73911.iam.gserviceaccount.com` |
+| `FIREBASE_BACKUP_SERVICE_ACCOUNT` | JSON key for `github-backup@snc-prod-73911.iam.gserviceaccount.com` |
+| `BACKUP_PUBLIC_KEY` | `snc-backup-public.pem` from `npm run backup:keys` |
+| `BACKUP_REPO_TOKEN` | Fine-grained PAT, Smash-Chill, `backup` repository only, Contents read and write |
+| `VITE_FB_*` (six) | Firebase console, snc-prod-73911, Project settings, Your apps, Config |
+
+The two service accounts are **deliberately separate**, made in the Google Cloud console
+rather than the Firebase one. Firebase's own Project settings > Service accounts button
+keys the auto-created `firebase-adminsdk` account, whose role grants data access but not
+permission to publish security rules, so a deploy with it fails on `PERMISSION_DENIED`.
+
+| Account | Roles | Why |
+|---|---|---|
+| `github-deploy` | Firebase Rules Admin, Firebase Realtime Database Admin, Cloud Datastore Index Admin, Firebase Viewer | publishes rules and indexes |
+| `github-backup` | Cloud Datastore Viewer, Firebase Realtime Database Viewer | reads, and can do nothing else |
+
+The backup account is read-only because its key sits in GitHub unattended for years. If
+it leaks, someone can read the club's data; a read-write key would let them delete all of
+it and the backups with it.
+
+A service-account JSON cannot be downloaded twice. If one is lost, delete that key in the
+Cloud console and add a new one; do not try to recover it.
+
+### What is not protected, and why
+
+Branch protection on main is **not available**: GitHub refuses it on a free private
+repository, and both ways out are worse than going without. Paying for Pro breaks
+non-negotiable 1, and making the repository public to get it back re-exposes the two
+owner addresses that own every account the club has. Environment reviewers on the
+`production` environment are Pro-only on a private repository for the same reason, so the
+environment exists but gates nothing.
+
+So nothing mechanically stops a push straight to main. What stands in its place:
+
+- The deploy workflow re-runs lint, typecheck, unit tests **and the rules tests** before
+  it deploys anything, so a broken merge does not reach production even unreviewed.
+- `scripts/check-prod-build.mjs` refuses any build containing emulator settings, in CI
+  and before a by-hand `npm run deploy -w @snc/web`.
+- Two owners by convention: changes to the rules files or the owner list go through a
+  pull request the other owner reads.
+
+If the club ever has a GitHub Team plan for another reason, turn branch protection on;
+until then this is a known, accepted gap rather than an oversight.
+
 ## 3. Admin management
 
 - Owners: changed only by pull request to both rules files, reviewed by the other owner.

@@ -1426,3 +1426,43 @@ token belongs to smashandchill26@gmail.com, account `4ba7be3c2956c13bed98d38a679
 Still blocking the first real deploy: the two Firebase service accounts, the
 `BACKUP_PUBLIC_KEY` pair (the earlier one was discarded), the six `VITE_FB_*` secrets,
 the `production` environment on the repository, and `BACKUP_REPO_TOKEN`.
+
+## 2026-12-01 · the whole platform was on one laptop, and the repository was public
+Two things found by checking the remote instead of trusting the local state, both worse
+than anything on the setup checklist they interrupted.
+
+**Nothing since Phase 1 had been pushed.** Remote `main` was still at the Phase 1 merge
+while `phase-4-live` held **41 commits across 144 files** — the engine, live scoring,
+every admin screen, the board, the backup and restore scripts, the deploy workflow —
+none of it anywhere but one machine. A failed SSD would have taken the platform with it,
+which is precisely what this project's first line says must not be possible. It also
+meant the eleven secrets being collected had nothing to deploy: the workflow did not
+exist on the remote. Pushed, and PR #3 opened into main.
+
+Lesson for whoever reads this next: **check `git ls-remote` before collecting
+credentials.** Setup steps that assume CI can run are wasted until the code is there.
+
+**`platform` was public**, from creation on 25 November until today, though P0.2 claimed
+private. Checked before concluding anything: no private key in any branch's history, no
+service-account JSON, no `.env` — only `.env.example` with demo values, and `dist/`
+untracked. `.gitignore` held. But both owner addresses sit in the rules files, in
+`owners.ts` and in these docs, and they own every account the club has, so the exposure
+was worth closing. Now private.
+
+**Branch protection turned out to be impossible**, not merely undone. GitHub answers
+"Upgrade to GitHub Pro or make this repository public" for a free private repository, and
+environment reviewers are Pro-only there too — so the `production` environment exists and
+gates nothing. Paying breaks non-negotiable 1; going public re-exposes the owner
+addresses. Recorded in OPERATIONS.md section 2 as an accepted gap with what stands in for
+it: the deploy workflow re-runs every check including the rules tests, and the build
+guard refuses emulator settings.
+
+Also done today: Cloudflare subdomain and CI token (P0.5), the two Firebase service
+accounts with deliberately different roles, a fresh backup key pair after the earlier one
+was compromised, and the six `VITE_FB_*` values. All twelve secrets are documented in
+OPERATIONS.md section 2 — which is the first place they have been written down.
+
+Left for an owner, none of which anyone else can do: App Check with reCAPTCHA Enterprise
+(the last of P0.4), 2-step verification on the club Gmail (P0.1), `BACKUP_REPO_TOKEN`,
+the club account as second org owner, and getting the backup private key off the laptop
+into somewhere both owners can reach. P0.6 stays unticked until that last one is true.

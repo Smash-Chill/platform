@@ -15,7 +15,17 @@ screens: it proves the hardest promises (speed, offline, PIN) early.
 ## Phase 0: Accounts (people, no code)
 - [ ] P0.1 Club Gmail with 2-step verification; backup codes reachable by both owners.
 - [x] P0.2 GitHub organization Smash-Chill with two owners; private repositories platform and backup.
-      Outstanding: club account as second org owner; branch protection on main.
+      `platform` was public from creation until 2026-12-01 and is now private, which is
+      what this task always said. Nothing secret had been committed (checked: no private
+      key in any branch, no service-account JSON, only `.env.example`), but both owner
+      addresses were readable, and they own every account the club has.
+      Branch protection on main is **not possible** and is not being pursued: GitHub
+      refuses it on a free private repository ("Upgrade to GitHub Pro or make this
+      repository public"), and paying breaks non-negotiable 1 while going public
+      re-exposes the owner addresses. Environment reviewers are Pro-only here too, so a
+      deploy has no human gate. What stands in for one: the deploy workflow re-runs every
+      check including the rules tests, and refuses any build carrying emulator settings.
+      Outstanding: club account as second org owner.
 - [x] P0.3 Firebase projects snc-dev and snc-prod on Spark, owned by the club Gmail;
       console access for prod limited to owners. Real IDs: snc-dev-aa140, snc-prod-73911
       (see OPERATIONS.md section 1).
