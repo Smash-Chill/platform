@@ -99,3 +99,4 @@ typecheck, lint, build, seed. Keep their names stable; the docs and commands use
 | Auth, roles, PINs, locks, rules files | `docs/SECURITY.md` |
 | Any screen | `docs/UI_SPEC.md` |
 | CI, deploy, backups, event day | `docs/OPERATIONS.md` |
+| Accounts, keys, setting the platform up from nothing | `docs/HANDOVER.md` |
