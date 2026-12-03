@@ -266,12 +266,11 @@ secret, so deferring costs nothing except during the window a form is publicly o
 
 ### What is not protected, and why
 
-Branch protection on main is **not available**: GitHub refuses it on a free private
-repository, and both ways out are worse than going without. Paying for Pro breaks
-non-negotiable 1, and making the repository public to get it back re-exposes the two
-owner addresses that own every account the club has. Environment reviewers on the
-`production` environment are Pro-only on a private repository for the same reason, so the
-environment exists but gates nothing.
+Branch protection on main **is available and is not turned on**. This paragraph used to
+say it was impossible, which was true while `platform` was private — GitHub refuses it on
+free private repositories — and stopped being true the moment the repository went public
+on 1 December 2026. It is now simply an unticked job, not a platform limitation. Same for
+reviewers on the `production` environment. Turn both on; see PLAN P0.2.
 
 So nothing mechanically stops a push straight to main. What stands in its place:
 
@@ -284,6 +283,60 @@ So nothing mechanically stops a push straight to main. What stands in its place:
 
 If the club ever has a GitHub Team plan for another reason, turn branch protection on;
 until then this is a known, accepted gap rather than an oversight.
+
+### Dependency alerts, and how to triage them
+
+Reviewed on 2026-12-03, at 29 open alerts. The count came down to 15 by running
+`npm audit fix` twice, which cleared the one critical and six of the seven highs, plus
+one deliberate override. The method matters more than the number, because this will
+happen again.
+
+**The only question worth asking first is whether the code reaches a browser.** The web
+app depends on `firebase`, `react`, `react-dom`, `react-router` and `qrcode-generator`.
+Everything else in this repository — `firebase-admin`, `firebase-tools`, `eslint`,
+`vitest`, `@firebase/rules-unit-testing` — is a devDependency that runs on a laptop or on
+a GitHub runner and is never served to anyone. Alerts against those are worth fixing, but
+they are not incidents.
+
+Do not take that on trust; prove it against the built bundle:
+
+```bash
+npm run build
+grep -ro "getAuthContext\|faye-websocket\|node-tar\|cross-spawn" apps/web/dist/assets/ | wc -l
+```
+
+Zero means the vulnerable code is not shipped. This is also how a false alarm gets
+retired: `@grpc/grpc-js` looks alarming and the bundle does contain the string `grpc`
+twelve times — every one of them part of `grpcFlowControlWindow`, a settings key the
+browser SDK accepts and ignores. The browser talks WebChannel, not gRPC.
+
+**Ignore what `npm audit` proposes for the highs.** It suggested `firebase@9.14.0` and
+`firebase-tools@13.11.2` — both are *downgrades* of several major versions, offered
+because no advisory has been filed against code that old. Taking them would have been a
+large security regression dressed as a fix. `npm audit fix --force` on this repository is
+always wrong; `npm audit fix` without it is always safe.
+
+One override is recorded in `package.json`:
+
+| Override | Why |
+|---|---|
+| `@grpc/grpc-js: ^1.14.7` | `firebase` pins 1.9.16 for its Node path. `firebase-admin` already wanted 1.14.7, so this only deduplicates, and it clears a high plus a low. Nothing in the browser uses it either way. |
+
+**The five that remain are deliberately left.** All are transitive dependencies of
+`firebase-tools`: `tar` (high), plus `glob`, `minimatch`, `uuid` and
+`@opentelemetry/core`. Clearing the `tar` one needs tar 8, and `firebase-tools` pins
+tar 7, so it would take a forced major override on the library the **production deploy
+path** uses to unpack archives. The exposure being traded away is a malicious tar archive
+reaching the CLI, and the only archives it unpacks are emulator binaries fetched from
+Google's own CDN over HTTPS. Risking the deploy tool to close that is the wrong trade.
+Revisit when `firebase-tools` bumps tar itself, which is the correct place for it to
+happen.
+
+**What actually got fixed is `.github/dependabot.yml`,** which did not exist. Alerts were
+on and updates were off, so nothing ever converged and 29 of them piled up unread. The
+danger in that is not any single advisory; it is that the alert mail stops being read, so
+the first one that does reach a browser arrives as number thirty. Grouped weekly pull
+requests, majors never automatic, browser-reaching packages in a group of their own.
 
 ## 3. Admin management
 

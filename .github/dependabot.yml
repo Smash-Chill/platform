@@ -1,0 +1,66 @@
+version: 2
+
+# Why this file exists.
+#
+# On 2026-12-03 this repository had 29 open Dependabot alerts and had never received a
+# single Dependabot pull request, because alerts are on by default and *updates* are not.
+# Nothing was converging. Twenty-nine alerts on a club platform is worse than it sounds:
+# not one of them reached the browser, so the real damage was that the alert mail had
+# become noise, and the day something genuinely browser-reaching lands it will arrive as
+# alert number thirty and nobody will open it.
+#
+# Everything here is grouped on purpose. One pull request a week that bumps the dev
+# toolchain is a thing a volunteer can review. Fifteen separate pull requests is a thing
+# nobody reviews, which is how we got here.
+
+updates:
+  # npm, from the root manifest. The repository is an npm workspace, so this one entry
+  # covers apps/web and packages/engine as well.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '09:00'
+      timezone: Asia/Kolkata
+    open-pull-requests-limit: 3
+    groups:
+      # Anything that can reach a browser. Kept on its own, and small, because this is
+      # the only group where a vulnerability is a real risk to a player's phone rather
+      # than to a developer's laptop. Review this one properly.
+      browser:
+        patterns:
+          - firebase
+          - react
+          - react-dom
+          - react-router
+          - qrcode-generator
+        update-types:
+          - minor
+          - patch
+      # The toolchain: lint, types, tests, emulators, the deploy CLI. These produce the
+      # overwhelming majority of alerts and none of them ship. One pull request.
+      tooling:
+        dependency-type: development
+        update-types:
+          - minor
+          - patch
+    ignore:
+      # Majors are never automatic here. firebase-tools is the production deploy path and
+      # a firebase major is a migration, not an update; both get done deliberately, by a
+      # person, on a branch, with the emulators and the rules tests run first.
+      - dependency-name: '*'
+        update-types:
+          - version-update:semver-major
+
+  # The actions pinned in .github/workflows. Easy to forget entirely, because nothing
+  # local ever installs them and they are invisible to npm audit.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 2
+    groups:
+      actions:
+        patterns:
+          - '*'

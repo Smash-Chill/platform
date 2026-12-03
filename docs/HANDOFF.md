@@ -1721,3 +1721,52 @@ is not paperwork. It is the only test that could have caught any of these three.
 
 Also recorded in OPERATIONS.md, under "Authorized domains, once (P0.4)", including that
 any future custom domain needs the same treatment on the day it starts serving.
+
+## 2026-12-03 · Twenty-nine dependency alerts, and what they were worth
+
+Went through all 29 open Dependabot alerts. The jump from 12 earlier the same day was
+almost entirely `node-tar`: fourteen new advisories landed at once.
+
+Shape of it: 24 of the 29 were devDependency scope, and the five that GitHub labelled
+runtime were `@grpc/grpc-js` and `websocket-driver`, both reached only through
+`firebase`'s **Node** code paths, which the browser build does not take. Verified against
+the actual built bundle rather than argued about — `faye-websocket`, `websocket-driver`,
+`getAuthContext`, `createSsl`, `ServerCredentials`, `node-tar` and `cross-spawn` all
+occur zero times in `apps/web/dist/assets/`. The twelve `grpc` hits are every one of them
+`grpcFlowControlWindow`, a config key the browser SDK accepts and ignores; the transport
+is WebChannel.
+
+`npm audit fix` run twice, plus one `@grpc/grpc-js: ^1.14.7` override, took it from 23
+npm-audit findings to 15, and from one critical and seven highs to one high.
+
+The trap worth recording: `npm audit` proposed `firebase@9.14.0` and
+`firebase-tools@13.11.2` as the fixes for the high-severity items. Both are **downgrades**
+by several majors, offered only because nobody has filed an advisory against code that
+old. Following that advice would have been a significant regression presented as
+remediation. `npm audit fix --force` is always the wrong command in this repository.
+
+Left five alone, on purpose: `tar` (high), `glob`, `minimatch`, `uuid` and
+`@opentelemetry/core`, all transitives of `firebase-tools`. Clearing `tar` needs tar 8
+against a `^7` pin, so it means forcing a major override on the archive library used by
+the production deploy path, to defend against a malicious archive when the only archives
+it unpacks are emulator binaries from Google's CDN over HTTPS. Not a good trade. It
+belongs upstream.
+
+The actual finding was not any advisory. It was that `.github/dependabot.yml` **did not
+exist**: alerts were on, updates were off, so nothing converged and 29 accumulated with no
+pull request ever raised. Twenty-nine unread alerts is how a repository teaches everyone
+that the alert mail is noise, and the first advisory that does reach a player's phone will
+arrive as number thirty. Added a grouped config — browser-reaching packages in their own
+small group, the toolchain in one weekly pull request, majors never automatic.
+
+Two things found along the way and fixed in passing:
+
+- OPERATIONS.md still claimed branch protection on `main` was *impossible* on the free
+  plan. That was true while the repository was private and stopped being true when it went
+  public on 1 December. A security control documented as unavailable when it is merely
+  switched off is worse than no note at all, because nobody re-checks it. P0.2.
+- A Firebase emulator suite has been running on this machine since **27 November**, six
+  days, holding ports 8080, 9000, 9099 and 4400. `npm run test:rules` therefore cannot
+  start locally and has not been runnable here for six days. CI still runs it on every
+  pull request, so nothing went unverified, but anyone trusting a local green has been
+  trusting nothing. Left the processes alone rather than killing someone else's session.
