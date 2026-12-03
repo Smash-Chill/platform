@@ -1688,3 +1688,36 @@ would not have been noticed.
 
 P7.2 is annotated rather than unticked: the workflow is correct, the credential is
 missing, and no backup of this platform exists yet.
+
+## 2026-12-03 · Admin sign-in has never worked in production
+
+Trying to sign in at `/admin` on the live site gives:
+
+```
+Sign-in did not complete. (auth/unauthorized-domain)
+```
+
+Firebase Auth only permits sign-in from domains on an allow-list. The default list is
+`localhost`, `snc-prod-73911.firebaseapp.com` and `snc-prod-73911.web.app`. The site is
+served by Cloudflare from `snc-web.smashandchill.workers.dev`, which is on none of them,
+so `signInWithPopup` is rejected before Google is ever contacted. Fixed by adding the
+hostname under Authentication > Settings > Authorized domains. No deploy involved.
+
+The uncomfortable part is not the setting. It is that P6.1 was ticked, the unit tests
+pass, the rules tests pass, `/check` is green, the deploy is green, and the entire admin
+surface was unreachable the whole time. The emulators allow `localhost` and so does the
+default list, so every environment anyone had actually exercised was one where this could
+not fail.
+
+That is now the third fault of the same shape in this project: App Check ticked in P6.5
+with no App Check in the code, the deploy service account missing one of six permissions,
+and now this. The common thread is that the repository is only half the system. The other
+half lives in four consoles, nothing in CI can see it, and a green tick on a task that
+spans both is worth exactly as much as whoever ticked it checked.
+
+Practical consequence for the plan: P7.4, the venue dry run, is the only step that
+exercises the real site on real hardware with a real sign-in, and it is still unticked. It
+is not paperwork. It is the only test that could have caught any of these three.
+
+Also recorded in OPERATIONS.md, under "Authorized domains, once (P0.4)", including that
+any future custom domain needs the same treatment on the day it starts serving.

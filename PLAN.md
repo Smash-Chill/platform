@@ -138,6 +138,14 @@ Acceptance: fast on a mid-range phone on 4G; fallback works when live is unavail
 
 ## Phase 6: Admin (FR-ACC-1, 2; FR-SET; FR-REG; FR-PLY; FR-DRW; FR-RES)
 - [x] P6.1 Admin sign-in and "Not an admin" state.
+      The code is right and **sign-in had never once worked in production**, found on
+      2026-12-03: `auth/unauthorized-domain`. Firebase Auth allows sign-in only from
+      domains on its allow-list, which by default covers `localhost` and the two
+      `firebaseapp.com`/`web.app` names — and the site is served from Cloudflare, on none
+      of them. Every test passed because the emulators and `localhost` are allowed.
+      Fixed by adding the hostname in the console; see OPERATIONS.md, "Authorized
+      domains". Nothing in the repository was wrong, and nothing in the repository could
+      have caught it.
 - [x] P6.2 Team page for owners.
 - [x] P6.3 Templates with import and export; BWF and quick club defaults.
 - [x] P6.4 New tournament wizard.

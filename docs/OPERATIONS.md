@@ -191,6 +191,39 @@ any branch's history, no service-account JSON, no `.env` file — only `.env.exa
 demo values, and `dist/` untracked. If that ever stops being true the repository has to go
 private the same day, and the secrets move with it.
 
+### Authorized domains, once (P0.4)
+
+Firebase Auth refuses to sign anyone in from a domain that is not on its allow-list. The
+default list is `localhost`, `snc-prod-73911.firebaseapp.com` and `snc-prod-73911.web.app`
+— and the site is hosted on **Cloudflare**, on none of those. So the live site must have
+its hostname added by hand, once per project:
+
+Firebase console > Authentication > Settings > Authorized domains > Add domain:
+
+```
+snc-web.smashandchill.workers.dev
+```
+
+Hostname only: no scheme, no trailing slash, no path. It applies immediately, with no
+deploy and nothing to rebuild. `snc-dev` needs nothing, because development runs on
+`localhost`, which is allowed by default. Any future custom domain needs adding here too,
+on the day it starts serving.
+
+Missing it looks like this, in the browser, on an otherwise healthy site:
+
+```
+Sign-in did not complete. (auth/unauthorized-domain)
+```
+
+This bit on 2026-12-03, and it is worth understanding how it survived a ticked P6.1.
+`signInWithPopup` works perfectly against the emulators and on `localhost`, because
+`localhost` is on the default list. Every test passed, the code was right, and admin
+sign-in had still never once worked in production. It is the same shape as the App Check
+miss below: nothing is wrong with the repository, and the console was never finished.
+Neither a unit test nor a rules test can catch this class of fault, because the setting
+does not live in the repository. Only signing in to the deployed site catches it — which
+is why P7.4, the venue dry run, is not optional paperwork.
+
 ### Setting App Check up, once (P0.4)
 
 The app side is already written and needs nothing further. `appCheck.ts` starts App Check
