@@ -224,6 +224,35 @@ Neither a unit test nor a rules test can catch this class of fault, because the 
 does not live in the repository. Only signing in to the deployed site catches it — which
 is why P7.4, the venue dry run, is not optional paperwork.
 
+### The Dynamic Links warning, which does not apply (assessed 2026-12-03)
+
+The Firebase console shows a warning that Firebase Dynamic Links is shutting down and
+that two Authentication features stop working with it: **email link sign-in for mobile
+apps**, and **Cordova OAuth for web apps**. It is urgent-sounding, it says the deprecation
+window has already closed, and it is shown to every project rather than because anything
+in this one was detected.
+
+It needs no action here, and that was checked rather than assumed:
+
+- Email link sign-in is not used. `sendSignInLinkToEmail`, `signInWithEmailLink`,
+  `isSignInWithEmailLink` and `actionCodeSettings` occur nowhere in the repository.
+- There is no Cordova, Capacitor or Ionic, and no native app of any kind. The platform is
+  a PWA. The three `cordova` strings in the built bundle are Firebase SDK feature
+  detection — `window.cordova || window.phonegap || window.PhoneGap`, which is false in a
+  browser — plus a platform-name `switch` and a telemetry flag.
+- The whole auth surface is `signInWithPopup` with `GoogleAuthProvider`,
+  `signInAnonymously` and `signOut`.
+
+The point most worth keeping, because it is the natural thing to fear: **web OAuth never
+used Dynamic Links.** Both `signInWithPopup` and `signInWithRedirect` complete through the
+`/__/auth/handler` endpoint on the project's `firebaseapp.com` auth domain. Dynamic Links
+only ever carried the return trip back into a *native mobile* app. Google sign-in on the
+web is unaffected by the shutdown.
+
+If email link sign-in is ever wanted — for admins without a Google account, say — it needs
+a different mechanism now, and that is a design decision for DECISIONS.md, not a console
+toggle.
+
 ### Setting App Check up, once (P0.4)
 
 The app side is already written and needs nothing further. `appCheck.ts` starts App Check

@@ -1770,3 +1770,33 @@ Two things found along the way and fixed in passing:
   start locally and has not been runnable here for six days. CI still runs it on every
   pull request, so nothing went unverified, but anyone trusting a local green has been
   trusting nothing. Left the processes alone rather than killing someone else's session.
+
+## 2026-12-03 · The Dynamic Links warning is not ours
+
+The Firebase console is warning that Firebase Dynamic Links is shutting down and will take
+email link sign-in for mobile apps and Cordova OAuth for web apps with it, with the
+deprecation window already closed. Assessed: it does not apply to this platform.
+
+Email link sign-in is not used anywhere — no `sendSignInLinkToEmail`,
+`signInWithEmailLink`, `isSignInWithEmailLink` or `actionCodeSettings` in the repository.
+There is no Cordova, Capacitor or Ionic and no native app; this is a PWA. The entire auth
+surface is `signInWithPopup` with `GoogleAuthProvider`, `signInAnonymously` and `signOut`.
+The three `cordova` strings that do appear in the built bundle are SDK feature detection
+(`window.cordova || window.phonegap || window.PhoneGap`, false in a browser), a
+platform-name `switch`, and a telemetry flag.
+
+The part worth remembering, because it is the thing that looks frightening: **web OAuth
+never used Dynamic Links at all.** `signInWithPopup` and `signInWithRedirect` both complete
+via `/__/auth/handler` on the project's `firebaseapp.com` auth domain. Dynamic Links only
+ever carried the return trip into a native mobile app. Nothing about Google sign-in on the
+web changes.
+
+Recorded in OPERATIONS.md rather than just answered, because the banner will sit in that
+console until the shutdown and the next person to read it will have the same fright. A
+warning assessed once and written down costs nothing; the same warning assessed three
+times by three people is how a project loses faith in its own documentation.
+
+Worth pairing with it: confirm Authentication > Sign-in method lists only Google and
+Anonymous, per SECURITY.md section 1. An enabled-but-unused provider is attack surface
+bought for nothing, and it is the likeliest reason a project sees auth banners about
+features it does not use.
