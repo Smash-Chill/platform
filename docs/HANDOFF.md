@@ -1648,3 +1648,43 @@ exactly like a successful backup.
 **README.md** now opens with how to reach the live site — which URL, who signs in and who
 does not, what to open on the TV, how referees claim a court — and points at HANDOVER.md.
 CLAUDE.md's doc table lists it too.
+
+## 2026-12-03 · The first backup run failed, and why it now uses a deploy key
+
+The nightly backup fired for the first time at 14:00 IST and failed in eight seconds:
+
+```
+Check out the backup repository
+##[error]Input required and not supplied: token
+```
+
+That is what an unset secret looks like in `actions/checkout` — it is handed the empty
+string and refuses rather than cloning anonymously. `BACKUP_REPO_TOKEN` had never been
+created. The run died at step 2 of 7, before `npm ci`, so it read nothing from production
+and wrote nothing anywhere. `Smash-Chill/backup` is fine: private, created 25 November,
+still empty.
+
+Replaced the planned personal access token with a **deploy key** on the backup repository,
+and renamed the secret to `BACKUP_REPO_SSH_KEY` to match. A PAT would have worked today
+and then expired inside a year, failing with this same opaque message long after anyone
+remembered creating it — which is precisely the kind of decay HANDOVER.md exists to
+prevent. A deploy key never expires, belongs to the repository rather than to a person,
+and can reach exactly one repository if it leaks.
+
+Two things worth recording for whoever reads this next:
+
+- The public half must be added **with write access ticked**. Unticked, the job clones
+  happily and then fails on `git push` minutes later, which is a far more confusing
+  failure than today's.
+- `BACKUP_PUBLIC_KEY` may still hold the key pair that was replaced on 1 December. GitHub
+  never shows a secret's value back, so this cannot be checked — only overwritten. Doing
+  that is harmless if it was already right, and the alternative is backups encrypted to a
+  key nobody holds, which looks like success and only surfaces at restore time. Overwrite
+  it; do not try to verify it.
+
+`docs/HANDOFF.md` was also sitting deleted in the working tree, uncommitted, with no
+record of why. Restored from HEAD. Nothing was lost, but it is the one file whose absence
+would not have been noticed.
+
+P7.2 is annotated rather than unticked: the workflow is correct, the credential is
+missing, and no backup of this platform exists yet.

@@ -70,7 +70,7 @@ read them back; you can only replace them. Thirteen:
 | `FIREBASE_SERVICE_ACCOUNT` | JSON key, deploys rules and indexes | Cloud console → Service Accounts → `github-deploy` → Keys |
 | `FIREBASE_BACKUP_SERVICE_ACCOUNT` | JSON key, **read-only**, nightly backup | Same, but `github-backup` |
 | `BACKUP_PUBLIC_KEY` | Encrypts private data in backups | `npm run backup:keys` — see the warning below |
-| `BACKUP_REPO_TOKEN` | Lets the backup job commit to the backup repo | Fine-grained PAT, Smash-Chill, `backup` repo only, Contents read and write |
+| `BACKUP_REPO_SSH_KEY` | Lets the backup job commit to the backup repo | Private half of a deploy key on the `backup` repo. Never expires; regenerate with `ssh-keygen -t ed25519` |
 | `VITE_FB_*` (six) | Which Firebase project the build points at | Firebase console → Project settings → Your apps → Config |
 | `VITE_FB_APPCHECK_KEY` | reCAPTCHA Enterprise site key | Optional; see section 7 |
 

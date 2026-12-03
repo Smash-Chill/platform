@@ -177,6 +177,15 @@ using only the UI.
       first was unreadable until `--debug` was made permanent on that step; the second now
       has a test that catches it before a deploy can.
 - [x] P7.2 Daily backup workflow with encryption of private data.
+      Written and tested, but **it has never once completed**. The first scheduled run,
+      on 2026-12-03 at 14:00 IST, failed eight seconds in: `BACKUP_REPO_SSH_KEY` did not
+      exist, so `actions/checkout` was handed an empty string and refused with
+      `Input required and not supplied: token`. It read nothing from production and wrote
+      nothing. It will fail the same way every day until the deploy key is in place
+      (OPERATIONS.md, "The backup deploy key").
+      Leaving this ticked would be the P6.5 mistake again — a tick that is true of the
+      code and false of the thing that mattered — so read it as: the workflow is correct,
+      the credential is missing, and no backup of this platform exists yet.
 - [x] P7.3 Restore script, rehearsed on the emulators by `npm run restore:rehearse`.
       Rehearse on snc-dev too once P0.4 and the service accounts exist.
 - [ ] P7.4 Venue dry run following OPERATIONS.md section 6; fix every issue found.

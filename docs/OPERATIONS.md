@@ -114,7 +114,7 @@ Thirteen secrets, under Settings > Secrets and variables > Actions. They belong 
 | `FIREBASE_SERVICE_ACCOUNT` | JSON key for `github-deploy@snc-prod-73911.iam.gserviceaccount.com` |
 | `FIREBASE_BACKUP_SERVICE_ACCOUNT` | JSON key for `github-backup@snc-prod-73911.iam.gserviceaccount.com` |
 | `BACKUP_PUBLIC_KEY` | `snc-backup-public.pem` from `npm run backup:keys` |
-| `BACKUP_REPO_TOKEN` | Fine-grained PAT, Smash-Chill, `backup` repository only, Contents read and write |
+| `BACKUP_REPO_SSH_KEY` | Private half of the `backup` repository deploy key; see "The backup deploy key" below |
 | `VITE_FB_*` (six) | Firebase console, snc-prod-73911, Project settings, Your apps, Config |
 | `VITE_FB_APPCHECK_KEY` | reCAPTCHA Enterprise site key; optional, see App Check below |
 
@@ -134,6 +134,34 @@ it and the backups with it.
 
 A service-account JSON cannot be downloaded twice. If one is lost, delete that key in the
 Cloud console and add a new one; do not try to recover it.
+
+### The backup deploy key (P0.6)
+
+The backup job checks out a **second** repository, `Smash-Chill/backup`, and commits the
+day's data to it. A workflow's built-in `GITHUB_TOKEN` is scoped to the repository it runs
+in, so it cannot write there, and the job needs a credential of its own.
+
+That credential is a **deploy key**: an SSH key pair registered on the backup repository
+with write access. Generate it once, on a machine you trust, and never in the repository:
+
+```bash
+ssh-keygen -t ed25519 -N "" -C "snc-backup-deploy" -f snc-backup-deploy
+```
+
+- The **public** half, `snc-backup-deploy.pub`, goes to the *backup* repository: Settings >
+  Deploy keys > Add deploy key, **Allow write access ticked**. Without that tick the job
+  clones and then fails on push, several minutes in rather than immediately.
+- The **private** half, `snc-backup-deploy` (no extension), becomes `BACKUP_REPO_SSH_KEY`
+  on the *platform* repository. Paste the whole file, `BEGIN` and `END` lines included.
+
+A deploy key rather than a personal access token, for three reasons. It never expires, so
+it cannot fail a year later in a way nobody connects to a token nobody remembers making.
+It belongs to the repository rather than to a person, so it survives that person leaving,
+which is the whole point of this document. And it can reach exactly one repository, so a
+leak costs the club its backup history and nothing else.
+
+If this ever needs replacing, generate a new pair, add the new public half, confirm one
+backup run succeeds, and only then delete the old deploy key.
 
 ### Why `platform` is public
 
