@@ -166,12 +166,25 @@ Acceptance: a non-developer admin runs a full mock tournament from creation to c
 using only the UI.
 
 ## Phase 7: Operations and handover (FR-OPS)
-- [ ] P7.1 Deploy workflow to Cloudflare and snc-prod on merge to main.
+- [x] P7.1 Deploy workflow to Cloudflare and snc-prod on merge to main.
+      **Deployed for real on 2026-12-01**, not merely written: Firestore rules released to
+      `cloud.firestore`, four indexes `READY`, Realtime Database rules released, and the
+      Cloudflare build verified from the served bundle to contain `snc-prod-73911` and zero
+      occurrences of `demo-snc`. Live at https://snc-web.smashandchill.workers.dev.
+      Took three attempts. Two separate faults, both recorded in HANDOFF.md: the deploy
+      service account was missing `firebasedatabase.instances.update`, and
+      `firestore.indexes.json` declared a single-field index that Firestore rejects. The
+      first was unreadable until `--debug` was made permanent on that step; the second now
+      has a test that catches it before a deploy can.
 - [x] P7.2 Daily backup workflow with encryption of private data.
 - [x] P7.3 Restore script, rehearsed on the emulators by `npm run restore:rehearse`.
       Rehearse on snc-dev too once P0.4 and the service accounts exist.
 - [ ] P7.4 Venue dry run following OPERATIONS.md section 6; fix every issue found.
 - [ ] P7.5 Handover checklist in OPERATIONS.md section 8 complete.
+      `docs/HANDOVER.md` now exists: accounts, where every key lives, setting the platform
+      up from nothing, and the known gaps written down rather than left to be rediscovered.
+      The checklist itself is still an owner's to complete — it asks for things only people
+      can do, including two admins having run a full event.
 
 Acceptance: two non-developer admins can run an event and restore a backup with an owner.
 

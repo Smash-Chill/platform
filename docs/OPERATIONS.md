@@ -337,6 +337,9 @@ End of day:
 
 ## 8. Handover checklist
 
+The full account, key and setup-from-scratch guide for a new owner is **`HANDOVER.md`**.
+This is the short list that says whether a handover is actually finished.
+
 - [ ] Two admins (not developers) have run a full event.
 - [ ] Admin walkthrough video saved in the club drive.
 - [ ] Both owners can sign in to GitHub, Firebase and Cloudflare.

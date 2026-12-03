@@ -1619,3 +1619,32 @@ Removed. Two things added so it cannot come back:
 Worth noting about the deploy's shape: rules and indexes go up in one `firebase deploy`,
 so a bad index aborts it **after** the rules have been written. The two are not atomic,
 and a failed deploy can leave prod with new rules and old indexes.
+
+## 2026-12-02 · the deploy is green, and there is a handover document
+**P7.1 is done for real.** The third attempt deployed everything: Firestore rules released
+to `cloud.firestore`, four indexes `READY`, Realtime Database rules released, `Deploy
+complete!`. Verified from the served bundle rather than trusted: it contains
+`snc-prod-73911` and zero `demo-snc`. snc-prod is out of locked mode and the site at
+https://snc-web.smashandchill.workers.dev is a working application.
+
+An incidental confirmation that the index fix was right: the index listing in that run
+shows the `__default__` field config carrying automatic ASCENDING, DESCENDING and CONTAINS
+indexes, which is exactly why `auditLog.at` never needed declaring.
+
+**`docs/HANDOVER.md`** is new, written for someone handed the club Gmail password and
+nothing else: what they are inheriting, where every one of the thirteen secrets comes from,
+why there are two Firebase service accounts and why the backup one is read-only, how to set
+a dev machine up, how to rebuild the whole platform from nothing in the order that works,
+how a deploy works and that rules and indexes are **not** atomic, how to rehearse a restore
+— and a section of **known gaps deliberately accepted**, because an undocumented gap gets
+rediscovered as a crisis. The gaps named are the declined 2-step verification, the unshared
+backup codes, App Check being off, no branch protection, and the public repository.
+
+It is honest about the thing nobody can verify from a transcript: whether the backup
+private key actually reached a shared location, and whether `BACKUP_PUBLIC_KEY` still holds
+an older key. It says to check before trusting any backup, because a key mismatch looks
+exactly like a successful backup.
+
+**README.md** now opens with how to reach the live site — which URL, who signs in and who
+does not, what to open on the TV, how referees claim a court — and points at HANDOVER.md.
+CLAUDE.md's doc table lists it too.
