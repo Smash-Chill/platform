@@ -1,5 +1,5 @@
 # Smash and Chill Tournament Platform
-
+# Initial Draft
 Live badminton scoring, tournament management and player history for the Smash and
 Chill club in Chennai. Runs at zero cost on free tiers and is designed to keep working
 after the original developers leave.
