@@ -14,6 +14,9 @@ const FALLBACK_SLIDES: readonly HeroCarouselSlide[] = [
   { src: '/assets/five.png', alt: 'Badminton player serving' },
   { src: '/assets/six.png', alt: 'Badminton doubles match' },
   { src: '/assets/seven.png', alt: 'Badminton tournament celebration' },
+  { src: '/assets/eight.png', alt: 'Badminton tournament action' },
+  { src: '/assets/nine.png', alt: 'Badminton players on court' },
+  { src: '/assets/ten.png', alt: 'Badminton match highlight' },
 ];
 
 const importedAssets = import.meta.glob('../assets/*.png', {

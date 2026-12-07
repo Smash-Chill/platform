@@ -68,14 +68,14 @@ export function ClubHome() {
 
   return (
     <section className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
-      <div className="animate-fade-up relative overflow-hidden rounded-[2rem] border border-brand/25 bg-gradient-to-br from-teal/70 via-surface-2 to-surface-2 p-6 shadow-[0_20px_70px_rgba(8,88,88,0.2)] sm:p-10">
+      <div className="animate-fade-up relative overflow-hidden rounded-[2rem] border border-brand/25 bg-gradient-to-br from-teal/70 via-surface-2 to-surface-2 p-4 shadow-[0_20px_70px_rgba(8,88,88,0.2)] sm:p-5">
         <div className="absolute -right-20 -top-24 size-64 rounded-full bg-brand/10 blur-3xl" />
         <span className="hero-shuttlecock" aria-hidden="true">🏸</span>
-        <div className="relative grid gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
+        <div className="relative grid gap-4 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
           <div>
             <div className="flex items-center gap-5">
-              <div className="hero-logo-ring animate-float">
-                <Logo size={112} />
+              <div className="hero-logo-ring animate-float p-1.5">
+                <Logo size={72} />
               </div>
               <div className="min-w-0">
                 <p className="mb-1 text-xs font-bold tracking-[0.2em] text-brand uppercase">{t('home.heroEyebrow')}</p>
@@ -85,7 +85,7 @@ export function ClubHome() {
                 <p className="mt-2 text-base text-muted sm:text-lg">{t('app.tagline')}</p>
               </div>
             </div>
-            <p className="mt-7 max-w-xl text-lg leading-relaxed text-text/80 sm:text-xl">{t('home.heroDescription')}</p>
+            <p className="mt-3 max-w-xl text-lg leading-relaxed text-text/80 sm:text-xl">{t('home.heroDescription')}</p>
           </div>
           <div className="grid w-full max-w-md grid-cols-2 gap-3">
             <HeroStat value={t('home.stats.tournamentsValue')} label={t('home.stats.tournaments')} />
@@ -212,7 +212,7 @@ function HeroStat({
   readonly label: string;
 }) {
   return (
-    <div className="glass-card flex min-h-28 flex-col justify-center rounded-2xl border p-4 transition-all duration-250 hover:scale-[1.02] hover:border-brand/40">
+    <div className="glass-card flex min-h-24 flex-col justify-center rounded-2xl border p-3 transition-all duration-250 hover:scale-[1.02] hover:border-brand/40">
       <p className="text-2xl font-black tracking-tight text-brand sm:text-3xl">{value}</p>
       <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-muted">{label}</p>
     </div>
