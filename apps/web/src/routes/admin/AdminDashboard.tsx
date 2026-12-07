@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import type { Tournament } from '@snc/engine';
 import { AdminGate } from '../../components/AdminGate.tsx';
 import { col } from '../../data/firestore.ts';
+import { startTournament } from '../../data/control.ts';
 import { useT } from '../../i18n/index.tsx';
 
 interface Row {
@@ -13,13 +14,15 @@ interface Row {
 
 /** Admin dashboard (P6.1, UI_SPEC.md section 4). */
 export function AdminDashboard() {
-  return <AdminGate>{(session) => <Dashboard role={session.role} />}</AdminGate>;
+  return <AdminGate>{(session) => <Dashboard role={session.role} email={session.email} />}</AdminGate>;
 }
 
-function Dashboard({ role }: { readonly role: string }) {
+function Dashboard({ role, email }: { readonly role: string; readonly email: string }) {
   const t = useT();
   const [tournaments, setTournaments] = useState<readonly Row[]>([]);
   const [pending, setPending] = useState<number | null>(null);
+  const [starting, setStarting] = useState<string | null>(null);
+  const [startFailure, setStartFailure] = useState<string | null>(null);
 
   useEffect(
     () =>
@@ -43,6 +46,32 @@ function Dashboard({ role }: { readonly role: string }) {
 
   const byStatus = (status: Tournament['status']) =>
     tournaments.filter((row) => row.data.status === status);
+
+  /**
+   * Starts a tournament, which closes entries whatever the configured deadline said.
+   *
+   * Confirmed first, and the confirmation names both effects, because the second one
+   * surprises people: an admin pressing "Start" is not expecting the public form to shut.
+   * It has to, though — see startTournament for why the deadline moves rather than the
+   * status alone.
+   */
+  async function start(row: Row) {
+    if (!window.confirm(t('admin.start.confirm', { name: row.data.name }))) return;
+    setStartFailure(null);
+    setStarting(row.id);
+    try {
+      await startTournament({
+        tournamentId: row.id,
+        adminEmail: email,
+        currentVersion: row.data.version,
+      });
+    } catch (error) {
+      console.error('Could not start the tournament', error);
+      setStartFailure(t('admin.start.failed'));
+    } finally {
+      setStarting(null);
+    }
+  }
 
   return (
     <section className="mx-auto w-full max-w-5xl px-4 py-6">
@@ -75,6 +104,12 @@ function Dashboard({ role }: { readonly role: string }) {
           <Link to={`/admin/t/${current.id}/entries`} className="underline">
             {t('admin.pendingRegistrations', { count: pending })}
           </Link>
+        </p>
+      )}
+
+      {startFailure !== null && (
+        <p role="alert" className="mt-4 rounded-2xl border border-line bg-surface-2 p-4">
+          {startFailure}
         </p>
       )}
 
@@ -120,6 +155,22 @@ function Dashboard({ role }: { readonly role: string }) {
                     >
                       {t('admin.viewPublic')}
                     </Link>
+                    {/*
+                      Starting is what makes courts claimable: the referee screen finds
+                      them with where('status','==','running'), so before this exists no
+                      court can be claimed and nothing can be scored. Offered on anything
+                      not already running or closed.
+                    */}
+                    {row.data.status !== 'running' && row.data.status !== 'completed' && (
+                      <button
+                        type="button"
+                        disabled={starting === row.id}
+                        onClick={() => void start(row)}
+                        className="inline-flex min-h-10 items-center rounded-lg border border-white bg-brand px-3 font-semibold text-brand-ink disabled:opacity-60"
+                      >
+                        {starting === row.id ? t('admin.start.busy') : t('admin.start.action')}
+                      </button>
+                    )}
                   </span>
                 </li>
               ))}

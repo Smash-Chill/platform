@@ -1888,3 +1888,46 @@ That makes three faults of this shape now, with App Check and the authorized dom
 they share a cause: the things that broke were never exercised end to end. P7.4 is still
 unticked. This one was found by an owner trying to run a draw, which is the cheapest
 version of that discovery we are going to get.
+
+## 2026-12-07 · A tournament could never be started, so nothing could ever be played
+
+Asked for "a button to start the tournament irrespective of deadline time". Investigating
+it turned up something larger: there was no way to start a tournament **at all**, and the
+entire live path was therefore unreachable in production.
+
+`AdminTournamentNew` creates a tournament as `registration`. Nothing in the application
+ever moved it on; `draft`, `draw` and `running` were unreachable states. Meanwhile
+`useRunningTournaments` — the only way the referee screen discovers anything — queries
+`where('status', '==', 'running')`. So `options` was always empty, `chosen` was always
+undefined, `courts` was always `[]`, and the court buttons render behind
+`{courts.length > 0 && ...}`. No court could be selected, no claim could be made, no match
+could be started, and no score could be written.
+
+The message a referee saw was `'ref.claim.noTournaments'`: "No tournament is running right
+now. Ask an admin to start one." It instructed them to ask an admin to do something no
+admin could do.
+
+It worked throughout development because `scripts/seed.mjs:174` writes `status: 'running'`
+directly. The only code that ever produced a running tournament was the demo seed, and the
+emulators were the only place anyone had claimed a court.
+
+Added `startTournament` in `data/control.ts` and a Start button on each dashboard row that
+is not already running or completed. It sets `status: 'running'` and pulls
+`registrationClosesAt` in to now, bumps the version and writes an audit entry, all in one
+batch. `tournamentStart` is a new audit action, deliberately distinct from `start`, which
+means a referee starting a *match*.
+
+Both fields move together on purpose. `Register.tsx` already hides the public form unless
+the status is `registration`, so starting closes it on screen either way — but the rules
+permit a create anywhere inside the window regardless of status, and the UI is not a
+security boundary. Moving the deadline is what makes the rules agree with the screen, and
+there is a rules test asserting a public create is refused afterwards. Players who miss it
+are not stranded: the closed form already points at a walk-in, and entries have no time
+gate, which is why walk-ins were never affected by any of this.
+
+This is the fourth fault of the same shape, after App Check, the authorized domain and the
+draw lock. All four passed every automated check. All four worked in development and had
+never worked in production. The common thread is now unmistakable: the seed script and the
+emulators construct states that the application itself cannot reach, so testing against
+them proves the code can *read* a valid state, never that it can *create* one. P7.4 remains
+the only task that would have caught any of them.
