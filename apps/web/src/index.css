@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
 @import 'tailwindcss';
 
 /*
@@ -40,6 +41,7 @@
 
   /* Referee tap targets are at least 64px tall (CLAUDE.md conventions). */
   --spacing-tap: 4rem;
+  --font-sans: 'Inter', 'Segoe UI', sans-serif;
 }
 
 html {
@@ -50,9 +52,103 @@ html {
   background: var(--color-surface);
 }
 
+* {
+  box-sizing: border-box;
+}
+
 body {
+  position: relative;
+  min-width: 320px;
   background: var(--color-surface);
   color: var(--color-text);
+  font-family: var(--font-sans);
+  letter-spacing: -0.01em;
+}
+
+body::before {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  content: '';
+  opacity: 0.16;
+  background:
+    linear-gradient(90deg, transparent 49.8%, rgba(198, 255, 0, 0.42) 50%, transparent 50.2%),
+    linear-gradient(0deg, transparent 49.8%, rgba(198, 255, 0, 0.32) 50%, transparent 50.2%),
+    linear-gradient(90deg, transparent 24.9%, rgba(16, 163, 163, 0.35) 25%, transparent 25.1%),
+    linear-gradient(0deg, transparent 24.9%, rgba(16, 163, 163, 0.35) 25%, transparent 25.1%);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+  mask-image: linear-gradient(to bottom, black, transparent 78%);
+}
+
+body::after {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  content: '';
+  background:
+    radial-gradient(circle at 8% 8%, rgba(198, 255, 0, 0.08), transparent 25rem),
+    radial-gradient(circle at 90% 30%, rgba(8, 88, 88, 0.16), transparent 28rem);
+}
+
+button:not(:disabled),
+a.inline-flex {
+  transition:
+    background-color 250ms ease,
+    border-color 250ms ease,
+    box-shadow 250ms ease,
+    color 250ms ease,
+    transform 250ms ease;
+}
+
+button:not(:disabled):hover,
+a.inline-flex:hover {
+  transform: scale(1.02);
+}
+
+a:not(.inline-flex) {
+  position: relative;
+  transition: color 250ms ease;
+}
+
+a:not(.inline-flex)::after {
+  position: absolute;
+  right: 0.25rem;
+  bottom: 0;
+  left: 0.25rem;
+  height: 1px;
+  content: '';
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 250ms ease;
+}
+
+a:not(.inline-flex):hover::after,
+a:not(.inline-flex):focus-visible::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
+.nav-active {
+  position: relative;
+}
+
+.nav-active::after {
+  position: absolute;
+  right: 0.7rem;
+  bottom: 0;
+  left: 0.7rem;
+  height: 2px;
+  content: '';
+  background: var(--color-brand);
+  box-shadow: 0 0 12px rgb(198 255 0 / 80%);
+}
+
+::selection {
+  background: var(--color-brand);
+  color: var(--color-brand-ink);
 }
 
 /*
@@ -97,6 +193,100 @@ select option {
   outline: 2px solid var(--color-brand);
   outline-offset: 2px;
   border-radius: 0.5rem;
+}
+
+@keyframes snc-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes snc-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-7px) rotate(2deg);
+  }
+}
+
+.animate-fade-up {
+  animation: snc-fade-up 500ms ease-out both;
+}
+
+.animate-float {
+  animation: snc-float 4s ease-in-out infinite;
+}
+
+@keyframes snc-slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-slide-in {
+  animation: snc-slide-in 220ms ease-out both;
+}
+
+.hero-logo-ring {
+  display: grid;
+  width: fit-content;
+  padding: 0.55rem;
+  border: 1px solid color-mix(in srgb, var(--color-brand) 70%, transparent);
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgb(198 255 0 / 18%), rgb(8 88 88 / 32%) 48%, transparent 72%);
+  box-shadow:
+    0 0 0 8px rgb(198 255 0 / 5%),
+    0 0 48px rgb(198 255 0 / 24%),
+    inset 0 0 24px rgb(198 255 0 / 12%);
+}
+
+.hero-shuttlecock {
+  position: absolute;
+  top: 1.5rem;
+  right: 7%;
+  font-size: clamp(3rem, 9vw, 6rem);
+  opacity: 0.18;
+  filter: drop-shadow(0 0 20px rgb(198 255 0 / 30%));
+  animation: snc-float 5s ease-in-out infinite;
+  transform: rotate(22deg);
+}
+
+.glass-card {
+  border-color: color-mix(in srgb, var(--color-line) 75%, var(--color-teal));
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--color-surface-2) 88%, white 12%),
+    color-mix(in srgb, var(--color-surface-2) 94%, var(--color-teal) 6%)
+  );
+  box-shadow:
+    0 16px 40px rgb(0 0 0 / 18%),
+    inset 0 1px rgb(255 255 255 / 4%);
+  backdrop-filter: blur(14px);
+  transition:
+    border-color 250ms ease,
+    box-shadow 250ms ease,
+    transform 250ms ease;
+}
+
+.glass-card:hover {
+  border-color: color-mix(in srgb, var(--color-brand) 42%, var(--color-line));
+  box-shadow:
+    0 22px 52px rgb(0 0 0 / 28%),
+    0 0 28px rgb(198 255 0 / 8%),
+    inset 0 1px rgb(255 255 255 / 6%);
+  transform: scale(1.02);
 }
 
 /* A number that changes constantly should not make the layout jitter. */
@@ -149,7 +339,11 @@ select option {
 /* Someone who has asked for less motion gets the colour without the movement. */
 @media (prefers-reduced-motion: reduce) {
   .live-dot,
-  .live-card {
+  .live-card,
+  .animate-fade-up,
+  .animate-float,
+  .hero-shuttlecock,
+  .animate-slide-in {
     animation: none;
   }
 }

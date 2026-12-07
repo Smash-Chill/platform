@@ -16,9 +16,10 @@ type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 type Size = 'md' | 'lg' | 'tap';
 
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-brand text-brand-ink hover:bg-brand/90 font-semibold',
-  secondary: 'bg-surface-3 text-text hover:bg-line border border-line',
-  ghost: 'text-text hover:bg-surface-2 border border-transparent',
+  primary:
+    'bg-brand text-brand-ink hover:bg-brand/90 font-semibold shadow-[0_0_24px_rgba(198,255,0,0.2)] hover:shadow-[0_0_34px_rgba(198,255,0,0.38)]',
+  secondary: 'bg-surface-3/80 text-text hover:bg-line border border-line hover:border-brand/40',
+  ghost: 'text-text hover:bg-surface-2 border border-transparent hover:border-line',
   danger: 'bg-danger/15 text-danger border border-danger/40 hover:bg-danger/25',
 };
 
@@ -29,7 +30,7 @@ const SIZES: Record<Size, string> = {
 };
 
 const base =
-  'inline-flex items-center justify-center gap-2 rounded-xl transition-colors ' +
+  'inline-flex items-center justify-center gap-2 rounded-xl transition-all duration-250 hover:scale-[1.02] ' +
   'disabled:opacity-40 disabled:pointer-events-none';
 
 export function Button({
@@ -66,7 +67,7 @@ export function ButtonLink({
 }
 
 const control =
-  'w-full rounded-xl border border-line bg-surface-2 px-3 text-text placeholder:text-muted ' +
+  'w-full rounded-xl border border-line bg-surface-2/80 px-3 text-text placeholder:text-muted transition-colors focus:border-brand/60 ' +
   'min-h-12';
 
 export function Input({ className = '', ...rest }: InputHTMLAttributes<HTMLInputElement>) {
@@ -118,7 +119,9 @@ export function Card({
   readonly children: ReactNode;
 }) {
   return (
-    <div className={`rounded-2xl border border-line bg-surface-2 p-4 ${className}`}>{children}</div>
+    <div className={`glass-card animate-fade-up rounded-2xl border p-4 ${className}`}>
+      {children}
+    </div>
   );
 }
 
@@ -183,7 +186,7 @@ export function SectionTitle({ children }: { readonly children: ReactNode }) {
 /** What a screen shows when there is nothing yet: never a blank area (UI_SPEC.md). */
 export function Empty({ children }: { readonly children: ReactNode }) {
   return (
-    <div className="rounded-2xl border border-dashed border-line px-4 py-6 text-center text-muted">
+    <div className="rounded-2xl border border-dashed border-line bg-surface-2/50 px-4 py-6 text-center text-muted">
       {children}
     </div>
   );
@@ -233,7 +236,7 @@ export function Logo({ size = 36 }: { readonly size?: number }) {
       alt="Smash and Chill"
       width={size}
       height={size}
-      className="rounded-full border border-line object-cover"
+      className="rounded-full border border-brand/40 bg-surface-2 object-cover object-center shadow-[0_0_24px_rgba(192,248,0,0.12)]"
       style={{ width: size, height: size }}
     />
   );

@@ -25,17 +25,17 @@ export function AdminLayout() {
       <a href="#main" className="sr-only focus:not-sr-only">
         {t('nav.skipToContent')}
       </a>
-      <header className="sticky top-0 z-10 border-b border-line bg-surface/90 backdrop-blur">
-        <div className="mx-auto flex w-full max-w-5xl items-center gap-3 px-4 py-3">
+      <header className="sticky top-0 z-10 border-b border-line/80 bg-surface/75 backdrop-blur-xl">
+        <div className="mx-auto flex w-full max-w-6xl items-center gap-3 px-4 py-3 sm:px-6">
           <Link to="/admin" className="flex min-w-0 items-center gap-2.5">
             <Logo size={30} />
             <span className="truncate font-bold tracking-tight">{t('app.name')}</span>
           </Link>
-          <Link to="/" className="ml-auto text-sm text-muted hover:text-text">
+          <Link to="/" className="ml-auto rounded-lg px-3 py-2 text-sm text-muted transition-colors hover:bg-surface-2 hover:text-text">
             {t('nav.publicSite')}
           </Link>
         </div>
-        <nav aria-label={t('nav.admin')} className="mx-auto w-full max-w-5xl overflow-x-auto px-4">
+        <nav aria-label={t('nav.admin')} className="mx-auto w-full max-w-6xl overflow-x-auto px-4 sm:px-6">
           <ul className="flex min-w-max gap-1 pb-2">
             {LINKS.map((link) => (
               <li key={link.to}>
@@ -43,8 +43,10 @@ export function AdminLayout() {
                   to={link.to}
                   end={link.end}
                   className={({ isActive }) =>
-                    `inline-flex min-h-10 items-center rounded-lg px-3 text-sm font-medium ${
-                      isActive ? 'bg-brand/15 text-brand' : 'text-muted hover:text-text'
+                    `inline-flex min-h-10 items-center rounded-lg px-3 text-sm font-medium transition-all duration-200 ${
+                      isActive
+                        ? 'nav-active border border-brand/30 bg-brand/15 text-brand shadow-[0_0_20px_rgba(198,255,0,0.08)]'
+                        : 'text-muted hover:bg-surface-2 hover:text-text'
                     }`
                   }
                 >

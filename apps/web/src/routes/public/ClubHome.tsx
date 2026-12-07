@@ -3,6 +3,7 @@ import { onSnapshot, orderBy, query } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import type { Announcement, LiveRecord, Tournament } from '@snc/engine';
+import { HeroCarousel } from '../../components/HeroCarousel.tsx';
 import { Badge, ButtonLink, Card, Empty, Logo, SectionTitle } from '../../components/ui.tsx';
 import { col } from '../../data/firestore.ts';
 import { liveForTournament } from '../../data/realtime.ts';
@@ -66,22 +67,41 @@ export function ClubHome() {
   const notices = [...pinned, ...rest].slice(0, 4);
 
   return (
-    <section className="mx-auto w-full max-w-3xl px-4 py-6">
-      <div className="flex items-center gap-4">
-        <Logo size={64} />
-        <div className="min-w-0">
-          <h1 className="text-[clamp(1.75rem,6vw,2.75rem)] leading-tight font-bold tracking-tight">
-            {t('app.name')}
-          </h1>
-          <p className="text-muted">{t('app.tagline')}</p>
+    <section className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
+      <div className="animate-fade-up relative overflow-hidden rounded-[2rem] border border-brand/25 bg-gradient-to-br from-teal/70 via-surface-2 to-surface-2 p-6 shadow-[0_20px_70px_rgba(8,88,88,0.2)] sm:p-10">
+        <div className="absolute -right-20 -top-24 size-64 rounded-full bg-brand/10 blur-3xl" />
+        <span className="hero-shuttlecock" aria-hidden="true">🏸</span>
+        <div className="relative grid gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
+          <div>
+            <div className="flex items-center gap-5">
+              <div className="hero-logo-ring animate-float">
+                <Logo size={112} />
+              </div>
+              <div className="min-w-0">
+                <p className="mb-1 text-xs font-bold tracking-[0.2em] text-brand uppercase">{t('home.heroEyebrow')}</p>
+                <h1 className="text-[clamp(2rem,7vw,3.75rem)] leading-none font-black tracking-[-0.04em]">
+                  {t('app.name')}
+                </h1>
+                <p className="mt-2 text-base text-muted sm:text-lg">{t('app.tagline')}</p>
+              </div>
+            </div>
+            <p className="mt-7 max-w-xl text-lg leading-relaxed text-text/80 sm:text-xl">{t('home.heroDescription')}</p>
+          </div>
+          <div className="grid w-full max-w-md grid-cols-2 gap-3">
+            <HeroStat value={t('home.stats.tournamentsValue')} label={t('home.stats.tournaments')} />
+            <HeroStat value={t('home.stats.matchesValue')} label={t('home.stats.matches')} />
+          </div>
         </div>
       </div>
 
+      <HeroCarousel className="mt-6" />
+
+      <div id="tournaments" className="scroll-mt-24">
       {/* Anything live comes first: it is the only thing that is time-critical. */}
       {live.length > 0 && (
         <section className="mt-7">
           <SectionTitle>{t('home.liveNow')}</SectionTitle>
-          <div className="mt-3 flex flex-col gap-3">
+          <div className="mt-3 grid gap-3 lg:grid-cols-2">
             {live.map((row) => (
               <LiveTournament key={row.id} id={row.id} tournament={row.data} />
             ))}
@@ -90,7 +110,7 @@ export function ClubHome() {
       )}
 
       {notices.length > 0 && (
-        <section className="mt-8">
+        <section id="notices" className="mt-8 scroll-mt-24">
           <SectionTitle>{t('home.notices')}</SectionTitle>
           <div className="mt-3 flex flex-col gap-2">
             {notices.map((row) => (
@@ -167,6 +187,7 @@ export function ClubHome() {
           <Empty>{t('home.none')}</Empty>
         </div>
       )}
+      </div>
 
       <section className="mt-10">
         <SectionTitle>{t('home.goTo')}</SectionTitle>
@@ -180,6 +201,21 @@ export function ClubHome() {
         </div>
       </section>
     </section>
+  );
+}
+
+function HeroStat({
+  value,
+  label,
+}: {
+  readonly value: string;
+  readonly label: string;
+}) {
+  return (
+    <div className="glass-card flex min-h-28 flex-col justify-center rounded-2xl border p-4 transition-all duration-250 hover:scale-[1.02] hover:border-brand/40">
+      <p className="text-2xl font-black tracking-tight text-brand sm:text-3xl">{value}</p>
+      <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-muted">{label}</p>
+    </div>
   );
 }
 
