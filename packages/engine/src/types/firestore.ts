@@ -73,7 +73,7 @@ export interface Player {
   readonly updatedAt: Instant;
 }
 
-/** playerPrivate/{playerId}. Admin only, never public, encrypted in backups. */
+/** playerPrivate/{playerId}. Admin only, never public, never exported (D-13). */
 export interface PlayerPrivate {
   /** International format, for example +91 then 10 digits. */
   readonly phone: string;

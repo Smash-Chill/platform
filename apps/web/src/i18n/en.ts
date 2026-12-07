@@ -147,7 +147,7 @@ export const en = {
   'register.note': 'Anything the organisers should know (optional)',
   'register.noteCount': '{n} characters left',
   'register.privacyTitle': 'What happens to your details',
-  'register.privacy': 'Your name and results are shown publicly. Your mobile number is stored separately, is visible only to club admins, is used to recognise you at future events, and is encrypted in backups. Ask any admin to remove it and they can.',
+  'register.privacy': 'Your name and results are shown publicly. Your mobile number is stored separately, is visible only to club admins, is used to recognise you at future events, and is never included in data exports. Ask any admin to remove it and they can.',
   'register.consent': 'I have read this and I am happy to enter.',
   'register.consentRequired': 'Please tick the box to confirm you are happy to enter.',
   'register.nameRequired': 'Please enter a name for every player.',
@@ -436,7 +436,11 @@ export const en = {
   'draw.lockNote': 'Locking creates every match with its scoring rules and court queue. The groups cannot be redrawn afterwards.',
   'draw.confirmLock': 'Lock the draw for {category} with {groups} groups? This creates every match, assigns courts and cannot be undone.',
   'draw.locked': 'Draw locked. {count} matches created.',
-  'draw.lockFailed': 'Could not lock the draw. Nothing was created; check you are still signed in and try again.',
+  // "Nothing was created" is now true: the whole lock is one batch, so it either lands
+  // completely or not at all. It was not true before 2026-12-07, when the groups were
+  // written before the batch and survived a failure. Dropped the "check you are still
+  // signed in" hint, which sent the owner looking in the wrong place for a month.
+  'draw.lockFailed': 'Could not lock the draw. Nothing was created, so it is safe to try again. If it keeps failing, open the browser console — the reason is logged there.',
   'admin.control.title': 'Control',
   'control.panel.courts': 'Courts',
   'control.panel.queues': 'Queues',

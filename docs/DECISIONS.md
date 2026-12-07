@@ -18,7 +18,7 @@ the old one; do not edit history.
 | D-10 | Random player IDs, phone index admin-only | Accepted |
 | D-11 | Player names and results public, profile opt-out | Accepted |
 | D-12 | Walkover default: win only, no points | Accepted |
-| D-13 | Backups encrypted with a public key held in CI | Accepted |
+| D-13 | Backups encrypted with a public key held in CI | **Reversed 2026-12-07**, see D-13 |
 | D-14 | BWF scoring as the default template | Accepted |
 | D-15 | Rating system for balanced draws | Accepted |
 | D-16 | No player logins in v1 | Accepted |
@@ -131,12 +131,46 @@ the old one; do not edit history.
   (winner credited the target score to zero for each game needed).
 - **Why:** A walkover should not distort point difference by default.
 
-## D-13 Encrypted backups
-- **Chosen:** CI encrypts private player data with a public key stored in GitHub. The
-  matching private key is kept outside GitHub by both owners (for example in a password
-  manager and a printed copy in a sealed envelope).
-- **Why:** GitHub never holds anything that can decrypt phone numbers. Restore needs an
-  owner.
+## D-13 Exports that contain no private data
+**Reversed on 2026-12-07.** The original decision is kept below, because a reversal that
+deletes what it replaced teaches nobody anything.
+
+- **Originally chosen:** CI encrypts private player data with a public key stored in
+  GitHub. The matching private key is kept outside GitHub by both owners (for example in
+  a password manager and a printed copy in a sealed envelope).
+- **Originally why:** GitHub never holds anything that can decrypt phone numbers. Restore
+  needs an owner.
+
+- **Now chosen:** There is no nightly job, no second repository and no encryption. An
+  owner runs `npm run backup` by hand before and after an event, and it writes plain JSON
+  that **never contains private data**: phone numbers, player private records,
+  registrations, court PINs and referee claims are not read at all.
+- **Why:** The original design was sound on paper and failed in practice, in a way worth
+  recording because it generalises.
+
+  The private key existed on exactly one laptop, could not be regenerated, and was never
+  shared despite three plan items asking for it. Its loss would have made every backup
+  permanently unreadable — and the failure would have been *silent*, surfacing only on the
+  day someone needed a restore, which is the worst possible day to discover it. Alongside
+  that: the nightly job never completed once, the public key in CI could not be verified
+  against the private half because GitHub never shows a secret back, and the whole
+  arrangement needed a second repository and a deploy key to maintain.
+
+  So the question became: what is the encryption actually protecting? Phone numbers. And
+  what does the club lose by not backing phone numbers up at all? They are re-collected at
+  the next registration, because every player types one in to enter an event. That is mild
+  inconvenience once. Set against it, encryption bought a permanent, silent, single-point
+  risk of losing *everything* — results, ratings, player history, years of it.
+
+  Not reading the data is strictly better than encrypting it. There is no key to lose, no
+  custody problem, no handover step, and non-negotiable 8 holds by construction rather
+  than by a cipher and a procedure. `npm run restore:rehearse` now asserts that private
+  collections come back **empty**, so the claim is tested rather than trusted.
+
+- **What this costs, stated plainly:** phone numbers are not recoverable from an export,
+  and an export only exists if an owner remembered to run it. A nightly automatic backup
+  would be better than a manual one; what we had was neither, because it never ran. See
+  REQUIREMENTS.md FR-OPS-1 and NFR-7, both amended the same day.
 
 ## D-14 Default scoring
 - **Chosen:** Default template follows BWF: 21 points, best of 3, deuce on, golden point

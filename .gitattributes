@@ -7,4 +7,9 @@
 *.ico binary
 *.woff2 binary
 
-package-lock.json -diff linguist-generated
+# linguist-generated collapses it in the GitHub diff view, which keeps pull requests
+# readable. It is deliberately NOT marked '-diff': that made git refuse to produce a
+# textual diff at all, and the lockfile is the one file where a supply-chain compromise
+# would hide. With no branch protection on main, a reviewable lockfile is the only thing
+# standing between a malicious transitive dependency and production.
+package-lock.json linguist-generated

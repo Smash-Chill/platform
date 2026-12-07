@@ -93,7 +93,7 @@ Each requirement has an ID used in `PLAN.md`, tests and commit messages.
 
 | ID | Requirement | Priority |
 |---|---|---|
-| FR-OPS-1 | Daily backup of all data to a private GitHub repository. Phone numbers encrypted with a public key; the private key is held outside GitHub by both owners. | Must |
+| FR-OPS-1 | **Amended 2026-12-07 (D-13).** An owner exports all data on demand with `npm run backup`, writing plain JSON that contains no private data: phone numbers, registrations, court PINs and claims are never read. No daily job, no second repository, no encryption key. Phone numbers are therefore not recoverable from an export and are re-collected at the next registration. | Must |
 | FR-OPS-2 | Tested restore procedure. | Must |
 | FR-OPS-3 | Export JSON button for admins. | Must |
 | FR-OPS-4 | Automatic deploy on merge to main, from CI only. | Must |
@@ -108,8 +108,8 @@ Each requirement has an ID used in `PLAN.md`, tests and commit messages.
 | NFR-3 | Scale | Up to 12 courts, 8 groups per category, about 80 simultaneous live viewers, 3 TVs, on the free tier. |
 | NFR-4 | Cost | Zero running cost. Optional: custom domain (about ₹800 to ₹1,000 a year). |
 | NFR-5 | Security | Admin-only writes to setup data. PIN-gated scoring. Public form create-only. App Check on the form. |
-| NFR-6 | Privacy | Phone numbers private and encrypted in backups. Consent captured. Deletion on request. Check obligations under India's DPDP Act with someone qualified before launch. |
-| NFR-7 | Recoverability | Daily backup. Restore rehearsed before the first real event. No single person can lock the club out. |
+| NFR-6 | Privacy | Phone numbers private, and **absent from exports entirely** rather than encrypted in them (D-13). Consent captured. Deletion on request. Check obligations under India's DPDP Act with someone qualified before launch. |
+| NFR-7 | Recoverability | **Weakened 2026-12-07, deliberately (D-13).** Export is manual, not daily, so recoverability now depends on an owner remembering to run it; OPERATIONS.md section 6 puts it in the tournament-day runbook for that reason. Restore still rehearsed before the first real event (`npm run restore:rehearse`). No single person can lock the club out. Firestore on Spark has no automatic backup of its own, so between exports there is no recovery from data loss — a known, accepted gap. |
 | NFR-8 | Maintainability | One codebase, one engine, pinned dependencies, documented decisions, a non-developer admin can run an event. |
 | NFR-9 | Accessibility | Readable at a distance on TV, large tap targets, high contrast, works one-handed on the referee screen. |
 

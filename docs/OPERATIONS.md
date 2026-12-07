@@ -18,7 +18,7 @@ address needs a pull request to both rules files and a deploy.
 | Service | Purpose | Who has access |
 |---|---|---|
 | Google account (club Gmail) | Owner of everything below | Two owners; 2-step verification; backup codes stored where both can reach them |
-| GitHub organization Smash-Chill | platform repository (code), backup repository (data) | Owners as org owners; developers as members |
+| GitHub organization Smash-Chill | platform repository (code) | Owners as org owners; developers as members |
 | Firebase snc-prod | Real tournaments | Owners only in the console |
 | Firebase snc-dev | Testing and dry runs | Owners and developers |
 
@@ -101,9 +101,9 @@ passes both to `cloudflare/wrangler-action@v4` explicitly.
 After that, every merge to main deploys. Nothing deploys from a laptop again except in
 an emergency, and that gets noted in the repository.
 
-### The secrets, once (P0.5, P0.6, P7.1)
+### The secrets, once (P0.5, P7.1)
 
-Thirteen secrets, under Settings > Secrets and variables > Actions. They belong to the
+Ten secrets, under Settings > Secrets and variables > Actions. They belong to the
 **repository**, not the organisation, for the reason in the next subsection. Set up on
 1 December 2026.
 
@@ -112,56 +112,26 @@ Thirteen secrets, under Settings > Secrets and variables > Actions. They belong 
 | `CLOUDFLARE_API_TOKEN` | Cloudflare, **Edit Cloudflare Workers** template. Editor scope: enough to update the existing Worker, not to create one |
 | `CLOUDFLARE_ACCOUNT_ID` | `4ba7be3c2956c13bed98d38a679df824`; `npx wrangler whoami` prints it |
 | `FIREBASE_SERVICE_ACCOUNT` | JSON key for `github-deploy@snc-prod-73911.iam.gserviceaccount.com` |
-| `FIREBASE_BACKUP_SERVICE_ACCOUNT` | JSON key for `github-backup@snc-prod-73911.iam.gserviceaccount.com` |
-| `BACKUP_PUBLIC_KEY` | `snc-backup-public.pem` from `npm run backup:keys` |
-| `BACKUP_REPO_SSH_KEY` | Private half of the `backup` repository deploy key; see "The backup deploy key" below |
 | `VITE_FB_*` (six) | Firebase console, snc-prod-73911, Project settings, Your apps, Config |
 | `VITE_FB_APPCHECK_KEY` | reCAPTCHA Enterprise site key; optional, see App Check below |
 
-The two service accounts are **deliberately separate**, made in the Google Cloud console
-rather than the Firebase one. Firebase's own Project settings > Service accounts button
-keys the auto-created `firebase-adminsdk` account, whose role grants data access but not
-permission to publish security rules, so a deploy with it fails on `PERMISSION_DENIED`.
+The deploy service account is made in the Google Cloud console, **not** the Firebase one.
+Firebase's own Project settings > Service accounts button keys the auto-created
+`firebase-adminsdk` account, whose role grants data access but not permission to publish
+security rules, so a deploy with it fails on `PERMISSION_DENIED`.
 
 | Account | Roles | Why |
 |---|---|---|
 | `github-deploy` | Firebase Rules Admin, Firebase Realtime Database Admin, Cloud Datastore Index Admin, Firebase Viewer | publishes rules and indexes |
-| `github-backup` | Cloud Datastore Viewer, Firebase Realtime Database Viewer | reads, and can do nothing else |
 
-The backup account is read-only because its key sits in GitHub unattended for years. If
-it leaks, someone can read the club's data; a read-write key would let them delete all of
-it and the backups with it.
+There used to be a second, read-only `github-backup` account for the nightly backup job.
+Both it and the job were removed on 2026-12-07 (D-13). If that service account still
+exists in the Cloud console, delete it: an unused key with read access to every player
+record is pure liability, and the whole reason it was read-only was that it sat in GitHub
+unattended for years.
 
 A service-account JSON cannot be downloaded twice. If one is lost, delete that key in the
 Cloud console and add a new one; do not try to recover it.
-
-### The backup deploy key (P0.6)
-
-The backup job checks out a **second** repository, `Smash-Chill/backup`, and commits the
-day's data to it. A workflow's built-in `GITHUB_TOKEN` is scoped to the repository it runs
-in, so it cannot write there, and the job needs a credential of its own.
-
-That credential is a **deploy key**: an SSH key pair registered on the backup repository
-with write access. Generate it once, on a machine you trust, and never in the repository:
-
-```bash
-ssh-keygen -t ed25519 -N "" -C "snc-backup-deploy" -f snc-backup-deploy
-```
-
-- The **public** half, `snc-backup-deploy.pub`, goes to the *backup* repository: Settings >
-  Deploy keys > Add deploy key, **Allow write access ticked**. Without that tick the job
-  clones and then fails on push, several minutes in rather than immediately.
-- The **private** half, `snc-backup-deploy` (no extension), becomes `BACKUP_REPO_SSH_KEY`
-  on the *platform* repository. Paste the whole file, `BEGIN` and `END` lines included.
-
-A deploy key rather than a personal access token, for three reasons. It never expires, so
-it cannot fail a year later in a way nobody connects to a token nobody remembers making.
-It belongs to the repository rather than to a person, so it survives that person leaving,
-which is the whole point of this document. And it can reach exactly one repository, so a
-leak costs the club its backup history and nothing else.
-
-If this ever needs replacing, generate a new pair, add the new public half, confirm one
-backup run succeeds, and only then delete the old deploy key.
 
 ### Why `platform` is public
 
@@ -190,6 +160,68 @@ What is *not* exposed, checked rather than assumed on 1 December 2026: no privat
 any branch's history, no service-account JSON, no `.env` file — only `.env.example` with
 demo values, and `dist/` untracked. If that ever stops being true the repository has to go
 private the same day, and the secrets move with it.
+
+### Authorized domains, once (P0.4)
+
+Firebase Auth refuses to sign anyone in from a domain that is not on its allow-list. The
+default list is `localhost`, `snc-prod-73911.firebaseapp.com` and `snc-prod-73911.web.app`
+— and the site is hosted on **Cloudflare**, on none of those. So the live site must have
+its hostname added by hand, once per project:
+
+Firebase console > Authentication > Settings > Authorized domains > Add domain:
+
+```
+snc-web.smashandchill.workers.dev
+```
+
+Hostname only: no scheme, no trailing slash, no path. It applies immediately, with no
+deploy and nothing to rebuild. `snc-dev` needs nothing, because development runs on
+`localhost`, which is allowed by default. Any future custom domain needs adding here too,
+on the day it starts serving.
+
+Missing it looks like this, in the browser, on an otherwise healthy site:
+
+```
+Sign-in did not complete. (auth/unauthorized-domain)
+```
+
+This bit on 2026-12-03, and it is worth understanding how it survived a ticked P6.1.
+`signInWithPopup` works perfectly against the emulators and on `localhost`, because
+`localhost` is on the default list. Every test passed, the code was right, and admin
+sign-in had still never once worked in production. It is the same shape as the App Check
+miss below: nothing is wrong with the repository, and the console was never finished.
+Neither a unit test nor a rules test can catch this class of fault, because the setting
+does not live in the repository. Only signing in to the deployed site catches it — which
+is why P7.4, the venue dry run, is not optional paperwork.
+
+### The Dynamic Links warning, which does not apply (assessed 2026-12-03)
+
+The Firebase console shows a warning that Firebase Dynamic Links is shutting down and
+that two Authentication features stop working with it: **email link sign-in for mobile
+apps**, and **Cordova OAuth for web apps**. It is urgent-sounding, it says the deprecation
+window has already closed, and it is shown to every project rather than because anything
+in this one was detected.
+
+It needs no action here, and that was checked rather than assumed:
+
+- Email link sign-in is not used. `sendSignInLinkToEmail`, `signInWithEmailLink`,
+  `isSignInWithEmailLink` and `actionCodeSettings` occur nowhere in the repository.
+- There is no Cordova, Capacitor or Ionic, and no native app of any kind. The platform is
+  a PWA. The three `cordova` strings in the built bundle are Firebase SDK feature
+  detection — `window.cordova || window.phonegap || window.PhoneGap`, which is false in a
+  browser — plus a platform-name `switch` and a telemetry flag.
+- The whole auth surface is `signInWithPopup` with `GoogleAuthProvider`,
+  `signInAnonymously` and `signOut`.
+
+The point most worth keeping, because it is the natural thing to fear: **web OAuth never
+used Dynamic Links.** Both `signInWithPopup` and `signInWithRedirect` complete through the
+`/__/auth/handler` endpoint on the project's `firebaseapp.com` auth domain. Dynamic Links
+only ever carried the return trip back into a *native mobile* app. Google sign-in on the
+web is unaffected by the shutdown.
+
+If email link sign-in is ever wanted — for admins without a Google account, say — it needs
+a different mechanism now, and that is a design decision for DECISIONS.md, not a console
+toggle.
 
 ### Setting App Check up, once (P0.4)
 
@@ -233,12 +265,11 @@ secret, so deferring costs nothing except during the window a form is publicly o
 
 ### What is not protected, and why
 
-Branch protection on main is **not available**: GitHub refuses it on a free private
-repository, and both ways out are worse than going without. Paying for Pro breaks
-non-negotiable 1, and making the repository public to get it back re-exposes the two
-owner addresses that own every account the club has. Environment reviewers on the
-`production` environment are Pro-only on a private repository for the same reason, so the
-environment exists but gates nothing.
+Branch protection on main **is available and is not turned on**. This paragraph used to
+say it was impossible, which was true while `platform` was private — GitHub refuses it on
+free private repositories — and stopped being true the moment the repository went public
+on 1 December 2026. It is now simply an unticked job, not a platform limitation. Same for
+reviewers on the `production` environment. Turn both on; see PLAN P0.2.
 
 So nothing mechanically stops a push straight to main. What stands in its place:
 
@@ -252,59 +283,132 @@ So nothing mechanically stops a push straight to main. What stands in its place:
 If the club ever has a GitHub Team plan for another reason, turn branch protection on;
 until then this is a known, accepted gap rather than an oversight.
 
+### Dependency alerts, and how to triage them
+
+Reviewed on 2026-12-03, at 29 open alerts. The count came down to 15 by running
+`npm audit fix` twice, which cleared the one critical and six of the seven highs, plus
+one deliberate override. The method matters more than the number, because this will
+happen again.
+
+**The only question worth asking first is whether the code reaches a browser.** The web
+app depends on `firebase`, `react`, `react-dom`, `react-router` and `qrcode-generator`.
+Everything else in this repository — `firebase-admin`, `firebase-tools`, `eslint`,
+`vitest`, `@firebase/rules-unit-testing` — is a devDependency that runs on a laptop or on
+a GitHub runner and is never served to anyone. Alerts against those are worth fixing, but
+they are not incidents.
+
+Do not take that on trust; prove it against the built bundle:
+
+```bash
+npm run build
+grep -ro "getAuthContext\|faye-websocket\|node-tar\|cross-spawn" apps/web/dist/assets/ | wc -l
+```
+
+Zero means the vulnerable code is not shipped. This is also how a false alarm gets
+retired: `@grpc/grpc-js` looks alarming and the bundle does contain the string `grpc`
+twelve times — every one of them part of `grpcFlowControlWindow`, a settings key the
+browser SDK accepts and ignores. The browser talks WebChannel, not gRPC.
+
+**Ignore what `npm audit` proposes for the highs.** It suggested `firebase@9.14.0` and
+`firebase-tools@13.11.2` — both are *downgrades* of several major versions, offered
+because no advisory has been filed against code that old. Taking them would have been a
+large security regression dressed as a fix. `npm audit fix --force` on this repository is
+always wrong; `npm audit fix` without it is always safe.
+
+One override is recorded in `package.json`:
+
+| Override | Why |
+|---|---|
+| `@grpc/grpc-js: ^1.14.7` | `firebase` pins 1.9.16 for its Node path. `firebase-admin` already wanted 1.14.7, so this only deduplicates, and it clears a high plus a low. Nothing in the browser uses it either way. |
+
+**The five that remain are deliberately left.** All are transitive dependencies of
+`firebase-tools`: `tar` (high), plus `glob`, `minimatch`, `uuid` and
+`@opentelemetry/core`. Clearing the `tar` one needs tar 8, and `firebase-tools` pins
+tar 7, so it would take a forced major override on the library the **production deploy
+path** uses to unpack archives. The exposure being traded away is a malicious tar archive
+reaching the CLI, and the only archives it unpacks are emulator binaries fetched from
+Google's own CDN over HTTPS. Risking the deploy tool to close that is the wrong trade.
+Revisit when `firebase-tools` bumps tar itself, which is the correct place for it to
+happen.
+
+**What actually got fixed is `.github/dependabot.yml`,** which did not exist. Alerts were
+on and updates were off, so nothing ever converged and 29 of them piled up unread. The
+danger in that is not any single advisory; it is that the alert mail stops being read, so
+the first one that does reach a browser arrives as number thirty. Grouped weekly pull
+requests, majors never automatic, browser-reaching packages in a group of their own.
+
 ## 3. Admin management
 
 - Owners: changed only by pull request to both rules files, reviewed by the other owner.
 - Admins: owners add and deactivate them on the Team page; effect is immediate.
 - Before an event, check that every admin on duty can sign in.
 
-## 4. Backups and restore
+## 4. Exports and restore
 
-- A scheduled GitHub Actions job runs daily at about 14:00 IST (just after the Firestore
-  quota reset) and can be run manually after an event.
-- It reads all Firestore collections and the Realtime Database with a read-only service
-  account and writes compact JSON files to the backup repository.
-- Private player data (playerPrivate, playerPhones, registrations) is encrypted with the
-  backup public key before committing. Public data is stored in plain JSON.
-- The private key is held outside GitHub, somewhere both owners can reach it: a shared
-  password manager entry, or the club Gmail's own Drive. One copy both owners can get at
-  beats two copies one person has to remember to update.
-- Reads used by a backup are about one per document (a few thousand), well inside quota.
-- Restore: run the restore script against snc-dev first, check the data, then against prod
-  only if needed. Decrypting private data needs an owner's private key.
-- Rehearse a full restore before the first real event and after any schema change.
+**Changed on 2026-12-07 (D-13).** There is no nightly job, no backup repository and no
+encryption key. An owner exports on demand, and the export contains no private data.
+
+- `npm run backup` reads every Firestore collection and the Realtime Database and writes
+  plain JSON to a directory you choose.
+- It **never reads** `playerPrivate`, `playerPhones`, any tournament's `registrations`,
+  `courtSecrets` or `courtClaims`, nor the Realtime Database's `secrets` and `claims`.
+  Not "reads and encrypts" — does not read. Nothing sensitive is written, so there is no
+  key to hold, lose or hand over.
+- Everything that makes a tournament reconstructable is included: tournaments, categories,
+  groups, matches with results and their scoring snapshots, entries, players, ratings,
+  templates, announcements, audit log.
+- Reads are about one per document (a few thousand), well inside quota.
+- Restore into snc-dev first, check the data, then prod only if truly needed.
+- Rehearse before the first real event and after any schema change.
+
+**Phone numbers are not recoverable from an export.** That is the deliberate trade in
+D-13: players re-enter them at the next registration, and until they do, the entries
+screen cannot match anyone to an existing player. Court PINs need setting again too.
+
+**When to run it**
+
+Nothing runs this for you, which is the one real weakness of the current design. So it
+belongs in the runbook rather than in anyone's memory: section 6 has it before the first
+match and again after the last result is confirmed. An export that was never taken is the
+only failure mode left, and it is now a human one.
 
 **The commands**
 
 | What | Command |
 |---|---|
-| Generate the key pair, once, by an owner | `npm run backup:keys` |
-| Take a backup by hand | `BACKUP_PUBLIC_KEY=... npm run backup -- --out <dir>` |
-| Rehearse the whole cycle on the emulators | `npm run restore:rehearse` |
-| Restore into the emulators | `BACKUP_PRIVATE_KEY=... npm run restore -- --from <dir> --target emulator` |
-| Restore into snc-dev | `... --target snc-dev-aa140` |
+| Export from production | `FIREBASE_SERVICE_ACCOUNT=... npm run backup -- --out <dir>` |
+| Export from the emulators | `npm run backup -- --out <dir>` |
+| Rehearse the whole cycle | `npm run restore:rehearse` |
+| Restore into the emulators | `npm run restore -- --from <dir> --target emulator` |
+| Restore into snc-dev | `npm run restore -- --from <dir> --target snc-dev-aa140` |
 
-`npm run restore:rehearse` seeds, backs up, wipes, restores and then compares document
-counts and phone numbers, failing if anything does not come back. It needs no accounts
-and no real keys, so there is no excuse not to run it.
+Keep the exported directory somewhere other than the laptop that made it. One copy on one
+machine is not a backup.
 
-**What a backup looks like**
+**What an export looks like**
 
-Each day is a folder holding three files:
+A dated folder with two files:
 
-- `meta.json` — when, which project, how many documents, which parts are encrypted.
-- `public.json` — everything a visitor could already see, in plain readable JSON.
-- `private.json.enc` — `playerPrivate`, `playerPhones`, every tournament's
-  `registrations`, and the court PINs and claims, encrypted.
+- `meta.json` — when, which project, how many documents, and a `skipped` list naming every
+  collection deliberately left out.
+- `data.json` — everything else, in plain readable JSON, no tooling needed.
 
-The encryption is RSA-OAEP (SHA-256) wrapping a per-file AES-256-GCM key, using
-`node:crypto` alone so a backup stays readable years from now without depending on a
-package that may be unmaintained by then. GCM is authenticated, so a corrupted or
-tampered file fails loudly on restore instead of yielding quietly wrong data.
+The `skipped` list is built from the script's own exclusion rules rather than from what it
+happened to encounter. An earlier version accumulated it while walking the data, so an
+export taken before any tournament existed named two exclusions instead of seven and read
+like a complete account of what was missing.
+
+`npm run restore:rehearse` seeds, exports, wipes, restores and compares. It asserts both
+directions: that matches, results, players and announcements come back, **and that
+`playerPrivate` and `playerPhones` come back empty**. The second check is the one that
+matters — "the export contains no phone numbers" is the whole reason there is no
+encryption key, so it is tested rather than trusted. Add a private collection to the
+export by accident and the rehearsal fails.
 
 A restore refuses to run without `--target`, and refuses a production project unless
-`--i-understand-this-overwrites-production` is typed in full. Without a private key it
-restores the public half and says plainly what it skipped.
+`--i-understand-this-overwrites-production` is typed in full. After every restore it
+prints what the export never contained, because someone restoring after a loss is having
+a bad day and should not find this out by noticing later that nothing matches.
 
 ## 5. Free-tier watch
 
@@ -371,7 +475,7 @@ This is the short list that says whether a handover is actually finished.
 - [ ] Two admins (not developers) have run a full event.
 - [ ] Admin walkthrough video saved in the club drive.
 - [ ] Both owners can sign in to GitHub, Firebase and Cloudflare.
-- [ ] Both owners can reach the backup private key.
+- [ ] An export has been taken with `npm run backup` and stored off the machine that made it.
 - [ ] A restore from the latest backup succeeded on snc-dev.
 - [ ] PLAN.md, DECISIONS.md and this file match reality.
 - [ ] Departing developer removed from every service after a replacement is added.

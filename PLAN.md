@@ -55,8 +55,12 @@ screens: it proves the hardest promises (speed, offline, PIN) early.
       https://snc-web.smashandchill.workers.dev with SPA fallback verified.
       `CLOUDFLARE_API_TOKEN` (Edit Cloudflare Workers template) and
       `CLOUDFLARE_ACCOUNT_ID` are org secrets scoped to the platform repository.
-- [ ] P0.6 Backup key pair generated; public key stored as an org secret; private key
-      held by both owners outside GitHub.
+- [x] P0.6 ~~Backup key pair generated; public key stored as an org secret; private key
+      held by both owners outside GitHub.~~
+      **Dropped on 2026-12-07 (D-13).** There is no key pair any more. The export never
+      reads private data, so there is nothing to encrypt and no custody problem. Ticked
+      rather than deleted so the reversal stays visible: this task was open for six days
+      and was the single largest unrecoverable risk in the system while it was.
 - [ ] P0.7 Developers install Node LTS, Firebase CLI, Java 21 or newer and Claude Code.
       firebase-tools 15 refuses to start the emulators on Java before 21.
 
@@ -138,6 +142,14 @@ Acceptance: fast on a mid-range phone on 4G; fallback works when live is unavail
 
 ## Phase 6: Admin (FR-ACC-1, 2; FR-SET; FR-REG; FR-PLY; FR-DRW; FR-RES)
 - [x] P6.1 Admin sign-in and "Not an admin" state.
+      The code is right and **sign-in had never once worked in production**, found on
+      2026-12-03: `auth/unauthorized-domain`. Firebase Auth allows sign-in only from
+      domains on its allow-list, which by default covers `localhost` and the two
+      `firebaseapp.com`/`web.app` names — and the site is served from Cloudflare, on none
+      of them. Every test passed because the emulators and `localhost` are allowed.
+      Fixed by adding the hostname in the console; see OPERATIONS.md, "Authorized
+      domains". Nothing in the repository was wrong, and nothing in the repository could
+      have caught it.
 - [x] P6.2 Team page for owners.
 - [x] P6.3 Templates with import and export; BWF and quick club defaults.
 - [x] P6.4 New tournament wizard.
@@ -176,18 +188,27 @@ using only the UI.
       `firestore.indexes.json` declared a single-field index that Firestore rejects. The
       first was unreadable until `--debug` was made permanent on that step; the second now
       has a test that catches it before a deploy can.
-- [x] P7.2 Daily backup workflow with encryption of private data.
-      Written and tested, but **it has never once completed**. The first scheduled run,
-      on 2026-12-03 at 14:00 IST, failed eight seconds in: `BACKUP_REPO_SSH_KEY` did not
-      exist, so `actions/checkout` was handed an empty string and refused with
-      `Input required and not supplied: token`. It read nothing from production and wrote
-      nothing. It will fail the same way every day until the deploy key is in place
-      (OPERATIONS.md, "The backup deploy key").
-      Leaving this ticked would be the P6.5 mistake again — a tick that is true of the
-      code and false of the thing that mattered — so read it as: the workflow is correct,
-      the credential is missing, and no backup of this platform exists yet.
+- [x] P7.2 On-demand export with no private data and no encryption key.
+      **Replaced on 2026-12-07 (D-13).** Was "daily backup workflow with encryption of
+      private data", and that version never completed a single run: the first scheduled
+      attempt on 2026-12-03 died eight seconds in on a secret that had never been created.
+      More importantly, its private key existed on one laptop, could not be regenerated,
+      was never shared despite this plan asking three times, and its loss would have made
+      every backup permanently unreadable — silently, discovered only on the day someone
+      needed a restore.
+      Now: `npm run backup` writes plain JSON and **never reads** phone numbers, player
+      private records, registrations, court PINs or claims. No nightly job, no second
+      repository, no key pair, three fewer secrets. Non-negotiable 8 holds because the
+      data is never fetched rather than because a cipher protected it.
+      The trade, deliberately accepted: phone numbers are not recoverable and come back
+      when players re-register, and an export only exists if an owner ran one. A nightly
+      automatic backup would be better than a manual one; what we had was neither.
 - [x] P7.3 Restore script, rehearsed on the emulators by `npm run restore:rehearse`.
-      Rehearse on snc-dev too once P0.4 and the service accounts exist.
+      Rehearse on snc-dev too once P0.4 and the service account exist.
+      The rehearsal now also asserts that `playerPrivate` and `playerPhones` come back
+      **empty**, which is what keeps D-13 honest: no encryption key is justified only
+      while the export genuinely contains no private data, so that is a test and not a
+      promise.
 - [ ] P7.4 Venue dry run following OPERATIONS.md section 6; fix every issue found.
 - [ ] P7.5 Handover checklist in OPERATIONS.md section 8 complete.
       `docs/HANDOVER.md` now exists: accounts, where every key lives, setting the platform

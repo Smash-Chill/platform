@@ -1,27 +1,29 @@
-// Restore from a backup (P7.3, OPERATIONS.md section 4).
+// Restore from an export (P7.3, OPERATIONS.md section 4).
 //
-// The half of the backup story that actually matters: a backup nobody has ever restored
-// is a guess. OPERATIONS.md says to rehearse this on snc-dev before the first event and
-// after any schema change, and `npm run restore:rehearse` does exactly that against the
-// emulators, with no accounts and no risk.
+// The half of the story that actually matters: an export nobody has ever restored is a
+// guess. `npm run restore:rehearse` does the whole cycle against the emulators, with no
+// accounts and no risk, and OPERATIONS.md section 4 says to run it before the first
+// event and after any schema change.
 //
 // Safety, in order of how much damage each prevents:
 //  1. It refuses to run without --target, so nothing happens by accident.
 //  2. A production project needs --i-understand-this-overwrites-production as well,
 //     typed in full.
-//  3. Private data is only restored when a private key is supplied; without one it
-//     restores the public half and says plainly what it skipped.
+//
+// There is no decryption step and no key. The export never contained private data, so
+// there is nothing here to unlock — see scripts/backup.mjs and DECISIONS.md D-13. What
+// that means in practice is stated after every restore rather than left implied: phone
+// numbers do not come back, and the club re-collects them at the next registration.
 //
 // Usage:
-//   node scripts/restore.mjs --from backup/2026-11-29 --target emulator
-//   BACKUP_PRIVATE_KEY="$(cat key.pem)" node scripts/restore.mjs --from <dir> --target emulator
+//   node scripts/restore.mjs --from export/2026-12-07 --target emulator
+//   FIREBASE_SERVICE_ACCOUNT='{...}' node scripts/restore.mjs --from <dir> --target snc-dev-aa140
 
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { deleteApp, cert, initializeApp } from 'firebase-admin/app';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 import { getDatabase } from 'firebase-admin/database';
-import { decryptFromBackup } from './crypto.mjs';
 
 const PRODUCTION_CONFIRMATION = '--i-understand-this-overwrites-production';
 
@@ -62,7 +64,7 @@ async function main() {
   const target = argValue('--target');
 
   if (from === undefined || target === undefined) {
-    console.error('Usage: node scripts/restore.mjs --from <backup dir> --target <project|emulator>');
+    console.error('Usage: node scripts/restore.mjs --from <export dir> --target <project|emulator>');
     process.exit(1);
   }
 
@@ -82,14 +84,7 @@ async function main() {
   }
 
   const meta = JSON.parse(await readFile(join(from, 'meta.json'), 'utf8'));
-  const publicData = JSON.parse(await readFile(join(from, 'public.json'), 'utf8'));
-
-  let privateData = null;
-  const privateKey = process.env.BACKUP_PRIVATE_KEY;
-  if (privateKey !== undefined && privateKey.trim() !== '') {
-    const envelope = JSON.parse(await readFile(join(from, 'private.json.enc'), 'utf8'));
-    privateData = decryptFromBackup(privateKey, envelope);
-  }
+  const data = JSON.parse(await readFile(join(from, 'data.json'), 'utf8'));
 
   const projectId = emulated ? (target === 'emulator' ? 'demo-snc' : target) : target;
   const options = { projectId };
@@ -112,14 +107,14 @@ async function main() {
   console.log(`Restoring ${from} (taken ${meta.takenAt}, from ${meta.project}) into ${projectId}`);
 
   const entries = [];
-  for (const [name, docs] of Object.entries(publicData)) {
+  for (const [name, docs] of Object.entries(data)) {
     if (name === 'tournaments' || name === 'realtime') continue;
-    for (const [id, data] of Object.entries(docs)) entries.push([`${name}/${id}`, data]);
+    for (const [id, doc] of Object.entries(docs)) entries.push([`${name}/${id}`, doc]);
   }
 
   // Tournaments carry their subcollections inline; they are written as their own docs.
-  for (const [id, record] of Object.entries(publicData.tournaments ?? {})) {
-    const { ...fields } = record;
+  for (const [id, record] of Object.entries(data.tournaments ?? {})) {
+    const fields = { ...record };
     const subcollections = {};
     for (const [key, value] of Object.entries(record)) {
       // A subcollection is an object of documents; a field is anything else.
@@ -136,36 +131,32 @@ async function main() {
     }
     entries.push([`tournaments/${id}`, fields]);
     for (const [sub, docs] of Object.entries(subcollections)) {
-      for (const [docId, data] of Object.entries(docs)) {
-        entries.push([`tournaments/${id}/${sub}/${docId}`, data]);
+      for (const [docId, doc] of Object.entries(docs)) {
+        entries.push([`tournaments/${id}/${sub}/${docId}`, doc]);
       }
-    }
-  }
-
-  if (privateData !== null) {
-    for (const [path, docs] of Object.entries(privateData)) {
-      if (path === 'realtimeSecrets') continue;
-      for (const [id, data] of Object.entries(docs)) entries.push([`${path}/${id}`, data]);
     }
   }
 
   const written = await writeDocuments(db, entries);
 
-  for (const [key, value] of Object.entries(publicData.realtime ?? {})) {
+  for (const [key, value] of Object.entries(data.realtime ?? {})) {
     await rtdb.ref(key).set(value);
-  }
-  if (privateData?.realtimeSecrets !== undefined) {
-    for (const [key, value] of Object.entries(privateData.realtimeSecrets)) {
-      if (Object.keys(value ?? {}).length > 0) await rtdb.ref(key).set(value);
-    }
   }
 
   console.log(`  ${String(written)} documents restored`);
-  if (privateData === null) {
-    console.log('  private data SKIPPED: set BACKUP_PRIVATE_KEY to restore phone numbers,');
-    console.log('  registrations and court PINs. The public half is complete.');
-  } else {
-    console.log(`  private data restored: ${Object.keys(privateData).join(', ')}`);
+
+  // Said out loud every time, not buried in a document. Someone restoring after a loss
+  // is having a bad day and should not have to discover this by noticing later that the
+  // entries screen cannot match anyone.
+  const skipped = meta.skipped ?? [];
+  if (skipped.length > 0) {
+    console.log('');
+    console.log('  Not in this export, by design:');
+    for (const name of skipped) console.log(`    - ${name}`);
+    console.log('');
+    console.log('  Phone numbers are gone and cannot be recovered from a file. Players');
+    console.log('  re-enter them at the next registration; entries will not match until');
+    console.log('  they do. Court PINs need setting again on the control page.');
   }
 
   await deleteApp(app);

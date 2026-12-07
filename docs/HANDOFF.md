@@ -1688,3 +1688,203 @@ would not have been noticed.
 
 P7.2 is annotated rather than unticked: the workflow is correct, the credential is
 missing, and no backup of this platform exists yet.
+
+## 2026-12-03 · Admin sign-in has never worked in production
+
+Trying to sign in at `/admin` on the live site gives:
+
+```
+Sign-in did not complete. (auth/unauthorized-domain)
+```
+
+Firebase Auth only permits sign-in from domains on an allow-list. The default list is
+`localhost`, `snc-prod-73911.firebaseapp.com` and `snc-prod-73911.web.app`. The site is
+served by Cloudflare from `snc-web.smashandchill.workers.dev`, which is on none of them,
+so `signInWithPopup` is rejected before Google is ever contacted. Fixed by adding the
+hostname under Authentication > Settings > Authorized domains. No deploy involved.
+
+The uncomfortable part is not the setting. It is that P6.1 was ticked, the unit tests
+pass, the rules tests pass, `/check` is green, the deploy is green, and the entire admin
+surface was unreachable the whole time. The emulators allow `localhost` and so does the
+default list, so every environment anyone had actually exercised was one where this could
+not fail.
+
+That is now the third fault of the same shape in this project: App Check ticked in P6.5
+with no App Check in the code, the deploy service account missing one of six permissions,
+and now this. The common thread is that the repository is only half the system. The other
+half lives in four consoles, nothing in CI can see it, and a green tick on a task that
+spans both is worth exactly as much as whoever ticked it checked.
+
+Practical consequence for the plan: P7.4, the venue dry run, is the only step that
+exercises the real site on real hardware with a real sign-in, and it is still unticked. It
+is not paperwork. It is the only test that could have caught any of these three.
+
+Also recorded in OPERATIONS.md, under "Authorized domains, once (P0.4)", including that
+any future custom domain needs the same treatment on the day it starts serving.
+
+## 2026-12-03 · Twenty-nine dependency alerts, and what they were worth
+
+Went through all 29 open Dependabot alerts. The jump from 12 earlier the same day was
+almost entirely `node-tar`: fourteen new advisories landed at once.
+
+Shape of it: 24 of the 29 were devDependency scope, and the five that GitHub labelled
+runtime were `@grpc/grpc-js` and `websocket-driver`, both reached only through
+`firebase`'s **Node** code paths, which the browser build does not take. Verified against
+the actual built bundle rather than argued about — `faye-websocket`, `websocket-driver`,
+`getAuthContext`, `createSsl`, `ServerCredentials`, `node-tar` and `cross-spawn` all
+occur zero times in `apps/web/dist/assets/`. The twelve `grpc` hits are every one of them
+`grpcFlowControlWindow`, a config key the browser SDK accepts and ignores; the transport
+is WebChannel.
+
+`npm audit fix` run twice, plus one `@grpc/grpc-js: ^1.14.7` override, took it from 23
+npm-audit findings to 15, and from one critical and seven highs to one high.
+
+The trap worth recording: `npm audit` proposed `firebase@9.14.0` and
+`firebase-tools@13.11.2` as the fixes for the high-severity items. Both are **downgrades**
+by several majors, offered only because nobody has filed an advisory against code that
+old. Following that advice would have been a significant regression presented as
+remediation. `npm audit fix --force` is always the wrong command in this repository.
+
+Left five alone, on purpose: `tar` (high), `glob`, `minimatch`, `uuid` and
+`@opentelemetry/core`, all transitives of `firebase-tools`. Clearing `tar` needs tar 8
+against a `^7` pin, so it means forcing a major override on the archive library used by
+the production deploy path, to defend against a malicious archive when the only archives
+it unpacks are emulator binaries from Google's CDN over HTTPS. Not a good trade. It
+belongs upstream.
+
+The actual finding was not any advisory. It was that `.github/dependabot.yml` **did not
+exist**: alerts were on, updates were off, so nothing converged and 29 accumulated with no
+pull request ever raised. Twenty-nine unread alerts is how a repository teaches everyone
+that the alert mail is noise, and the first advisory that does reach a player's phone will
+arrive as number thirty. Added a grouped config — browser-reaching packages in their own
+small group, the toolchain in one weekly pull request, majors never automatic.
+
+Two things found along the way and fixed in passing:
+
+- OPERATIONS.md still claimed branch protection on `main` was *impossible* on the free
+  plan. That was true while the repository was private and stopped being true when it went
+  public on 1 December. A security control documented as unavailable when it is merely
+  switched off is worse than no note at all, because nobody re-checks it. P0.2.
+- A Firebase emulator suite has been running on this machine since **27 November**, six
+  days, holding ports 8080, 9000, 9099 and 4400. `npm run test:rules` therefore cannot
+  start locally and has not been runnable here for six days. CI still runs it on every
+  pull request, so nothing went unverified, but anyone trusting a local green has been
+  trusting nothing. Left the processes alone rather than killing someone else's session.
+
+## 2026-12-03 · The Dynamic Links warning is not ours
+
+The Firebase console is warning that Firebase Dynamic Links is shutting down and will take
+email link sign-in for mobile apps and Cordova OAuth for web apps with it, with the
+deprecation window already closed. Assessed: it does not apply to this platform.
+
+Email link sign-in is not used anywhere — no `sendSignInLinkToEmail`,
+`signInWithEmailLink`, `isSignInWithEmailLink` or `actionCodeSettings` in the repository.
+There is no Cordova, Capacitor or Ionic and no native app; this is a PWA. The entire auth
+surface is `signInWithPopup` with `GoogleAuthProvider`, `signInAnonymously` and `signOut`.
+The three `cordova` strings that do appear in the built bundle are SDK feature detection
+(`window.cordova || window.phonegap || window.PhoneGap`, false in a browser), a
+platform-name `switch`, and a telemetry flag.
+
+The part worth remembering, because it is the thing that looks frightening: **web OAuth
+never used Dynamic Links at all.** `signInWithPopup` and `signInWithRedirect` both complete
+via `/__/auth/handler` on the project's `firebaseapp.com` auth domain. Dynamic Links only
+ever carried the return trip into a native mobile app. Nothing about Google sign-in on the
+web changes.
+
+Recorded in OPERATIONS.md rather than just answered, because the banner will sit in that
+console until the shutdown and the next person to read it will have the same fright. A
+warning assessed once and written down costs nothing; the same warning assessed three
+times by three people is how a project loses faith in its own documentation.
+
+Worth pairing with it: confirm Authentication > Sign-in method lists only Google and
+Anonymous, per SECURITY.md section 1. An enabled-but-unused provider is attack surface
+bought for nothing, and it is the likeliest reason a project sees auth banners about
+features it does not use.
+
+## 2026-12-07 · The backup repository and the encryption key are gone (D-13 reversed)
+
+Removed the nightly backup job, the `Smash-Chill/backup` repository, the RSA key pair, the
+encryption code and three secrets. `npm run backup` now writes plain JSON and **never
+reads** phone numbers, player private records, registrations, court PINs or referee
+claims. D-13 is marked reversed with the original decision kept above the new one.
+
+Why, because the reasoning generalises and the next person will be tempted to add
+encryption back. The old design was correct on paper: CI held only a public key, so
+stealing the Action's secrets could not reveal a phone number. In practice it created a
+single unrecoverable dependency on one file on one laptop. The private half was never
+shared despite P0.6 asking for six days; it could not be regenerated; and losing it would
+have made every backup permanently unreadable. Worse, the failure was **silent** — a
+mismatched key produces a backup that looks entirely successful and fails only on the day
+someone needs a restore, which is the worst possible day to find out. There was no way to
+check, either: GitHub never shows a secret's value back, so `BACKUP_PUBLIC_KEY` could not
+be compared against the key in hand.
+
+The question that settled it: what does the encryption protect, and what does losing it
+cost? It protects phone numbers. Not backing them up costs one round of players retyping a
+number they type anyway to enter an event. Against that, encryption bought a permanent,
+silent, single-point risk of losing results, ratings and years of player history.
+
+Not reading the data is strictly better than encrypting it. No key, no custody, no
+handover step, and non-negotiable 8 holds by construction. `npm run restore:rehearse` now
+asserts that `playerPrivate` and `playerPhones` come back **empty**, so the claim is a
+test rather than a promise — add a private collection to the export by accident and the
+rehearsal fails.
+
+Found while verifying, by running the thing rather than reading it: `meta.json`'s `skipped`
+list was being accumulated while walking the data, so an export taken before any
+tournament existed reported two exclusions instead of seven and read like a complete
+account of what was missing. It is now derived from the script's own exclusion rules. The
+exclusions are a property of the script, not of whatever happened to be in the database
+that morning.
+
+Verified end to end against the emulators: export produced six top-level keys with zero
+phone-like content in the file, and a restore round-tripped it and printed what the export
+never contained. The full rehearsal could not run locally because an emulator suite has
+been holding ports 8080 and 9000 since 27 November, now ten days.
+
+What this costs, recorded in REQUIREMENTS.md rather than quietly dropped: FR-OPS-1 is
+amended and **NFR-7 Recoverability is deliberately weakened**. Exports are manual, so
+recoverability now depends on an owner remembering. Firestore on Spark has no automatic
+backup and point-in-time recovery is a paid feature, so between exports there is no
+recovery from data loss at all. It is in the tournament-day runbook before the first match
+and after the last result, because a manual step that lives only in memory is a step that
+eventually does not happen. **No export has ever been taken.**
+
+## 2026-12-07 · Locking a draw was impossible, and nothing caught it
+
+Reported from use: "Could not lock the draw. Nothing was created; check you are still
+signed in and try again." It was not a sign-in problem and it was not intermittent. The
+draw lock could never succeed, for anyone, since it was written.
+
+`AdminDraw.lock()` created each group document with `version: 1`, one at a time, before
+calling `lockDraw`. `lockDraw` then wrote the same documents again inside its batch with
+`{ status: 'locked', version: 1 }, { merge: true }`. Because the document already existed,
+Firestore evaluated that second write as an **update**, and the groups rule requires
+`versionIncreasedByOne()`. It wanted 2 and got 1, the rule denied it, and the whole batch
+rolled back.
+
+Two things made it worse than a plain bug. The pre-batch writes had already committed, so
+every attempt left draft groups and entries pointing at them behind — while the screen
+said nothing had been created. And because the leftover groups then existed at version 1,
+a naive fix would have failed on exactly the tournaments that had already hit the bug.
+
+Fixed by writing the groups and the entries' `groupId` inside the same batch as the
+matches, the category status and the audit entry, with each group created once in its
+final locked state. `existingGroupVersions` is passed in so a group left behind by an
+earlier failed lock is updated at version+1 rather than denied, which is what lets a
+half-locked tournament recover. The error message is now accurate, and no longer suggests
+checking the sign-in.
+
+Why nothing caught it is the part worth keeping. Every layer was individually correct:
+306 engine tests pass, the rules tests pass, `/check` is green, the deploy is green, the
+rule is right and the write is plausible. The fault only exists in the **sequence** of two
+writes, and nothing tested a sequence — the rules tests assert one write at a time, and
+the engine tests never touch Firestore. Added `firebase/tests/firestore-draw-lock.test.ts`
+which performs the real client sequence, pins the create-then-merge-at-same-version denial
+so it cannot return, and asserts that a batch containing one denied write lands nothing at
+all.
+
+That makes three faults of this shape now, with App Check and the authorized domain, and
+they share a cause: the things that broke were never exercised end to end. P7.4 is still
+unticked. This one was found by an owner trying to run a draw, which is the cheapest
+version of that discovery we are going to get.
