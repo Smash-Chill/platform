@@ -1,9 +1,10 @@
 import { onValue } from 'firebase/database';
 import { onSnapshot, orderBy, query } from 'firebase/firestore';
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import type { Announcement, LiveRecord, Tournament } from '@snc/engine';
 import { HeroCarousel } from '../../components/HeroCarousel.tsx';
+import { ShuttlecockSmash } from '../../components/ShuttlecockSmash.tsx';
 import { Badge, ButtonLink, Card, Empty, Logo, SectionTitle } from '../../components/ui.tsx';
 import { col } from '../../data/firestore.ts';
 import { liveForTournament } from '../../data/realtime.ts';
@@ -13,6 +14,10 @@ interface Row<T> {
   readonly id: string;
   readonly data: T;
 }
+
+const HeroThreeScene = lazy(() =>
+  import('../../components/HeroThreeScene.tsx').then(({ HeroThreeScene: Scene }) => ({ default: Scene })),
+);
 
 /**
  * The club's front page (UI_SPEC.md section 1).
@@ -70,8 +75,13 @@ export function ClubHome() {
     <section className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
       <div className="animate-fade-up relative overflow-hidden rounded-[2rem] border border-brand/25 bg-gradient-to-br from-teal/70 via-surface-2 to-surface-2 p-4 shadow-[0_20px_70px_rgba(8,88,88,0.2)] sm:p-5">
         <div className="absolute -right-20 -top-24 size-64 rounded-full bg-brand/10 blur-3xl" />
-        <span className="hero-shuttlecock" aria-hidden="true">🏸</span>
-        <div className="relative grid gap-4 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
+        <div className="md:hidden">
+          <ShuttlecockSmash />
+        </div>
+        <Suspense fallback={null}>
+          <HeroThreeScene />
+        </Suspense>
+        <div className="relative z-20 grid gap-4 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
           <div>
             <div className="flex items-center gap-5">
               <div className="hero-logo-ring animate-float p-1.5">
@@ -82,12 +92,14 @@ export function ClubHome() {
                 <h1 className="text-[clamp(2rem,7vw,3.75rem)] leading-none font-black tracking-[-0.04em]">
                   {t('app.name')}
                 </h1>
-                <p className="mt-2 text-base text-muted sm:text-lg">{t('app.tagline')}</p>
+                <p className="animate-float mt-2 text-base text-muted sm:text-lg [animation-delay:500ms] [animation-duration:5s]">
+                  {t('app.tagline')}
+                </p>
               </div>
             </div>
             <p className="mt-3 max-w-xl text-lg leading-relaxed text-text/80 sm:text-xl">{t('home.heroDescription')}</p>
           </div>
-          <div className="grid w-full max-w-md grid-cols-2 gap-3">
+          <div className="grid w-full max-w-xs grid-cols-2 gap-1.5 lg:justify-self-end">
             <HeroStat value={t('home.stats.tournamentsValue')} label={t('home.stats.tournaments')} />
             <HeroStat value={t('home.stats.matchesValue')} label={t('home.stats.matches')} />
           </div>
@@ -212,9 +224,9 @@ function HeroStat({
   readonly label: string;
 }) {
   return (
-    <div className="glass-card flex min-h-24 flex-col justify-center rounded-2xl border p-3 transition-all duration-250 hover:scale-[1.02] hover:border-brand/40">
-      <p className="text-2xl font-black tracking-tight text-brand sm:text-3xl">{value}</p>
-      <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-muted">{label}</p>
+    <div className="flex min-h-16 flex-col justify-center rounded-lg border border-brand/15 bg-black/20 px-2.5 py-1.5 backdrop-blur-sm transition-all duration-250 hover:scale-[1.02] hover:border-brand/40">
+      <p className="text-lg font-black tracking-tight text-brand sm:text-xl">{value}</p>
+      <p className="mt-0.5 text-[0.58rem] font-semibold uppercase tracking-wide text-muted">{label}</p>
     </div>
   );
 }

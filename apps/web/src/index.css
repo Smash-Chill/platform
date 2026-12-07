@@ -14,10 +14,10 @@
  */
 @theme {
   /* Surfaces, darkest first. */
-  --color-surface: #080a07;
-  --color-surface-2: #11150f;
-  --color-surface-3: #1a2017;
-  --color-line: #2a3326;
+  --color-surface: #0b1210;
+  --color-surface-2: #121b17;
+  --color-surface-3: #1b2821;
+  --color-line: #2b3b32;
 
   /* Brand. */
   --color-brand: #c0f800;
@@ -59,7 +59,9 @@ html {
 body {
   position: relative;
   min-width: 320px;
-  background: var(--color-surface);
+  background:
+    radial-gradient(circle at 50% -12%, rgb(8 88 88 / 24%), transparent 34rem),
+    linear-gradient(180deg, #0d1714 0%, var(--color-surface) 48%, #080d0b 100%);
   color: var(--color-text);
   font-family: var(--font-sans);
   letter-spacing: -0.01em;
@@ -212,7 +214,7 @@ select option {
     transform: translateY(0) rotate(-2deg);
   }
   50% {
-    transform: translateY(-7px) rotate(2deg);
+    transform: translateY(-10px) rotate(2deg);
   }
 }
 
@@ -341,7 +343,6 @@ select option {
   .live-dot,
   .live-card,
   .animate-fade-up,
-  .animate-float,
   .hero-shuttlecock,
   .animate-slide-in {
     animation: none;
