@@ -43,6 +43,19 @@ export interface LockInput {
   readonly existingPerCourt: Readonly<Record<string, number>>;
   readonly startingMatchNumber: number;
   readonly adminEmail: string;
+  /** Seed the draw was rolled with, stored on each group so a draw can be explained later. */
+  readonly drawSeed: number;
+  /** The groups stage these groups belong to. */
+  readonly groupsStageId: string;
+  /**
+   * Current `version` of each group document that already exists, by group ID.
+   *
+   * Needed because the groups rule requires `versionIncreasedByOne()` on an update, and
+   * a group document may already exist from an earlier *failed* lock: this screen used
+   * to create the groups before the batch ran, so a failure left them behind. A group
+   * that does not exist yet is absent here and is created at version 1.
+   */
+  readonly existingGroupVersions: Readonly<Record<string, number>>;
 }
 
 export interface LockResult {
@@ -259,13 +272,40 @@ export async function lockDraw(input: LockInput): Promise<LockResult> {
     });
   }
 
-  // Groups move to locked, and the category starts running.
+  // The groups themselves, written here rather than before the batch.
+  //
+  // They used to be created by AdminDraw just before this function ran, and then merged
+  // here with `version: 1`. Because the document already existed, that second write was
+  // an *update*, and the groups rule requires `versionIncreasedByOne()` — so it asked for
+  // version 2 and received 1, the rule denied it, and the whole batch rolled back. The
+  // draw lock could never succeed. Worse, the pre-batch writes had already committed, so
+  // every attempt left draft groups and entries pointing at them behind, while the screen
+  // reported that nothing had been created.
+  //
+  // Creating them inside the batch fixes both halves: a group is written once, in its
+  // final locked state, and either the entire lock lands or none of it does.
   for (const group of input.groups) {
-    batch.set(
-      doc(db, docPaths.group(input.tournamentId, group.id)),
-      { status: 'locked', version: 1, updatedAt: serverTimestamp() },
-      { merge: true },
-    );
+    const existing = input.existingGroupVersions[group.id];
+    batch.set(doc(db, docPaths.group(input.tournamentId, group.id)), {
+      categoryId: input.categoryId,
+      stageId: input.groupsStageId,
+      name: group.name,
+      entryIds: group.entryIds,
+      drawSeed: input.drawSeed,
+      status: 'locked',
+      // Absent means this is a create, where the rule does not check the version at all.
+      // Present means a leftover from an earlier failed lock, which must increase by one.
+      version: existing === undefined ? 1 : existing + 1,
+      updatedAt: serverTimestamp(),
+    });
+    // Each entry records its group, for the public pages.
+    for (const entryId of group.entryIds) {
+      batch.set(
+        doc(db, docPaths.entry(input.tournamentId, entryId)),
+        { groupId: group.id, updatedAt: serverTimestamp() },
+        { merge: true },
+      );
+    }
   }
   batch.set(
     doc(db, docPaths.category(input.tournamentId, input.categoryId)),

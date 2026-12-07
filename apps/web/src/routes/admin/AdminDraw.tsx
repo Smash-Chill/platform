@@ -1,17 +1,14 @@
-import { onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
+import { onSnapshot } from 'firebase/firestore';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import {
-  collectionPaths,
   type Category,
   type DrawProposal,
   type Entry,
   type GroupsStage,
   type Tournament,
 } from '@snc/engine';
-import { doc } from 'firebase/firestore';
 import { AdminGate } from '../../components/AdminGate.tsx';
-import { db } from '../../firebase/app.ts';
 import { col, ref } from '../../data/firestore.ts';
 import { lockDraw, propose } from '../../data/drawLock.ts';
 import { useT } from '../../i18n/index.tsx';
@@ -53,6 +50,7 @@ function Draw({ email }: { readonly email: string }) {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
+  const [groupVersions, setGroupVersions] = useState<Readonly<Record<string, number>>>({});
 
   useEffect(() => {
     if (tid === '') return;
@@ -71,6 +69,23 @@ function Draw({ email }: { readonly email: string }) {
     return onSnapshot(col.entries(tid), (snapshot) =>
       setEntries(snapshot.docs.map((d) => ({ id: d.id, data: d.data() }))),
     );
+  }, [tid]);
+
+  /**
+   * Versions of any group documents that already exist.
+   *
+   * Only needed to recover from the bug described in `lock()`: before it was fixed, a
+   * failed lock left group documents behind, and the groups rule will not accept an
+   * update whose version does not increase by exactly one. Without this, a tournament
+   * that hit the old bug could never be locked at all.
+   */
+  useEffect(() => {
+    if (tid === '') return;
+    return onSnapshot(col.groups(tid), (snapshot) => {
+      const versions: Record<string, number> = {};
+      for (const group of snapshot.docs) versions[group.id] = group.data().version;
+      setGroupVersions(versions);
+    });
   }, [tid]);
 
   // Existing matches decide where numbering and each court's queue continue from.
@@ -130,33 +145,18 @@ function Draw({ email }: { readonly email: string }) {
     setBusy(true);
     setFailure(null);
     try {
-      // The group documents are written first, because the matches reference them.
+      // Nothing is written before the batch. The groups and the entries' groupId used to
+      // be written here, one document at a time, and that was the bug behind
+      // "Could not lock the draw": the batch then merged each group with version 1, which
+      // Firestore treats as an update because the document now existed, and the groups
+      // rule requires the version to increase by one. The lock could never succeed, and
+      // each attempt left these half-written documents behind while reporting that
+      // nothing had been created. lockDraw now writes everything in one batch.
       const groupRows = groups.map((entryIds, index) => ({
         id: `${category.id}-group-${String(index + 1)}`,
         name: `${category.data.name.slice(0, 1).toUpperCase()}${String(index + 1)}`,
         entryIds,
       }));
-
-      for (const group of groupRows) {
-        await setDoc(doc(db, `${collectionPaths.groups(tid)}/${group.id}`), {
-          categoryId: category.id,
-          stageId: groupsStage?.id ?? 'groups',
-          name: group.name,
-          entryIds: group.entryIds,
-          drawSeed: seed,
-          status: 'draft',
-          version: 1,
-          updatedAt: serverTimestamp(),
-        });
-        // The entry records which group it is in, for the public pages.
-        for (const entryId of group.entryIds) {
-          await setDoc(
-            ref.entry(tid, entryId),
-            { groupId: group.id, updatedAt: serverTimestamp() } as never,
-            { merge: true },
-          );
-        }
-      }
 
       const outcome = await lockDraw({
         tournamentId: tid,
@@ -168,6 +168,9 @@ function Draw({ email }: { readonly email: string }) {
         existingPerCourt: perCourt,
         startingMatchNumber: matchCount,
         adminEmail: email,
+        drawSeed: seed,
+        groupsStageId: groupsStage?.id ?? 'groups',
+        existingGroupVersions: groupVersions,
       });
 
       setResult(t('draw.locked', { count: outcome.matchesCreated }));

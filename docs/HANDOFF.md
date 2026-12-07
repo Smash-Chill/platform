@@ -1849,3 +1849,42 @@ backup and point-in-time recovery is a paid feature, so between exports there is
 recovery from data loss at all. It is in the tournament-day runbook before the first match
 and after the last result, because a manual step that lives only in memory is a step that
 eventually does not happen. **No export has ever been taken.**
+
+## 2026-12-07 · Locking a draw was impossible, and nothing caught it
+
+Reported from use: "Could not lock the draw. Nothing was created; check you are still
+signed in and try again." It was not a sign-in problem and it was not intermittent. The
+draw lock could never succeed, for anyone, since it was written.
+
+`AdminDraw.lock()` created each group document with `version: 1`, one at a time, before
+calling `lockDraw`. `lockDraw` then wrote the same documents again inside its batch with
+`{ status: 'locked', version: 1 }, { merge: true }`. Because the document already existed,
+Firestore evaluated that second write as an **update**, and the groups rule requires
+`versionIncreasedByOne()`. It wanted 2 and got 1, the rule denied it, and the whole batch
+rolled back.
+
+Two things made it worse than a plain bug. The pre-batch writes had already committed, so
+every attempt left draft groups and entries pointing at them behind — while the screen
+said nothing had been created. And because the leftover groups then existed at version 1,
+a naive fix would have failed on exactly the tournaments that had already hit the bug.
+
+Fixed by writing the groups and the entries' `groupId` inside the same batch as the
+matches, the category status and the audit entry, with each group created once in its
+final locked state. `existingGroupVersions` is passed in so a group left behind by an
+earlier failed lock is updated at version+1 rather than denied, which is what lets a
+half-locked tournament recover. The error message is now accurate, and no longer suggests
+checking the sign-in.
+
+Why nothing caught it is the part worth keeping. Every layer was individually correct:
+306 engine tests pass, the rules tests pass, `/check` is green, the deploy is green, the
+rule is right and the write is plausible. The fault only exists in the **sequence** of two
+writes, and nothing tested a sequence — the rules tests assert one write at a time, and
+the engine tests never touch Firestore. Added `firebase/tests/firestore-draw-lock.test.ts`
+which performs the real client sequence, pins the create-then-merge-at-same-version denial
+so it cannot return, and asserts that a batch containing one denied write lands nothing at
+all.
+
+That makes three faults of this shape now, with App Check and the authorized domain, and
+they share a cause: the things that broke were never exercised end to end. P7.4 is still
+unticked. This one was found by an owner trying to run a draw, which is the cheapest
+version of that discovery we are going to get.

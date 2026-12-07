@@ -436,7 +436,11 @@ export const en = {
   'draw.lockNote': 'Locking creates every match with its scoring rules and court queue. The groups cannot be redrawn afterwards.',
   'draw.confirmLock': 'Lock the draw for {category} with {groups} groups? This creates every match, assigns courts and cannot be undone.',
   'draw.locked': 'Draw locked. {count} matches created.',
-  'draw.lockFailed': 'Could not lock the draw. Nothing was created; check you are still signed in and try again.',
+  // "Nothing was created" is now true: the whole lock is one batch, so it either lands
+  // completely or not at all. It was not true before 2026-12-07, when the groups were
+  // written before the batch and survived a failure. Dropped the "check you are still
+  // signed in" hint, which sent the owner looking in the wrong place for a month.
+  'draw.lockFailed': 'Could not lock the draw. Nothing was created, so it is safe to try again. If it keeps failing, open the browser console — the reason is logged there.',
   'admin.control.title': 'Control',
   'control.panel.courts': 'Courts',
   'control.panel.queues': 'Queues',
