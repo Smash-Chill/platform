@@ -147,7 +147,7 @@ export const en = {
   'register.note': 'Anything the organisers should know (optional)',
   'register.noteCount': '{n} characters left',
   'register.privacyTitle': 'What happens to your details',
-  'register.privacy': 'Your name and results are shown publicly. Your mobile number is stored separately, is visible only to club admins, is used to recognise you at future events, and is encrypted in backups. Ask any admin to remove it and they can.',
+  'register.privacy': 'Your name and results are shown publicly. Your mobile number is stored separately, is visible only to club admins, is used to recognise you at future events, and is never included in data exports. Ask any admin to remove it and they can.',
   'register.consent': 'I have read this and I am happy to enter.',
   'register.consentRequired': 'Please tick the box to confirm you are happy to enter.',
   'register.nameRequired': 'Please enter a name for every player.',

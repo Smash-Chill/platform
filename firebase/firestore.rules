@@ -119,7 +119,7 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // Never public, encrypted in backups (non-negotiable 8).
+    // Never public, and never read by the export either (non-negotiable 8, D-13).
     match /playerPrivate/{playerId} {
       allow read, write: if isAdmin();
     }

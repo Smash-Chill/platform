@@ -39,7 +39,7 @@ Random ID. Public read. Admin write.
 | createdAt | time | |
 
 ### playerPrivate/{playerId}
-Admin only. Never public, encrypted in backups.
+Admin only. Never public, and **not read at all** by `npm run backup` (D-13), so it never reaches an export.
 
 | Field | Type | Notes |
 |---|---|---|
