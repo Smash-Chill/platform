@@ -1800,3 +1800,52 @@ Worth pairing with it: confirm Authentication > Sign-in method lists only Google
 Anonymous, per SECURITY.md section 1. An enabled-but-unused provider is attack surface
 bought for nothing, and it is the likeliest reason a project sees auth banners about
 features it does not use.
+
+## 2026-12-07 · The backup repository and the encryption key are gone (D-13 reversed)
+
+Removed the nightly backup job, the `Smash-Chill/backup` repository, the RSA key pair, the
+encryption code and three secrets. `npm run backup` now writes plain JSON and **never
+reads** phone numbers, player private records, registrations, court PINs or referee
+claims. D-13 is marked reversed with the original decision kept above the new one.
+
+Why, because the reasoning generalises and the next person will be tempted to add
+encryption back. The old design was correct on paper: CI held only a public key, so
+stealing the Action's secrets could not reveal a phone number. In practice it created a
+single unrecoverable dependency on one file on one laptop. The private half was never
+shared despite P0.6 asking for six days; it could not be regenerated; and losing it would
+have made every backup permanently unreadable. Worse, the failure was **silent** — a
+mismatched key produces a backup that looks entirely successful and fails only on the day
+someone needs a restore, which is the worst possible day to find out. There was no way to
+check, either: GitHub never shows a secret's value back, so `BACKUP_PUBLIC_KEY` could not
+be compared against the key in hand.
+
+The question that settled it: what does the encryption protect, and what does losing it
+cost? It protects phone numbers. Not backing them up costs one round of players retyping a
+number they type anyway to enter an event. Against that, encryption bought a permanent,
+silent, single-point risk of losing results, ratings and years of player history.
+
+Not reading the data is strictly better than encrypting it. No key, no custody, no
+handover step, and non-negotiable 8 holds by construction. `npm run restore:rehearse` now
+asserts that `playerPrivate` and `playerPhones` come back **empty**, so the claim is a
+test rather than a promise — add a private collection to the export by accident and the
+rehearsal fails.
+
+Found while verifying, by running the thing rather than reading it: `meta.json`'s `skipped`
+list was being accumulated while walking the data, so an export taken before any
+tournament existed reported two exclusions instead of seven and read like a complete
+account of what was missing. It is now derived from the script's own exclusion rules. The
+exclusions are a property of the script, not of whatever happened to be in the database
+that morning.
+
+Verified end to end against the emulators: export produced six top-level keys with zero
+phone-like content in the file, and a restore round-tripped it and printed what the export
+never contained. The full rehearsal could not run locally because an emulator suite has
+been holding ports 8080 and 9000 since 27 November, now ten days.
+
+What this costs, recorded in REQUIREMENTS.md rather than quietly dropped: FR-OPS-1 is
+amended and **NFR-7 Recoverability is deliberately weakened**. Exports are manual, so
+recoverability now depends on an owner remembering. Firestore on Spark has no automatic
+backup and point-in-time recovery is a paid feature, so between exports there is no
+recovery from data loss at all. It is in the tournament-day runbook before the first match
+and after the last result, because a manual step that lives only in memory is a step that
+eventually does not happen. **No export has ever been taken.**

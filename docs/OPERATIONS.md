@@ -18,7 +18,7 @@ address needs a pull request to both rules files and a deploy.
 | Service | Purpose | Who has access |
 |---|---|---|
 | Google account (club Gmail) | Owner of everything below | Two owners; 2-step verification; backup codes stored where both can reach them |
-| GitHub organization Smash-Chill | platform repository (code), backup repository (data) | Owners as org owners; developers as members |
+| GitHub organization Smash-Chill | platform repository (code) | Owners as org owners; developers as members |
 | Firebase snc-prod | Real tournaments | Owners only in the console |
 | Firebase snc-dev | Testing and dry runs | Owners and developers |
 
@@ -101,9 +101,9 @@ passes both to `cloudflare/wrangler-action@v4` explicitly.
 After that, every merge to main deploys. Nothing deploys from a laptop again except in
 an emergency, and that gets noted in the repository.
 
-### The secrets, once (P0.5, P0.6, P7.1)
+### The secrets, once (P0.5, P7.1)
 
-Thirteen secrets, under Settings > Secrets and variables > Actions. They belong to the
+Ten secrets, under Settings > Secrets and variables > Actions. They belong to the
 **repository**, not the organisation, for the reason in the next subsection. Set up on
 1 December 2026.
 
@@ -112,56 +112,26 @@ Thirteen secrets, under Settings > Secrets and variables > Actions. They belong 
 | `CLOUDFLARE_API_TOKEN` | Cloudflare, **Edit Cloudflare Workers** template. Editor scope: enough to update the existing Worker, not to create one |
 | `CLOUDFLARE_ACCOUNT_ID` | `4ba7be3c2956c13bed98d38a679df824`; `npx wrangler whoami` prints it |
 | `FIREBASE_SERVICE_ACCOUNT` | JSON key for `github-deploy@snc-prod-73911.iam.gserviceaccount.com` |
-| `FIREBASE_BACKUP_SERVICE_ACCOUNT` | JSON key for `github-backup@snc-prod-73911.iam.gserviceaccount.com` |
-| `BACKUP_PUBLIC_KEY` | `snc-backup-public.pem` from `npm run backup:keys` |
-| `BACKUP_REPO_SSH_KEY` | Private half of the `backup` repository deploy key; see "The backup deploy key" below |
 | `VITE_FB_*` (six) | Firebase console, snc-prod-73911, Project settings, Your apps, Config |
 | `VITE_FB_APPCHECK_KEY` | reCAPTCHA Enterprise site key; optional, see App Check below |
 
-The two service accounts are **deliberately separate**, made in the Google Cloud console
-rather than the Firebase one. Firebase's own Project settings > Service accounts button
-keys the auto-created `firebase-adminsdk` account, whose role grants data access but not
-permission to publish security rules, so a deploy with it fails on `PERMISSION_DENIED`.
+The deploy service account is made in the Google Cloud console, **not** the Firebase one.
+Firebase's own Project settings > Service accounts button keys the auto-created
+`firebase-adminsdk` account, whose role grants data access but not permission to publish
+security rules, so a deploy with it fails on `PERMISSION_DENIED`.
 
 | Account | Roles | Why |
 |---|---|---|
 | `github-deploy` | Firebase Rules Admin, Firebase Realtime Database Admin, Cloud Datastore Index Admin, Firebase Viewer | publishes rules and indexes |
-| `github-backup` | Cloud Datastore Viewer, Firebase Realtime Database Viewer | reads, and can do nothing else |
 
-The backup account is read-only because its key sits in GitHub unattended for years. If
-it leaks, someone can read the club's data; a read-write key would let them delete all of
-it and the backups with it.
+There used to be a second, read-only `github-backup` account for the nightly backup job.
+Both it and the job were removed on 2026-12-07 (D-13). If that service account still
+exists in the Cloud console, delete it: an unused key with read access to every player
+record is pure liability, and the whole reason it was read-only was that it sat in GitHub
+unattended for years.
 
 A service-account JSON cannot be downloaded twice. If one is lost, delete that key in the
 Cloud console and add a new one; do not try to recover it.
-
-### The backup deploy key (P0.6)
-
-The backup job checks out a **second** repository, `Smash-Chill/backup`, and commits the
-day's data to it. A workflow's built-in `GITHUB_TOKEN` is scoped to the repository it runs
-in, so it cannot write there, and the job needs a credential of its own.
-
-That credential is a **deploy key**: an SSH key pair registered on the backup repository
-with write access. Generate it once, on a machine you trust, and never in the repository:
-
-```bash
-ssh-keygen -t ed25519 -N "" -C "snc-backup-deploy" -f snc-backup-deploy
-```
-
-- The **public** half, `snc-backup-deploy.pub`, goes to the *backup* repository: Settings >
-  Deploy keys > Add deploy key, **Allow write access ticked**. Without that tick the job
-  clones and then fails on push, several minutes in rather than immediately.
-- The **private** half, `snc-backup-deploy` (no extension), becomes `BACKUP_REPO_SSH_KEY`
-  on the *platform* repository. Paste the whole file, `BEGIN` and `END` lines included.
-
-A deploy key rather than a personal access token, for three reasons. It never expires, so
-it cannot fail a year later in a way nobody connects to a token nobody remembers making.
-It belongs to the repository rather than to a person, so it survives that person leaving,
-which is the whole point of this document. And it can reach exactly one repository, so a
-leak costs the club its backup history and nothing else.
-
-If this ever needs replacing, generate a new pair, add the new public half, confirm one
-backup run succeeds, and only then delete the old deploy key.
 
 ### Why `platform` is public
 
@@ -373,53 +343,72 @@ requests, majors never automatic, browser-reaching packages in a group of their 
 - Admins: owners add and deactivate them on the Team page; effect is immediate.
 - Before an event, check that every admin on duty can sign in.
 
-## 4. Backups and restore
+## 4. Exports and restore
 
-- A scheduled GitHub Actions job runs daily at about 14:00 IST (just after the Firestore
-  quota reset) and can be run manually after an event.
-- It reads all Firestore collections and the Realtime Database with a read-only service
-  account and writes compact JSON files to the backup repository.
-- Private player data (playerPrivate, playerPhones, registrations) is encrypted with the
-  backup public key before committing. Public data is stored in plain JSON.
-- The private key is held outside GitHub, somewhere both owners can reach it: a shared
-  password manager entry, or the club Gmail's own Drive. One copy both owners can get at
-  beats two copies one person has to remember to update.
-- Reads used by a backup are about one per document (a few thousand), well inside quota.
-- Restore: run the restore script against snc-dev first, check the data, then against prod
-  only if needed. Decrypting private data needs an owner's private key.
-- Rehearse a full restore before the first real event and after any schema change.
+**Changed on 2026-12-07 (D-13).** There is no nightly job, no backup repository and no
+encryption key. An owner exports on demand, and the export contains no private data.
+
+- `npm run backup` reads every Firestore collection and the Realtime Database and writes
+  plain JSON to a directory you choose.
+- It **never reads** `playerPrivate`, `playerPhones`, any tournament's `registrations`,
+  `courtSecrets` or `courtClaims`, nor the Realtime Database's `secrets` and `claims`.
+  Not "reads and encrypts" — does not read. Nothing sensitive is written, so there is no
+  key to hold, lose or hand over.
+- Everything that makes a tournament reconstructable is included: tournaments, categories,
+  groups, matches with results and their scoring snapshots, entries, players, ratings,
+  templates, announcements, audit log.
+- Reads are about one per document (a few thousand), well inside quota.
+- Restore into snc-dev first, check the data, then prod only if truly needed.
+- Rehearse before the first real event and after any schema change.
+
+**Phone numbers are not recoverable from an export.** That is the deliberate trade in
+D-13: players re-enter them at the next registration, and until they do, the entries
+screen cannot match anyone to an existing player. Court PINs need setting again too.
+
+**When to run it**
+
+Nothing runs this for you, which is the one real weakness of the current design. So it
+belongs in the runbook rather than in anyone's memory: section 6 has it before the first
+match and again after the last result is confirmed. An export that was never taken is the
+only failure mode left, and it is now a human one.
 
 **The commands**
 
 | What | Command |
 |---|---|
-| Generate the key pair, once, by an owner | `npm run backup:keys` |
-| Take a backup by hand | `BACKUP_PUBLIC_KEY=... npm run backup -- --out <dir>` |
-| Rehearse the whole cycle on the emulators | `npm run restore:rehearse` |
-| Restore into the emulators | `BACKUP_PRIVATE_KEY=... npm run restore -- --from <dir> --target emulator` |
-| Restore into snc-dev | `... --target snc-dev-aa140` |
+| Export from production | `FIREBASE_SERVICE_ACCOUNT=... npm run backup -- --out <dir>` |
+| Export from the emulators | `npm run backup -- --out <dir>` |
+| Rehearse the whole cycle | `npm run restore:rehearse` |
+| Restore into the emulators | `npm run restore -- --from <dir> --target emulator` |
+| Restore into snc-dev | `npm run restore -- --from <dir> --target snc-dev-aa140` |
 
-`npm run restore:rehearse` seeds, backs up, wipes, restores and then compares document
-counts and phone numbers, failing if anything does not come back. It needs no accounts
-and no real keys, so there is no excuse not to run it.
+Keep the exported directory somewhere other than the laptop that made it. One copy on one
+machine is not a backup.
 
-**What a backup looks like**
+**What an export looks like**
 
-Each day is a folder holding three files:
+A dated folder with two files:
 
-- `meta.json` — when, which project, how many documents, which parts are encrypted.
-- `public.json` — everything a visitor could already see, in plain readable JSON.
-- `private.json.enc` — `playerPrivate`, `playerPhones`, every tournament's
-  `registrations`, and the court PINs and claims, encrypted.
+- `meta.json` — when, which project, how many documents, and a `skipped` list naming every
+  collection deliberately left out.
+- `data.json` — everything else, in plain readable JSON, no tooling needed.
 
-The encryption is RSA-OAEP (SHA-256) wrapping a per-file AES-256-GCM key, using
-`node:crypto` alone so a backup stays readable years from now without depending on a
-package that may be unmaintained by then. GCM is authenticated, so a corrupted or
-tampered file fails loudly on restore instead of yielding quietly wrong data.
+The `skipped` list is built from the script's own exclusion rules rather than from what it
+happened to encounter. An earlier version accumulated it while walking the data, so an
+export taken before any tournament existed named two exclusions instead of seven and read
+like a complete account of what was missing.
+
+`npm run restore:rehearse` seeds, exports, wipes, restores and compares. It asserts both
+directions: that matches, results, players and announcements come back, **and that
+`playerPrivate` and `playerPhones` come back empty**. The second check is the one that
+matters — "the export contains no phone numbers" is the whole reason there is no
+encryption key, so it is tested rather than trusted. Add a private collection to the
+export by accident and the rehearsal fails.
 
 A restore refuses to run without `--target`, and refuses a production project unless
-`--i-understand-this-overwrites-production` is typed in full. Without a private key it
-restores the public half and says plainly what it skipped.
+`--i-understand-this-overwrites-production` is typed in full. After every restore it
+prints what the export never contained, because someone restoring after a loss is having
+a bad day and should not find this out by noticing later that nothing matches.
 
 ## 5. Free-tier watch
 
@@ -486,7 +475,7 @@ This is the short list that says whether a handover is actually finished.
 - [ ] Two admins (not developers) have run a full event.
 - [ ] Admin walkthrough video saved in the club drive.
 - [ ] Both owners can sign in to GitHub, Firebase and Cloudflare.
-- [ ] Both owners can reach the backup private key.
+- [ ] An export has been taken with `npm run backup` and stored off the machine that made it.
 - [ ] A restore from the latest backup succeeded on snc-dev.
 - [ ] PLAN.md, DECISIONS.md and this file match reality.
 - [ ] Departing developer removed from every service after a replacement is added.

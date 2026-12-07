@@ -1,14 +1,26 @@
-// Rehearse the whole backup and restore cycle against the emulators (P7.3).
+// Rehearse the whole export and restore cycle against the emulators (P7.3).
 //
 // OPERATIONS.md section 4 says to rehearse a full restore before the first event and
-// after any schema change. A rehearsal that needs production credentials, a real key
-// pair and a spare afternoon is one nobody will ever run, so this does the entire thing
-// with one command and no accounts:
+// after any schema change. A rehearsal that needs production credentials and a spare
+// afternoon is one nobody will ever run, so this does the entire thing with one command
+// and no accounts:
 //
-//   seed  ->  back up  ->  wipe  ->  restore  ->  compare
+//   seed  ->  export  ->  wipe  ->  restore  ->  compare
 //
-// It fails loudly if anything does not come back, including the private half, so "the
-// backups are fine" is a statement someone has actually checked rather than assumed.
+// It checks two things, and the second is the interesting one:
+//
+//   1. Everything that should come back, does. Tournaments, matches, results, players,
+//      announcements.
+//   2. Everything that should NOT come back, doesn't. Phone numbers and private player
+//      records must be **zero** after a restore.
+//
+// Check 2 exists because "the export does not contain phone numbers" is the entire
+// justification for having no encryption key (DECISIONS.md D-13). If someone later adds
+// a private collection back into scripts/backup.mjs — by tidying the excluded list, or
+// by adding a new collection and not thinking about it — that claim quietly becomes
+// false, every export starts carrying personal data in plain JSON onto someone's
+// laptop, and non-negotiable 8 is broken with nothing to notice it. This turns the
+// promise into a test.
 //
 // Usage:
 //   npm run emulators        # in one terminal
@@ -20,7 +32,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { deleteApp, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
-import { generateBackupKeyPair } from './crypto.mjs';
 
 const PROJECT_ID = process.env.GCLOUD_PROJECT ?? 'demo-snc';
 
@@ -34,6 +45,12 @@ if (!PROJECT_ID.startsWith('demo-')) {
   console.error(`Refusing to rehearse against "${PROJECT_ID}": not a demo- project.`);
   process.exit(1);
 }
+
+/** Collections the export must never bring back. */
+const MUST_BE_EMPTY = ['playerPrivate', 'playerPhones'];
+
+/** Collections the export must bring back intact. */
+const MUST_SURVIVE = ['players', 'announcements', 'tournaments', 'matches', 'results'];
 
 const run = (args, env = {}) =>
   execFileSync(process.execPath, args, {
@@ -73,10 +90,7 @@ async function census() {
 const workDir = mkdtempSync(join(tmpdir(), 'snc-rehearsal-'));
 
 try {
-  console.log('Rehearsing backup and restore against the emulators.\n');
-
-  // A throwaway key pair: a rehearsal must never need the real private key.
-  const { publicKey, privateKey } = generateBackupKeyPair();
+  console.log('Rehearsing export and restore against the emulators.\n');
 
   console.log('1. Seeding demo data...');
   run(['scripts/seed.mjs']);
@@ -84,11 +98,17 @@ try {
   console.log(`   ${JSON.stringify(before.counts)}`);
   console.log(`   ${String(before.phones)} phone numbers stored`);
 
-  console.log('\n2. Backing up...');
-  const backupRoot = join(workDir, 'backup');
-  run(['scripts/backup.mjs', '--out', backupRoot], { BACKUP_PUBLIC_KEY: publicKey });
+  if (before.phones === 0) {
+    throw new Error(
+      'the seed stored no phone numbers, so this run cannot prove they are excluded',
+    );
+  }
+
+  console.log('\n2. Exporting...');
+  const exportRoot = join(workDir, 'export');
+  run(['scripts/backup.mjs', '--out', exportRoot]);
   const stamp = new Date().toISOString().slice(0, 10);
-  const backupDir = join(backupRoot, stamp);
+  const exportDir = join(exportRoot, stamp);
 
   console.log('\n3. Wiping everything...');
   run(['scripts/reset.mjs']);
@@ -99,35 +119,49 @@ try {
   console.log('   empty');
 
   console.log('\n4. Restoring...');
-  run(['scripts/restore.mjs', '--from', backupDir, '--target', 'emulator'], {
-    BACKUP_PRIVATE_KEY: privateKey,
-  });
+  run(['scripts/restore.mjs', '--from', exportDir, '--target', 'emulator']);
 
   console.log('\n5. Comparing...');
   const after = await census();
 
   const problems = [];
-  for (const [name, count] of Object.entries(before.counts)) {
-    // Admins are put back by the reset itself, so they are not evidence either way.
-    if (name === 'admins') continue;
-    if (after.counts[name] !== count) {
-      problems.push(`${name}: ${String(count)} before, ${String(after.counts[name])} after`);
+
+  for (const name of MUST_SURVIVE) {
+    if (after.counts[name] !== before.counts[name]) {
+      problems.push(
+        `${name} did not come back: ${String(before.counts[name])} before, ` +
+          `${String(after.counts[name])} after`,
+      );
     }
   }
-  if (after.phones !== before.phones) {
-    problems.push(`phone numbers: ${String(before.phones)} before, ${String(after.phones)} after`);
+
+  // The other direction, and the one that protects non-negotiable 8.
+  for (const name of MUST_BE_EMPTY) {
+    if (after.counts[name] !== 0) {
+      problems.push(
+        `${name} came back with ${String(after.counts[name])} documents and must be empty: ` +
+          'the export is carrying private data, which it must never do',
+      );
+    }
+  }
+  if (after.phones !== 0) {
+    problems.push(
+      `${String(after.phones)} phone numbers were restored and none should have been: ` +
+        'check the excluded list in scripts/backup.mjs',
+    );
   }
 
   if (problems.length > 0) {
-    console.error('\nREHEARSAL FAILED. The backup does not restore cleanly:');
+    console.error('\nREHEARSAL FAILED:');
     for (const problem of problems) console.error(`  - ${problem}`);
     process.exit(1);
   }
 
   console.log(`   ${JSON.stringify(after.counts)}`);
-  console.log(`   ${String(after.phones)} phone numbers restored`);
-  console.log('\nRehearsal passed: everything came back, including the encrypted half.');
-  console.log('Record the date in OPERATIONS.md section 8.');
+  console.log('\nRehearsal passed.');
+  console.log(`  ${String(before.counts.matches)} matches and ${String(before.counts.results)} results came back.`);
+  console.log(`  ${String(before.phones)} phone numbers were correctly NOT exported.`);
+  console.log('\nRecord the date in OPERATIONS.md section 8.');
 } finally {
   rmSync(workDir, { recursive: true, force: true });
 }

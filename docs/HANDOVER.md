@@ -22,7 +22,6 @@ rules are the entire enforcement layer**. If you change nothing else, never weak
 |---|---|---|
 | The website | https://snc-web.smashandchill.workers.dev | Cloudflare Workers, free plan |
 | Code | github.com/Smash-Chill/platform | Public repository |
-| Encrypted backups | github.com/Smash-Chill/backup | **Private** repository |
 | Database (real events) | Firebase `snc-prod-73911` | Spark plan, Mumbai + Singapore |
 | Database (testing) | Firebase `snc-dev-aa140` | Spark plan |
 
@@ -61,16 +60,13 @@ committed.
 ### GitHub repository secrets
 
 Settings → Secrets and variables → Actions, on the **platform** repository. You cannot
-read them back; you can only replace them. Thirteen:
+read them back; you can only replace them. Ten:
 
 | Secret | What it is | If you need to replace it |
 |---|---|---|
 | `CLOUDFLARE_API_TOKEN` | Deploys the site | Cloudflare → Profile → API Tokens → **Edit Cloudflare Workers** template |
 | `CLOUDFLARE_ACCOUNT_ID` | `4ba7be3c2956c13bed98d38a679df824` | Not secret; `npx wrangler whoami` prints it |
 | `FIREBASE_SERVICE_ACCOUNT` | JSON key, deploys rules and indexes | Cloud console → Service Accounts → `github-deploy` → Keys |
-| `FIREBASE_BACKUP_SERVICE_ACCOUNT` | JSON key, **read-only**, nightly backup | Same, but `github-backup` |
-| `BACKUP_PUBLIC_KEY` | Encrypts private data in backups | `npm run backup:keys` — see the warning below |
-| `BACKUP_REPO_SSH_KEY` | Lets the backup job commit to the backup repo | Private half of a deploy key on the `backup` repo. Never expires; regenerate with `ssh-keygen -t ed25519` |
 | `VITE_FB_*` (six) | Which Firebase project the build points at | Firebase console → Project settings → Your apps → Config |
 | `VITE_FB_APPCHECK_KEY` | reCAPTCHA Enterprise site key | Optional; see section 7 |
 
@@ -78,38 +74,40 @@ The six `VITE_FB_*` values are **public by design** — they ship inside the bun
 anyone can read them. They live in secrets only so that one place decides which project a
 build points at.
 
-### The backup private key — the one that cannot be replaced
+### There is no backup key, and that is the point
 
-| | |
-|---|---|
-| **What** | `snc-backup-private.pem`, RSA-4096 |
-| **Where it must live** | A shared password manager entry, or the club Gmail's own Drive — somewhere **both** owners can reach |
-| **Where it must never live** | GitHub, this repository, email, chat |
-| **If lost** | **Every encrypted backup ever taken is unreadable, permanently.** There is no recovery and no support line |
+Until 2026-12-07 this section described an RSA-4096 private key that encrypted phone
+numbers in the nightly backup, warned that losing it made **every backup permanently
+unreadable**, and admitted that nobody had confirmed where it was.
 
-The test to apply: *if the other owner's laptop died tonight, could you still read a
-backup?* If the answer is no, it is not stored properly yet.
+All of that is gone. D-13 was reversed: there is no nightly job, no backup repository, no
+key pair, and three fewer secrets. The export simply **never reads private data**, so
+there is nothing to encrypt and nothing to lose.
 
-> **Status on 2 December 2026:** a pair was generated and the private half given to the
-> owner to store. Whether it reached a shared location was **not confirmed**, and the
-> matching `BACKUP_PUBLIC_KEY` secret may still be an older key. **Before trusting any
-> backup, do the check in section 6.** A key mismatch looks exactly like a successful
-> backup and only reveals itself the day you need a restore.
+If you are taking this project over, the thing worth learning from it is not the crypto.
+It is that the design created a single, silent, unrecoverable dependency on one file on
+one laptop — and the failure mode was invisible: a wrong key produces a backup that looks
+completely successful and only fails on the day you need it. The replacement is worse on
+paper (manual, and no phone numbers) and far better in practice, because it cannot fail
+silently and needs nothing handed over.
 
-### Why there are two Firebase service accounts
+What it costs you: phone numbers are not in an export and come back only when players
+re-register. See `docs/DECISIONS.md` D-13.
+
+### The Firebase service account
 
 | Account | Roles | Can it write? |
 |---|---|---|
 | `github-deploy` | Firebase Rules Admin, Firebase Realtime Database Admin, Cloud Datastore Index Admin, Firebase Viewer | Rules and indexes only |
-| `github-backup` | Cloud Datastore Viewer, Firebase Realtime Database Viewer | **No** |
 
-The backup account is read-only because its key sits in GitHub, unattended, for years. If
-it leaks, someone can read the club's data. A read-write key would let them delete all of
-it *and* the backups.
+There was a second, read-only `github-backup` account for the nightly job. Both are gone.
+**If it still exists in the Cloud console, delete it** — an unused key with read access to
+every player record is liability with no upside.
 
-Create these in the **Google Cloud** console, not the Firebase one. Firebase's own
+Create this in the **Google Cloud** console, not the Firebase one. Firebase's own
 Project settings → Service accounts button keys a different account whose role grants data
 access but **not** permission to publish rules, and the deploy fails on
+
 `PERMISSION_DENIED` with no useful message.
 
 ---
@@ -166,7 +164,7 @@ reorder it; each step needs the one before.
    where both owners can reach them. This account will own everything; if it is lost,
    everything is lost.
 2. **GitHub organisation**, two owners, with a `platform` repository and a **private**
-   `backup` repository.
+   nothing else; the `backup` repository was deleted on 2026-12-07 (D-13).
 3. **Firebase projects**, two, on **Spark**, owned by the club Google account. Pick the
    regions at creation — they are permanent. Mumbai (`asia-south1`) for Firestore; Realtime
    Database has no Mumbai region, so Singapore (`asia-southeast1`) is nearest.
@@ -201,7 +199,7 @@ Two things to expect, neither of which is a fault:
 
 ### 4.3 Service accounts, keys and secrets
 
-Section 2 above, in this order: the two service accounts, then `npm run backup:keys`, then
+Section 2 above, in this order: the deploy service account, then
 all thirteen secrets, then the `production` environment on the repository with both owners
 as required reviewers.
 
@@ -242,14 +240,25 @@ A rollback is re-running the workflow from the last good commit, from the Action
 
 ---
 
-## 6. Backups, and checking they are real
+## 6. Exports, and checking they are real
 
-A GitHub Actions job runs daily at **08:30 UTC (14:00 IST)**, just after the Firestore
-quota resets, and can be run by hand from the Actions tab after an event. It reads
-everything with the read-only service account and commits compact JSON to the private
-`backup` repository. Phone numbers and other private data are **encrypted with the backup
-public key** before they are committed, so the job cannot read what it just wrote and
-neither can anyone who gets into that repository.
+**Nothing runs automatically.** An owner exports on demand:
+
+```
+FIREBASE_SERVICE_ACCOUNT='{...}' npm run backup -- --out ~/snc-exports
+```
+
+It writes plain JSON — no encryption, no key, readable in any text editor years from now.
+Put it somewhere other than the laptop that made it.
+
+The export **never reads** private data: phone numbers, player private records,
+registrations, court PINs or referee claims. So nothing sensitive lands on your machine,
+and non-negotiable 8 holds because the data was never fetched rather than because a cipher
+protected it. `meta.json` lists every exclusion by name.
+
+**Phone numbers are not recoverable from an export.** Players re-enter them at the next
+registration, and until they do the entries screen cannot match anyone to an existing
+player. That is the accepted trade in D-13.
 
 ### Rehearse a restore. Do not assume one works.
 
@@ -258,17 +267,27 @@ npm run emulators         # terminal 1
 npm run restore:rehearse  # terminal 2
 ```
 
-That does the whole cycle — seed, back up, wipe, restore, compare — against the emulators
-with a throwaway key pair, and fails loudly if anything does not come back. It needs no
-production credentials and no real key, because a rehearsal that needs a spare afternoon is
-one nobody runs. Run it before the first event and after any schema change.
+That does the whole cycle — seed, export, wipe, restore, compare — against the emulators,
+and fails loudly if anything does not come back. It needs no production credentials and no
+keys at all, because a rehearsal that needs a spare afternoon is one nobody runs. Run it
+before the first event and after any schema change.
 
-### The check that matters more
+It checks **both** directions: that matches, results, players and announcements return,
+and that `playerPrivate` and `playerPhones` return **empty**. That second assertion is the
+one doing real work — "the export contains no phone numbers" is the entire reason there is
+no encryption key, so it is tested rather than believed. Add a private collection to the
+export by accident and this fails.
 
-The rehearsal proves the *code* works. It does not prove your **real** key pair matches.
-To prove that, take a real backup by running the workflow by hand, then decrypt one file
-with the private key you hold. If it decrypts, you have the right key. If it does not, fix
-it that day — every backup taken until then is unreadable.
+### The thing to actually worry about
+
+Not key custody any more — there is no key. The only remaining failure mode is **an export
+nobody took.** It is in the tournament-day runbook (`OPERATIONS.md` section 6) before the
+first match and after the last result, because a manual step that lives only in someone's
+memory is a step that eventually does not happen.
+
+Between exports, there is no recovery from data loss. Firestore on the Spark plan has no
+automatic backup of its own; point-in-time recovery is a paid feature. That is a real,
+accepted gap and it is in the table below.
 
 ---
 
@@ -283,6 +302,7 @@ Written down because an undocumented gap gets rediscovered as a crisis.
 | **App Check is off** | The owner was unsure about reCAPTCHA | The public registration form is an unauthenticated create-only endpoint with **no rate limit**. One person can fill `registrations` with junk and burn the daily Firestore quota the event depends on. Fixed by setting one secret, no code change — section 2 |
 | **No branch protection on `main`** | Not set | Nothing mechanically stops a direct push to main, which deploys. The checks still run in the deploy workflow, so a broken merge does not reach production unreviewed |
 | **The repository is public** | Private broke the org secrets on the free plan | The code is designed to be readable, but both owner addresses are world-visible. See the first row |
+| **Exports are manual, and none exist** | D-13, 7 Dec 2026 | Nothing runs nightly. Between exports there is no recovery from data loss at all: Firestore on Spark has no automatic backup, and point-in-time recovery is a paid feature. Running `npm run backup` before and after each event is the whole of the club's disaster recovery |
 
 The first and third rows are worth an hour of someone's time. The rest are liveable.
 
@@ -293,9 +313,9 @@ The first and third rows are worth an hour of someone's time. The rest are livea
 1. **Sign in as an admin** at `/admin` and confirm you can see the dashboard. If you
    cannot, an existing owner has to add you on the Team page.
 2. **Run the restore rehearsal** (section 6). Until it passes on your machine, you do not
-   know whether the backups work.
-3. **Check the real key pair matches** (section 6). This is the one with a permanent cost
-   if it is wrong.
+   know whether an export can actually be restored.
+3. **Take one real export** and put it somewhere that is not your laptop. There are
+   currently none at all.
 4. **Read the last three entries of `HANDOFF.md`.** It is written for exactly this moment
    and records what broke and why, not just what was built.
 5. **Run a dry run at the venue** following `OPERATIONS.md` section 6, on `snc-dev`, with
@@ -310,8 +330,8 @@ The first and third rows are worth an hour of someone's time. The rest are livea
 
 - `HANDOFF.md`, newest entries first — what broke, how it was diagnosed, what was learned
 - `DECISIONS.md` — why something is the way it is, before you change it
-- `OPERATIONS.md` — accounts, deploys, backups, event day, the console steps
-- The repository's Actions tab — every deploy and backup, with full logs
+- `OPERATIONS.md` — accounts, deploys, exports, event day, the console steps
+- The repository's Actions tab — every CI run and deploy, with full logs
 
 There is no support contract and no on-call. There is also no server to fall over, no bill
 to arrive and no certificate to renew. That trade was made on purpose.

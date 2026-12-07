@@ -25,7 +25,6 @@
     "seed": "node scripts/seed.mjs",
     "reset": "node scripts/reset.mjs",
     "backup": "node scripts/backup.mjs",
-    "backup:keys": "node scripts/backup-keys.mjs",
     "restore": "node scripts/restore.mjs",
     "restore:rehearse": "node scripts/rehearse-restore.mjs"
   },

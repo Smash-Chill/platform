@@ -22,7 +22,8 @@ area under "Docs: when to read them". The docs describe behaviour; you write the
    Stale writes are rejected and shown as conflicts, never applied silently.
 7. **Scoring rules are snapshotted** into each match when the draw is locked.
 8. **Phone numbers are private.** They never appear in a publicly readable document,
-   in logs, or in unencrypted backups. Player IDs are random, never derived from phones.
+   in logs, or in any data export. `scripts/backup.mjs` does not read them at all, which
+   is stronger than encrypting them (D-13). Player IDs are random, never derived from phones.
 9. **Minimal dependencies.** Ask before adding any package. Prefer platform features.
 10. **Never weaken a security rule to make a test pass.** Stop and ask.
 
@@ -41,7 +42,8 @@ area under "Docs: when to read them". The docs describe behaviour; you write the
 - Firebase (Spark): Auth (Google and Anonymous providers only), Cloud Firestore
   (Standard edition), Realtime Database, App Check on the public registration form.
 - Hosting: Cloudflare Workers static assets in single-page-app mode.
-- CI and backups: GitHub Actions in the club GitHub organization.
+- CI and deploys: GitHub Actions in the club GitHub organization. Data export is a local
+  command an owner runs (D-13); there is no scheduled backup job.
 - Local development: Firebase Emulator Suite. Never point local development at prod.
 
 ## Repository layout
@@ -54,7 +56,7 @@ area under "Docs: when to read them". The docs describe behaviour; you write the
 | firebase/tests | Security rules tests, one file per rules area |
 | scripts | Backup, restore and seed scripts that use the Admin SDK (CI or local only) |
 | docs | Specifications |
-| .github/workflows | CI, deploy, backup |
+| .github/workflows | CI, deploy |
 
 Expected npm scripts at the root (created in Phase 1): dev, emulators, test, test:rules,
 typecheck, lint, build, seed. Keep their names stable; the docs and commands use them.
@@ -98,5 +100,5 @@ typecheck, lint, build, seed. Keep their names stable; the docs and commands use
 | The engine package | `docs/ENGINE.md` |
 | Auth, roles, PINs, locks, rules files | `docs/SECURITY.md` |
 | Any screen | `docs/UI_SPEC.md` |
-| CI, deploy, backups, event day | `docs/OPERATIONS.md` |
+| CI, deploy, exports, event day | `docs/OPERATIONS.md` |
 | Accounts, keys, setting the platform up from nothing | `docs/HANDOVER.md` |
