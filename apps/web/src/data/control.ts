@@ -45,6 +45,55 @@ function auditEntry(batch: ReturnType<typeof writeBatch>, options: Audited): voi
   });
 }
 
+/**
+ * Starts the tournament, whatever the registration deadline says.
+ *
+ * This exists because without it **nothing could be played at all.** A tournament is
+ * created as `registration` and nothing in the app ever moved it on, but the referee
+ * screen finds courts through `where('status', '==', 'running')`. So the court list was
+ * always empty, no court could be claimed, no match could be started, and `/ref` told
+ * referees "No tournament is running right now. Ask an admin to start one" — an
+ * instruction no admin could carry out. It worked in development only because
+ * `scripts/seed.mjs` writes `running` directly.
+ *
+ * Two fields change together, and both are deliberate:
+ *
+ * - `status` becomes `running`, which is what makes courts claimable.
+ * - `registrationClosesAt` becomes now, which is the "irrespective of the deadline"
+ *   part. The admin is declaring that entries are shut, rather than waiting for a clock.
+ *
+ * The second is not cosmetic. `Register.tsx` already hides the form unless the status is
+ * `registration`, so starting closes it in the UI either way — but the *rules* allow a
+ * create anywhere inside the window regardless of status, and the UI is not a security
+ * boundary (non-negotiable 2). Moving the deadline is what makes the rules agree with
+ * the screen. Players who miss it are not stranded: the closed form points them at a
+ * walk-in, which an admin can add at any time because entries have no time gate.
+ *
+ * Reversible by editing the registration window, which is an ordinary admin edit.
+ */
+export async function startTournament(options: {
+  readonly tournamentId: string;
+  readonly adminEmail: string;
+  readonly currentVersion: number;
+  /** Leaves the registration window alone; the caller offers this for a late start. */
+  readonly keepRegistrationOpen?: boolean;
+}): Promise<void> {
+  const batch = writeBatch(db);
+  batch.update(doc(db, docPaths.tournament(options.tournamentId)), {
+    status: 'running',
+    ...(options.keepRegistrationOpen === true ? {} : { registrationClosesAt: serverTimestamp() }),
+    version: options.currentVersion + 1,
+    updatedAt: serverTimestamp(),
+  });
+  auditEntry(batch, {
+    tournamentId: options.tournamentId,
+    adminEmail: options.adminEmail,
+    action: 'tournamentStart',
+    targetId: options.tournamentId,
+  });
+  await batch.commit();
+}
+
 /** Corrects a result. The version increase is what invalidates a referee's stale write. */
 export async function correctResult(options: {
   readonly tournamentId: string;

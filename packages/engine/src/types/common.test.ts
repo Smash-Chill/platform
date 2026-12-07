@@ -44,8 +44,17 @@ describe('union value lists match DATA_MODEL.md', () => {
   });
 
   it('covers every audited action in DATA_MODEL.md', () => {
-    expect(AUDIT_ACTIONS).toHaveLength(17);
-    for (const action of ['finish', 'drawLock', 'formatSet', 'pinRotate', 'groupFinalize', 'close']) {
+    expect(AUDIT_ACTIONS).toHaveLength(18);
+    for (const action of [
+      'finish',
+      'drawLock',
+      'formatSet',
+      'pinRotate',
+      'groupFinalize',
+      'close',
+      // Distinct from 'start', which is a referee starting a match.
+      'tournamentStart',
+    ]) {
       expect(AUDIT_ACTIONS).toContain(action);
     }
   });

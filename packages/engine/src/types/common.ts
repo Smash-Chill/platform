@@ -100,7 +100,11 @@ export const AUDIT_ACTIONS = [
   'correct',
   'lock',
   'unlock',
+  // A referee starting a match.
   'start',
+  // An admin starting the whole tournament. Kept distinct from 'start' so the audit log
+  // does not read as though a referee started the entire event.
+  'tournamentStart',
   'reassign',
   'pinRotate',
   'drawLock',

@@ -309,3 +309,80 @@ describe('A completed tournament is closed to referees and audit appends as well
     );
   });
 });
+
+// Starting a tournament (P6.9). This is the transition that makes courts claimable: the
+// referee screen finds them with where('status','==','running'), so until an admin can
+// perform this write, nothing in the live path can happen at all.
+describe('An admin can start a tournament, and only an admin can.', () => {
+  const startPath = `tournaments/${TOURNAMENT}-pending`;
+
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), startPath), {
+        name: 'Saturday Open',
+        status: 'registration',
+        registrationOpensAt: new Date('2026-01-01'),
+        registrationClosesAt: new Date('2099-01-01'),
+        version: 4,
+      });
+    });
+  });
+
+  const startWrite = {
+    status: 'running',
+    registrationClosesAt: serverTimestamp(),
+    version: 5,
+    updatedAt: serverTimestamp(),
+  };
+
+  it('lets an admin move it to running and pull the deadline in', async () => {
+    const db = asEmail(env, ADMIN_EMAIL).firestore();
+    await assertSucceeds(updateDoc(doc(db, startPath), startWrite));
+  });
+
+  it('lets an owner do it too', async () => {
+    const db = asEmail(env, OWNER_EMAIL).firestore();
+    await assertSucceeds(updateDoc(doc(db, startPath), startWrite));
+  });
+
+  it('refuses an outsider', async () => {
+    const db = asEmail(env, OUTSIDER_EMAIL).firestore();
+    await assertFails(updateDoc(doc(db, startPath), startWrite));
+  });
+
+  it('refuses a deactivated admin', async () => {
+    const db = asEmail(env, DEACTIVATED_ADMIN_EMAIL).firestore();
+    await assertFails(updateDoc(doc(db, startPath), startWrite));
+  });
+
+  // Closing entries early must actually stop a public create, not merely hide the form.
+  // Register.tsx already gates on the status, but the UI is not a security boundary
+  // (non-negotiable 2), so the deadline is what the rules enforce.
+  it('stops a public registration once the deadline has been pulled in', async () => {
+    await env.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), startPath), {
+        name: 'Saturday Open',
+        status: 'running',
+        registrationOpensAt: new Date('2026-01-01'),
+        registrationClosesAt: new Date('2026-01-02'),
+        version: 5,
+      });
+    });
+
+    const db = env.unauthenticatedContext().firestore();
+    await assertFails(
+      setDoc(doc(db, `${startPath}/registrations/r1`), {
+        categoryId: 'cat-1',
+        players: [{ name: 'Late Arrival' }],
+        needsPartner: false,
+        consent: true,
+        status: 'pending',
+        feePaid: false,
+        feeReference: '',
+        matchedPlayerIds: [],
+        reviewedBy: '',
+        createdAt: serverTimestamp(),
+      }),
+    );
+  });
+});

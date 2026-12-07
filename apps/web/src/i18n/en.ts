@@ -310,6 +310,13 @@ export const en = {
   'admin.role.none': 'No access',
   'admin.newTournament': 'New tournament',
   'admin.viewPublic': 'Public page',
+  'admin.start.action': 'Start tournament',
+  'admin.start.busy': 'Starting…',
+  // Both effects are named. The second one surprises people, and an admin who did not
+  // want entries closed would rather be told here than find out from a player.
+  'admin.start.confirm':
+    'Start {name} now?\n\nCourts become claimable, so referees can sign in and score.\n\nEntries close immediately, whatever the registration deadline said. Anyone who has not entered yet can still be added as a walk-in.',
+  'admin.start.failed': 'Could not start the tournament. Nothing changed; check the browser console and try again.',
   'admin.pendingRegistrations': '{count} registrations are waiting for review.',
   'admin.noTournaments': 'No tournaments yet. Create one to get started.',
   'admin.status.draft': 'Draft',
