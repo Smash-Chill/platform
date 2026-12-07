@@ -44,7 +44,7 @@ export function HeroCarousel({
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [progress, setProgress] = useState(0);
-  const startedAt = useRef(Date.now());
+  const startedAt = useRef<number | undefined>(undefined);
   const elapsedBeforePause = useRef(0);
 
   const totalSlides = slides.length;
@@ -66,9 +66,12 @@ export function HeroCarousel({
 
   useEffect(() => {
     if (totalSlides < 2 || isPaused) return;
+    startedAt.current = Date.now();
 
     const timer = window.setInterval(() => {
-      const elapsed = elapsedBeforePause.current + Date.now() - startedAt.current;
+      const start = startedAt.current;
+      if (start === undefined) return;
+      const elapsed = elapsedBeforePause.current + Date.now() - start;
       setProgress(Math.min(elapsed / AUTOPLAY_MS, 1));
       if (elapsed >= AUTOPLAY_MS) goNext();
     }, 50);
@@ -78,7 +81,11 @@ export function HeroCarousel({
 
   const setPaused = (paused: boolean) => {
     if (paused) {
-      elapsedBeforePause.current += Date.now() - startedAt.current;
+      const start = startedAt.current;
+      if (start !== undefined) {
+        elapsedBeforePause.current += Date.now() - start;
+        startedAt.current = undefined;
+      }
     } else {
       startedAt.current = Date.now();
     }
