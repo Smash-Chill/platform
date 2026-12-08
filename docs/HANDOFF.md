@@ -1972,3 +1972,23 @@ an arbitrary package. It needs one command from an owner — resize to about 160
 convert to WebP, which typically takes each file from ~1.5 MB to 100–200 KB, so roughly
 16 MB becomes under 2 MB with no visible difference on a phone. The `.png` references in
 `HeroCarousel.tsx` change to `.webp` at the same time.
+
+## 2026-12-08 — Correction: the deleted `assets/` folder was not all duplicate
+
+The entry above says the root `assets/` folder held ten PNGs identical to
+`apps/web/public/assets/`. It held **eleven** files. The eleventh, `Logo.jpeg` (134 KB),
+had no copy anywhere else and was deleted along with the rest. Caught when asked where the
+folder had gone, by listing the deleted tree against `public/assets` instead of assuming.
+Restored to `apps/web/public/assets/Logo.jpeg`; nothing references it yet (the favicon and
+PWA icon are `/icon.svg`). Lesson: "byte-identical" was checked on the files that matched,
+not on the folder as a whole. Compare the sets, not just the matches.
+
+**Dependabot, re-checked against the live list rather than remembered.** 23 open alerts,
+not the 5 recorded earlier: 17 high. They are all `scope: development`, all in
+`package-lock.json`, and all one chain: `firebase-tools@15.38.0` pulls `tar@7.5.24`
+(fixed in 8.0.0, so a major bump), plus `glob`, `minimatch` and `uuid` transitives. The
+count is high because each `tar` advisory is its own alert. The earlier "5" was wrong or
+stale. Not in the browser bundle (checked: no tar in `apps/web/dist`). Left alone:
+forcing `tar@8` under `firebase-tools` via `overrides` could break the deploy tool, and a
+broken deploy is worse than an unreachable dev-only advisory. Revisit when `firebase-tools`
+ships a release that depends on `tar@8`.
