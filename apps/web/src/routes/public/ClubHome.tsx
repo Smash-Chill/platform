@@ -20,6 +20,34 @@ const HeroThreeScene = lazy(() =>
 );
 
 /**
+ * True on screens wide enough for the 3D hero, and `undefined` until it is known.
+ *
+ * This decides whether `HeroThreeScene` is ever **mounted**, which is the whole point.
+ * The component already refuses to draw below 768px, but that check lives inside it, and
+ * `lazy()` fetches a module the moment the component mounts — so a phone was downloading
+ * 282 KB gzipped (more than the entire Firestore SDK) and then rendering nothing. The
+ * decision has to happen out here, before the mount, or the download has already
+ * happened.
+ *
+ * The scene is decorative and `aria-hidden`, so the extra tick before it appears on a
+ * desktop costs nothing. `undefined` rather than `false` as the initial value keeps a
+ * wide screen from being told it is narrow for one frame.
+ */
+function useWideEnoughForHero(): boolean | undefined {
+  const [wide, setWide] = useState<boolean | undefined>(undefined);
+
+  useEffect(() => {
+    const query = window.matchMedia('(min-width: 768px)');
+    const update = () => setWide(query.matches);
+    update();
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
+
+  return wide;
+}
+
+/**
  * The club's front page (UI_SPEC.md section 1).
  *
  * This is the link that goes on a poster, in the WhatsApp group and on the door, so it
@@ -32,6 +60,7 @@ const HeroThreeScene = lazy(() =>
  */
 export function ClubHome() {
   const t = useT();
+  const wideEnoughForHero = useWideEnoughForHero();
   const [tournaments, setTournaments] = useState<readonly Row<Tournament>[]>([]);
   const [announcements, setAnnouncements] = useState<readonly Row<Announcement>[]>([]);
   const [loading, setLoading] = useState(true);
@@ -78,9 +107,12 @@ export function ClubHome() {
         <div className="md:hidden">
           <ShuttlecockSmash />
         </div>
-        <Suspense fallback={null}>
-          <HeroThreeScene />
-        </Suspense>
+        {/* Mounted only on a wide screen, so a phone never fetches the chunk at all. */}
+        {wideEnoughForHero === true && (
+          <Suspense fallback={null}>
+            <HeroThreeScene />
+          </Suspense>
+        )}
         <div className="relative z-20 grid gap-4 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
           <div>
             <div className="flex items-center gap-5">
