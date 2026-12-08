@@ -19,20 +19,18 @@ const FALLBACK_SLIDES: readonly HeroCarouselSlide[] = [
   { src: '/assets/ten.png', alt: 'Badminton match highlight' },
 ];
 
-const importedAssets = import.meta.glob('../assets/*.png', {
-  eager: true,
-  import: 'default',
-  query: '?url',
-}) as Record<string, string>;
-
-const assetSlides = Object.entries(importedAssets)
-  .sort(([first], [second]) => first.localeCompare(second, undefined, { numeric: true }))
-  .map(([path, src]) => ({
-    src,
-    alt: path.split('/').pop()?.replace(/\.png$/, '').replace(/[-_]/g, ' ') ?? 'Badminton image',
-  }));
-
-const defaultSlides = assetSlides.length === FALLBACK_SLIDES.length ? assetSlides : FALLBACK_SLIDES;
+/**
+ * The slides, served from `apps/web/public/assets`.
+ *
+ * There used to be an `import.meta.glob('../assets/*.png', { eager: true })` above this,
+ * with these paths as a fallback. It never did anything: the glob is relative to this
+ * file, so it resolved to `apps/web/src/assets`, which does not exist. The result was
+ * always empty, the length check always failed, and these paths were always what got
+ * used. Removed rather than repaired, because the images belong in `public/` — globbing
+ * them through the bundler would inline ten multi-megabyte PNGs into the build graph for
+ * no gain.
+ */
+const defaultSlides = FALLBACK_SLIDES;
 
 const SWIPE_THRESHOLD = 50;
 const AUTOPLAY_MS = 4000;

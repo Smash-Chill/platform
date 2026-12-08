@@ -1931,3 +1931,64 @@ never worked in production. The common thread is now unmistakable: the seed scri
 emulators construct states that the application itself cannot reach, so testing against
 them proves the code can *read* a valid state, never that it can *create* one. P7.4 remains
 the only task that would have caught any of them.
+
+## 2026-12-08 · Hero weight: 282 KB a phone downloaded and never used
+
+The new UI work is properly code split — `HeroThreeScene` is its own chunk and never
+reaches `/ref`, `/tv` or `/admin`, so an event day is unaffected. Two things on the public
+home page were worth fixing, and one is still open.
+
+**Fixed: phones fetched the 3D scene and rendered nothing.** `HeroThreeScene` correctly
+returns `null` below 768px, but that check lives *inside* the component, and `lazy()`
+fetches a module the moment the component mounts. ClubHome mounted it unconditionally, so
+a phone pulled 282 KB gzipped — more than the entire Firestore SDK at 239 KB — ran the
+media query and drew nothing. The decision has to be made before the mount, so it moved
+out into `useWideEnoughForHero` in ClubHome. Verified in the built output rather than
+assumed: `min-width: 768px` now appears in the ClubHome chunk.
+
+Worth generalising: a guard inside a lazily-loaded component saves the render, never the
+download. If the point of the check is to avoid the bytes, it belongs at the call site.
+
+**Fixed: 17 MB of duplicate images.** `assets/` at the repository root held ten PNGs
+byte-identical to `apps/web/public/assets/`, referenced nowhere. Vite only publishes
+`public/`, so these were never served. Deleted — though git keeps them in history, so the
+clone stays heavy; the gain is that it stops here rather than growing.
+
+**Fixed: dead code in HeroCarousel.** `import.meta.glob('../assets/*.png')` resolved to
+`apps/web/src/assets`, which does not exist, so it always returned empty, the length check
+always failed, and the hard-coded paths were always what ran. Removed rather than pointed
+at a real directory: the images belong in `public/`, and globbing them through the bundler
+would pull ten multi-megabyte PNGs into the build graph for nothing.
+
+**Still open, and it is the big one: ~16 MB of PNGs on the club home page.** Ten images at
+1–2.3 MB each. `loading="lazy"` is set on all but the first, which is right, but the
+carousel autoplays every four seconds, so a visitor who stays pulls all ten inside about
+forty seconds. Phase 5's acceptance is "fast on a mid-range phone on 4G", and this is the
+page a spectator opens at the venue on metered mobile data.
+
+Could not fix it here: no image tooling on the machine (`magick`, `cwebp` and `sharp` all
+absent) and fetching one through `npx` was refused, correctly, since it downloads and runs
+an arbitrary package. It needs one command from an owner — resize to about 1600px and
+convert to WebP, which typically takes each file from ~1.5 MB to 100–200 KB, so roughly
+16 MB becomes under 2 MB with no visible difference on a phone. The `.png` references in
+`HeroCarousel.tsx` change to `.webp` at the same time.
+
+## 2026-12-08 — Correction: the deleted `assets/` folder was not all duplicate
+
+The entry above says the root `assets/` folder held ten PNGs identical to
+`apps/web/public/assets/`. It held **eleven** files. The eleventh, `Logo.jpeg` (134 KB),
+had no copy anywhere else and was deleted along with the rest. Caught when asked where the
+folder had gone, by listing the deleted tree against `public/assets` instead of assuming.
+Restored to `apps/web/public/assets/Logo.jpeg`; nothing references it yet (the favicon and
+PWA icon are `/icon.svg`). Lesson: "byte-identical" was checked on the files that matched,
+not on the folder as a whole. Compare the sets, not just the matches.
+
+**Dependabot, re-checked against the live list rather than remembered.** 23 open alerts,
+not the 5 recorded earlier: 17 high. They are all `scope: development`, all in
+`package-lock.json`, and all one chain: `firebase-tools@15.38.0` pulls `tar@7.5.24`
+(fixed in 8.0.0, so a major bump), plus `glob`, `minimatch` and `uuid` transitives. The
+count is high because each `tar` advisory is its own alert. The earlier "5" was wrong or
+stale. Not in the browser bundle (checked: no tar in `apps/web/dist`). Left alone:
+forcing `tar@8` under `firebase-tools` via `overrides` could break the deploy tool, and a
+broken deploy is worse than an unreachable dev-only advisory. Revisit when `firebase-tools`
+ships a release that depends on `tar@8`.
