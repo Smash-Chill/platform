@@ -95,39 +95,41 @@ body::after {
 }
 
 /*
- * Tournament screens (TV board, standings, fixtures, referee) use a clean light
- * broadcast-style theme: flat solid colours, white cards, navy text, one blue accent.
- * The club homepage keeps its own dark lime style. Status colours keep their meaning:
- * green is qualification/success, amber is attention, red is live activity.
+ * Tournament screens (TV board, standings, fixtures, bracket, referee) follow the
+ * international-tournament look: white page, red header bar, dark charcoal cards with
+ * white text. The club homepage keeps its own dark lime style.
  *
- * The variables are set on the board AND on the public layout that wraps it, so the
- * header and footer match the page instead of staying dark.
+ * It is built from the same colour tokens as everything else, scoped three ways:
+ *  - the page (white, red accent, dark text),
+ *  - the header (red bar, white text),
+ *  - every card (`bg-surface-2`: dark, white text, brighter red and green).
+ * Scoping the tokens means the screens need almost no per-element colour classes.
  */
 .tournament-board,
-.bg-surface:has(.tournament-board) {
-  --color-surface: #eef2f7;
-  --color-surface-2: #ffffff;
-  --color-surface-3: #e3eaf4;
-  --color-line: #d3dbe8;
-  --color-brand: #0b5bd3;
-  --color-brand-dim: #4b86e0;
+.bg-surface:has(.tournament-board),
+.bg-black:has(.tournament-board) {
+  --color-surface: #ffffff;
+  --color-surface-2: #1b1b1b;
+  --color-surface-3: #272727;
+  --color-line: #dfe2e8;
+  --color-brand: #d92d2d;
+  --color-brand-dim: #b82222;
   --color-brand-ink: #ffffff;
-  --color-teal: #1d4f9c;
-  --color-teal-bright: #3b78d4;
-  --color-text: #0f2347;
-  --color-muted: #5d6c86;
-  --color-ok: #0e8f55;
+  --color-teal: #8c8c8c;
+  --color-teal-bright: #d92d2d;
+  --color-text: #1b1b1b;
+  --color-muted: #6b7280;
+  --color-ok: #1d7a46;
   --color-warn: #b7791f;
-  --color-danger: #c93a3a;
-  --color-live: #d9462f;
+  --color-danger: #c62828;
+  --color-live: #d92d2d;
   color: var(--color-text);
 }
 
-/* Paint the page itself, not just the centred column, so a wide screen has no dark bands
-   either side. Flat colour: it cannot fade or band on any display. */
+/* The page itself, not just the centred column, so a wide screen has no dark bands. */
 html:has(.tournament-board),
 body:has(.tournament-board) {
-  background: #eef2f7;
+  background: #ffffff;
   color-scheme: light;
 }
 
@@ -137,19 +139,54 @@ body:has(.tournament-board)::after {
   display: none;
 }
 
+/* The TV layout paints pure black; the board is white like the rest. */
+.bg-black:has(.tournament-board) {
+  background: #ffffff;
+}
+
 .tournament-board {
   min-height: 100dvh;
   background: var(--color-surface);
 }
 
+/* Red header bar on tournament pages only; the homepage header is untouched. */
+.bg-surface:has(.tournament-board) > header {
+  --color-text: #ffffff;
+  --color-muted: rgb(255 255 255 / 88%);
+  --color-brand: #ffffff;
+  --color-line: rgb(255 255 255 / 28%);
+  --color-surface: #d92d2d;
+  --color-surface-2: #b82222;
+  --color-surface-3: #a01c1c;
+  background: #d92d2d;
+  border-bottom: 0;
+  backdrop-filter: none;
+  color: #ffffff;
+}
+
+/* Cards: dark charcoal with white text. Variables are redefined here so everything inside
+   a card (muted text, borders, rows, badges) picks the dark-card colours automatically. */
 .tournament-board .bg-surface-2 {
-  box-shadow: 0 1px 2px rgb(15 35 71 / 6%), 0 6px 16px rgb(15 35 71 / 6%);
+  --color-surface: #272727;
+  --color-surface-3: #2e2e2e;
+  --color-line: #363636;
+  --color-text: #ffffff;
+  --color-muted: #8c8c8c;
+  --color-brand: #ec3d36;
+  --color-brand-ink: #ffffff;
+  --color-ok: #58d08a;
+  --color-warn: #ecc36e;
+  --color-danger: #ff7a73;
+  --color-live: #ff4a43;
+  background: #1b1b1b;
+  color: #ffffff;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 20%);
 }
 
 .tournament-board .live-card {
-  background: #f3f8ff;
-  border-color: var(--color-brand);
-  box-shadow: 0 0 0 1px var(--color-brand), 0 6px 18px rgb(11 91 211 / 14%);
+  background: #1b1b1b;
+  border-color: #ec3d36;
+  box-shadow: 0 0 0 1px #ec3d36, 0 8px 22px rgb(217 45 45 / 22%);
 }
 
 button:not(:disabled),

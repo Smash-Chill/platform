@@ -45,8 +45,10 @@ function CourtCard({ court, large }: { readonly court: CourtView; readonly large
       <header className="flex items-baseline justify-between gap-2">
         <span className="flex items-center gap-2">
           <span
-            className="font-semibold text-muted"
-            style={{ fontSize: 'clamp(0.8rem,1.6vw,1.5rem)' }}
+            className={`rounded px-2.5 py-0.5 font-extrabold tracking-wide text-[#2b2b2b] uppercase ${
+              (Number.parseInt(court.courtId, 10) || 1) % 2 === 1 ? 'bg-[#ead27a]' : 'bg-[#f09d9a]'
+            }`}
+            style={{ fontSize: 'clamp(0.7rem,1.3vw,1.3rem)' }}
           >
             {t('tv.court')} {court.courtId}
           </span>
@@ -88,15 +90,20 @@ function CourtCard({ court, large }: { readonly court: CourtView; readonly large
       ) : (
         <div className="grid flex-1 grid-cols-[1fr_auto] items-center gap-x-[clamp(0.5rem,2vw,3rem)]">
           {([
-            [court.nameA, live.a],
-            [court.nameB, live.b],
-          ] as const).map(([name, score], index) => (
+            [court.nameA, live.a, live.a > live.b],
+            [court.nameB, live.b, live.b > live.a],
+          ] as const).map(([name, score, leading], index) => (
             <div key={index} className="col-span-2 grid grid-cols-subgrid items-center">
-              <span className="min-w-0 truncate font-medium" style={{ fontSize: nameSize }}>
+              <span
+                className={`min-w-0 truncate ${leading ? 'font-bold' : 'font-medium text-muted'}`}
+                style={{ fontSize: nameSize }}
+              >
                 {name}
               </span>
               <span
-                className="font-mono font-bold tabular-nums leading-none"
+                className={`font-mono font-extrabold tabular-nums leading-none ${
+                  leading ? 'text-brand' : 'text-text'
+                }`}
                 style={{ fontSize: scoreSize }}
               >
                 {score}
@@ -207,25 +214,22 @@ export function TvBoard() {
 
   return (
     <div className="tournament-board flex min-h-dvh flex-col">
-      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-line px-[clamp(0.75rem,2vw,2rem)] py-[clamp(0.75rem,1.2vw,1.25rem)]">
+      <header className="flex flex-wrap items-center justify-between gap-4 bg-brand px-[clamp(0.75rem,2vw,2rem)] py-[clamp(0.6rem,1.1vw,1.1rem)] text-brand-ink">
         <div>
-          <p className="font-bold uppercase tracking-[0.18em] text-brand" style={{ fontSize: 'clamp(0.55rem,0.9vw,0.8rem)' }}>
+          <p className="font-bold uppercase tracking-[0.18em] opacity-85" style={{ fontSize: 'clamp(0.55rem,0.9vw,0.8rem)' }}>
             Smash &amp; Chill · Tournament board
           </p>
-          <h1 className="mt-1 font-bold tracking-tight" style={{ fontSize: 'clamp(1.2rem,2.8vw,2.75rem)' }}>
+          <h1 className="mt-0.5 font-extrabold tracking-tight" style={{ fontSize: 'clamp(1.2rem,2.8vw,2.75rem)' }}>
             {data.tournament?.name ?? t('app.name')}
           </h1>
         </div>
         <div className="flex items-center gap-3" style={{ fontSize: 'clamp(0.7rem,1.3vw,1.2rem)' }}>
-          <span className="text-muted">
+          <span className="font-semibold opacity-90">
             {done}/{data.matches.length} {t('tv.matchesDone')}
           </span>
-          {/* Green, amber, red as UI_SPEC's general rules require. */}
           <span
-            className={`rounded-full px-3 py-0.5 ${
-              data.liveAvailable
-                ? 'bg-ok/15 text-ok'
-                : 'bg-danger/15 text-danger'
+            className={`rounded-full px-3 py-0.5 font-bold ${
+              data.liveAvailable ? 'bg-white text-ok' : 'bg-black/30 text-white'
             }`}
           >
             {data.liveAvailable ? t('tv.connected') : t('tv.disconnected')}
@@ -281,6 +285,15 @@ export function TvBoard() {
                     <StandingsTable
                       rows={standing.rows.slice(0, 4)}
                       entryNames={data.entryNames}
+                      qualified={
+                        new Set(
+                          standing.rows
+                            .map((row) => row.entryId)
+                            .filter((entryId) =>
+                              (data.seedOrderByStage.get(standing.group.data.stageId) ?? []).includes(entryId),
+                            ),
+                        )
+                      }
                       provisional={standing.group.data.status !== 'finalized'}
                       playingNow={playingNow}
                     />

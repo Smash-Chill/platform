@@ -57,6 +57,8 @@ export function ScoringView(props: Props) {
   const right: MatchSide = scoring.endsSwapped ? 'A' : 'B';
 
   const scoreOf = (side: MatchSide) => (side === 'A' ? state.a : state.b);
+  // The side ahead in the current game gets the red score, as on a broadcast scoreboard.
+  const lead: MatchSide | null = state.a === state.b ? null : state.a > state.b ? 'A' : 'B';
   const nameOf = (side: MatchSide) => (side === 'A' ? props.nameA : props.nameB);
   const gamesWonBy = (side: MatchSide) =>
     state.games.filter(([a, b]) => (side === 'A' ? a > b : b > a)).length;
@@ -144,26 +146,26 @@ export function ScoringView(props: Props) {
   return (
     <section className="tournament-board flex min-h-dvh flex-col">
       {/* Match number, game, completed games and sync status: small, out of the way. */}
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3 text-[clamp(0.8rem,2.2vw,1rem)]">
+      <header className="flex flex-wrap items-center justify-between gap-3 bg-brand px-4 py-3 text-[clamp(0.8rem,2.2vw,1rem)] text-brand-ink">
         <span>
           <span className="font-mono font-bold">M{props.matchNumber}</span>
-          <span className="mx-2 text-muted">·</span>
-          <span className="text-muted">{t('score.game')} {state.gameNo}</span>
+          <span className="mx-2 opacity-70">·</span>
+          <span className="opacity-90">{t('score.game')} {state.gameNo}</span>
         </span>
         <span className="flex items-center gap-2">
           {state.games.map(([a, b], index) => (
-            <span key={index} className="rounded bg-surface-3 px-2 py-0.5 font-mono">
+            <span key={index} className="rounded bg-white/20 px-2 py-0.5 font-mono">
               {a}-{b}
             </span>
           ))}
         </span>
         <span
-          className={`rounded-full px-3 py-1 font-semibold ${
+          className={`rounded-full px-3 py-1 font-bold ${
             scoring.sync === 'synced'
-              ? 'bg-ok/15 text-ok'
+              ? 'bg-white text-ok'
               : scoring.sync === 'syncing'
-                ? 'bg-sky-500/15 text-sky-800'
-                : 'bg-warn/15 text-warn'
+                ? 'bg-white/25 text-white'
+                : 'bg-amber-300 text-amber-950'
           }`}
         >
           {syncLabel}
@@ -172,7 +174,9 @@ export function ScoringView(props: Props) {
 
       {/* Flags that apply to the whole match. */}
       <div className="flex min-h-7 flex-wrap items-center justify-center gap-2 px-4 text-[clamp(0.75rem,2.2vw,0.95rem)] uppercase tracking-wide">
-        {flags.deuce && <span className="rounded bg-surface-3 px-2 py-0.5">{t('score.deuce')}</span>}
+        {flags.deuce && (
+          <span className="rounded bg-[#272727] px-2 py-0.5 text-white">{t('score.deuce')}</span>
+        )}
         {flags.goldenPoint && (
           <span className="rounded bg-amber-400/25 px-2 py-0.5 text-amber-900">{t('score.goldenPoint')}</span>
         )}
@@ -189,22 +193,20 @@ export function ScoringView(props: Props) {
             type="button"
             onClick={() => scoring.point(side)}
             disabled={state.finished || conflict}
-            className={`flex flex-col items-center justify-center rounded-2xl border bg-surface-2 transition-colors active:bg-surface-3 disabled:text-muted ${
-              side === left ? 'border-brand/30' : 'border-sky-600/30'
-            }`}
+            className="flex flex-col items-center justify-center rounded-2xl bg-surface-2 transition-colors active:bg-surface-3 disabled:text-muted"
           >
-            <span className="px-3 text-center text-[clamp(1rem,3.5vw,1.5rem)] font-medium leading-tight">
+            <span className="px-3 text-center text-[clamp(1rem,3.5vw,1.5rem)] font-semibold leading-tight">
               {nameOf(side)}
             </span>
-            <span className={`font-mono text-[clamp(4rem,22vw,10rem)] font-bold leading-none tabular-nums ${
-              side === left ? 'text-brand' : 'text-sky-700'
+            <span className={`font-mono text-[clamp(4rem,22vw,10rem)] font-extrabold leading-none tabular-nums ${
+              lead === side ? 'text-brand' : 'text-text'
             }`}>
               {scoreOf(side)}
             </span>
             <span className="text-[clamp(0.8rem,2.5vw,1rem)] text-muted">
               {t('score.gamesWon')} {gamesWonBy(side)}
             </span>
-            <span className="mt-1 min-h-6 text-[clamp(0.75rem,2.2vw,0.9rem)] font-semibold uppercase tracking-wide text-amber-700">
+            <span className="mt-1 min-h-6 text-[clamp(0.75rem,2.2vw,0.9rem)] font-semibold uppercase tracking-wide text-warn">
               {tagFor(side) ?? ''}
             </span>
           </button>
@@ -252,7 +254,7 @@ export function ScoringView(props: Props) {
           type="button"
           disabled={!state.finished || busy}
           onClick={() => setConfirming('done')}
-          className="min-h-tap rounded-xl bg-ok text-[clamp(0.9rem,3vw,1.1rem)] font-semibold text-surface disabled:opacity-40"
+          className="min-h-tap rounded-xl bg-brand text-[clamp(0.9rem,3vw,1.1rem)] font-bold text-brand-ink disabled:opacity-40"
         >
           {t('score.finish')}
         </button>

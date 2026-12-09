@@ -49,7 +49,7 @@ export function TournamentHome() {
   const selected = data.standings.find((entry) => entry.group.id === openGroup) ?? data.standings[0];
 
   return (
-    <section className="mx-auto w-full max-w-3xl px-4 py-6">
+    <section className="tournament-board mx-auto w-full max-w-3xl px-4 py-6">
       <h1 className="text-[clamp(1.5rem,5vw,2.25rem)] font-bold tracking-tight">
         {data.tournament?.name ?? t('public.tournament.title')}
       </h1>
@@ -78,7 +78,7 @@ export function TournamentHome() {
             {liveCourts.map(([courtId, record]) => {
               const match = data.matches.find((candidate) => candidate.id === record.matchId);
               return (
-                <li key={courtId} className="rounded-xl border border-line p-4">
+                <li key={courtId} className="rounded-xl bg-surface-2 p-4">
                   <div className="flex items-baseline justify-between text-sm text-muted">
                     <span>
                       {t('public.court')} {courtId}
@@ -127,7 +127,7 @@ export function TournamentHome() {
             {upNext.map((match) => (
               <li
                 key={match.id}
-                className="flex flex-wrap items-baseline gap-x-3 rounded-lg border border-line px-3 py-2"
+                className="flex flex-wrap items-baseline gap-x-3 rounded-lg bg-surface-2 px-3 py-2.5"
               >
                 <span className="font-mono text-sm text-muted">M{match.data.number}</span>
                 <span className="text-sm text-muted">
@@ -153,7 +153,7 @@ export function TournamentHome() {
             {recent.map((match) => (
               <li
                 key={match.id}
-                className="flex flex-wrap items-baseline gap-x-3 rounded-lg border border-line px-3 py-2"
+                className="flex flex-wrap items-baseline gap-x-3 rounded-lg bg-surface-2 px-3 py-2.5"
               >
                 <span className="font-mono text-sm text-muted">M{match.data.number}</span>
                 <span>
@@ -184,10 +184,10 @@ export function TournamentHome() {
                 type="button"
                 onClick={() => setOpenGroup(entry.group.id)}
                 aria-pressed={entry.group.id === selected.group.id}
-                className={`min-h-11 rounded-full border px-4 text-sm font-medium ${
+                className={`min-h-11 rounded-full border px-4 text-sm font-semibold ${
                   entry.group.id === selected.group.id
-                    ? 'border-brand bg-brand/15 text-brand'
-                    : 'border-line'
+                    ? 'border-brand bg-brand text-brand-ink'
+                    : 'border-line bg-surface hover:border-brand'
                 }`}
               >
                 {entry.group.data.name}
@@ -195,7 +195,7 @@ export function TournamentHome() {
             ))}
           </div>
 
-          <div className="mt-4">
+          <div className="mt-4 rounded-2xl bg-surface-2 p-3 sm:p-4">
             <StandingsTable
               rows={selected.rows}
               entryNames={data.entryNames}

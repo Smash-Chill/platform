@@ -65,11 +65,28 @@ export function RefClaim() {
   const ready = tournamentId !== '' && courtId !== '' && pin !== '' && name.trim() !== '';
 
   return (
-    <section className="mx-auto w-full max-w-xl px-4 py-6">
-      <h1 className="text-[clamp(1.5rem,5vw,2.25rem)] font-bold tracking-tight">
-        {t('ref.claim.title')}
-      </h1>
+    <div className="tournament-board">
+      <header className="bg-brand text-brand-ink">
+        <div className="mx-auto flex w-full max-w-xl items-center justify-between gap-3 px-4 py-4">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.18em] opacity-85">
+              Smash &amp; Chill · Referee
+            </p>
+            <h1 className="mt-0.5 text-[clamp(1.5rem,5vw,2.25rem)] font-extrabold tracking-tight">
+              {t('ref.claim.title')}
+            </h1>
+          </div>
+          <span
+            className={`rounded-full px-3 py-1 text-xs font-bold ${
+              online ? 'bg-white text-ok' : 'bg-black/30 text-white'
+            }`}
+          >
+            {online ? t('ref.court.online') : t('ref.court.offlineBadge')}
+          </span>
+        </div>
+      </header>
 
+      <section className="mx-auto w-full max-w-xl px-4 py-6">
       {!online && (
         <p
           role="status"
@@ -125,8 +142,8 @@ export function RefClaim() {
                   aria-pressed={courtId === court}
                   className={`min-h-tap rounded-lg border text-[clamp(1.25rem,4vw,1.75rem)] font-semibold ${
                     courtId === court
-                      ? 'border-white bg-brand text-brand-ink'
-                      : 'border-line'
+                      ? 'border-brand bg-brand text-brand-ink'
+                      : 'border-line bg-surface hover:border-brand'
                   }`}
                 >
                   {court}
@@ -188,11 +205,12 @@ export function RefClaim() {
         <button
           type="submit"
           disabled={!ready || busy}
-          className="min-h-tap rounded-lg bg-white text-[clamp(1.1rem,4vw,1.5rem)] font-semibold text-neutral-950 disabled:opacity-40"
+          className="min-h-tap rounded-lg bg-brand text-[clamp(1.1rem,4vw,1.5rem)] font-bold text-brand-ink disabled:opacity-40"
         >
           {busy ? t('ref.claim.claiming') : t('ref.claim.claim')}
         </button>
       </form>
     </section>
+    </div>
   );
 }

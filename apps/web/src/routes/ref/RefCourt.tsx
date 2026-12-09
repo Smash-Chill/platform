@@ -107,62 +107,64 @@ export function RefCourt() {
   }
 
   return (
-    <section className="tournament-board mx-auto w-full max-w-5xl px-4 py-5 lg:px-6">
-      <header className="flex flex-wrap items-baseline justify-between gap-3">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand">Smash &amp; Chill</p>
-          <h1 className="mt-1 text-[clamp(1.5rem,5vw,2.25rem)] font-bold tracking-tight">
-            {t('ref.court.title')} {courtId}
-          </h1>
+    <div className="tournament-board">
+      <header className="bg-brand text-brand-ink">
+        <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-4 lg:px-6">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.18em] opacity-85">
+              Smash &amp; Chill · Referee
+            </p>
+            <h1 className="mt-0.5 text-[clamp(1.5rem,5vw,2.25rem)] font-extrabold tracking-tight">
+              {t('ref.court.title')} {courtId}
+            </h1>
+          </div>
+          <span
+            className={`rounded-full px-3 py-1 text-sm font-bold ${
+              online ? 'bg-white text-ok' : 'bg-black/30 text-white'
+            }`}
+          >
+            {online ? t('ref.court.online') : t('ref.court.offlineBadge')}
+          </span>
         </div>
-        <span
-          className={`rounded-full px-3 py-1 text-sm font-medium ${
-            online ? 'bg-ok/15 text-ok' : 'bg-warn/15 text-warn'
-          }`}
-        >
-          {online ? t('ref.court.online') : t('ref.court.offlineBadge')}
-        </span>
       </header>
+
+      <section className="mx-auto w-full max-w-5xl px-4 py-5 lg:px-6">
 
       {loading && <p className="mt-6 text-muted">{t('ref.court.loading')}</p>}
 
       {!loading && next !== null && (
-        <article className="mt-6 rounded-2xl border border-brand/40 bg-surface-2 p-5 sm:p-7">
-          <p className="text-sm font-semibold uppercase tracking-[0.12em] text-muted">
-            {t('ref.court.nextMatch')}
-          </p>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <p className="text-[clamp(1.1rem,3.5vw,1.5rem)] font-semibold">
-              M{next.number}
-            </p>
-            <span className="rounded-full bg-brand/15 px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-brand">
-              {matchById.get(next.id)?.roundName ?? ''}
+        <article className="mt-2 overflow-hidden rounded-2xl bg-surface-2">
+          <div className="bg-surface-3 py-2.5 text-center">
+            <span className="inline-block rounded bg-[#ead27a] px-2.5 py-0.5 text-[0.7rem] font-extrabold tracking-wide text-[#2b2b2b] uppercase">
+              {t('ref.court.nextMatch')} · M{next.number} · {matchById.get(next.id)?.roundName ?? ''}
             </span>
           </div>
-          <p className="mt-5 text-[clamp(1.5rem,5vw,2.75rem)] font-bold leading-tight">
-            {slotLabel(next.a, entryNames)}
-            <span className="mx-2 text-brand">vs</span>
-            {slotLabel(next.b, entryNames)}
-          </p>
-          {matchById.get(next.id) !== undefined && (
-            <p className="mt-2 text-sm text-muted">
-              {rulesSummary(matchById.get(next.id)!.rules)}
+          <div className="p-5 sm:p-7">
+            <p className="text-[clamp(1.5rem,5vw,2.75rem)] font-bold leading-tight">
+              {slotLabel(next.a, entryNames)}
+              <span className="mx-2 text-brand">vs</span>
+              {slotLabel(next.b, entryNames)}
             </p>
-          )}
-          {startFailure !== null && (
-            <p role="alert" className="mt-4 rounded-lg border border-red-500/60 bg-danger/15 p-3">
-              {startFailure}
-            </p>
-          )}
+            {matchById.get(next.id) !== undefined && (
+              <p className="mt-2 text-sm text-muted">
+                {rulesSummary(matchById.get(next.id)!.rules)}
+              </p>
+            )}
+            {startFailure !== null && (
+              <p role="alert" className="mt-4 rounded-lg border border-red-500/60 bg-danger/15 p-3">
+                {startFailure}
+              </p>
+            )}
 
-          <button
-            type="button"
-            disabled={starting || refereeName.trim() === ''}
-            onClick={() => void start()}
-            className="mt-5 min-h-tap w-full rounded-xl bg-brand text-[clamp(1.1rem,4vw,1.5rem)] font-semibold text-brand-ink disabled:opacity-40"
-          >
-            {starting ? t('ref.court.starting') : t('ref.court.start')}
-          </button>
+            <button
+              type="button"
+              disabled={starting || refereeName.trim() === ''}
+              onClick={() => void start()}
+              className="mt-5 min-h-tap w-full rounded-xl bg-brand text-[clamp(1.1rem,4vw,1.5rem)] font-bold text-brand-ink disabled:opacity-40"
+            >
+              {starting ? t('ref.court.starting') : t('ref.court.start')}
+            </button>
+          </div>
         </article>
       )}
 
@@ -230,6 +232,7 @@ export function RefCourt() {
           {t('ref.court.changeCourt')}
         </Link>
       </p>
-    </section>
+      </section>
+    </div>
   );
 }

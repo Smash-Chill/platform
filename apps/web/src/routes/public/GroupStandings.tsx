@@ -31,7 +31,7 @@ export function GroupStandings() {
           {data.tournament?.name ?? t('public.tournament.title')}
         </Link>
       </p>
-      <div className="mt-3 flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-line bg-surface-2 p-5">
+      <div className="mt-3 flex flex-wrap items-end justify-between gap-4 rounded-2xl border-b-4 border-b-brand bg-surface-2 p-5">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand">
             {t('public.standings.title')}

@@ -60,22 +60,22 @@ export function Fixtures() {
         sub={t('fixtures.count', { count: rows.length })}
       />
 
-      <div className="mt-5 rounded-2xl border border-line bg-surface-2 p-3">
-        <div className="flex flex-wrap gap-2">
+      <div className="mt-5 flex flex-wrap gap-2">
         {(['all', 'live', 'upcoming', 'results'] as const).map((option) => (
           <button
             key={option}
             type="button"
             onClick={() => setFilter('view', option === 'all' ? '' : option)}
             aria-pressed={view === option}
-            className={`min-h-11 rounded-full border px-4 text-sm font-medium ${
-              view === option ? 'border-brand bg-brand/15 text-brand' : 'border-line'
+            className={`min-h-11 rounded-full border px-4 text-sm font-semibold ${
+              view === option
+                ? 'border-brand bg-brand text-brand-ink'
+                : 'border-line bg-surface hover:border-brand'
             }`}
           >
             {t(`fixtures.view.${option}`)}
           </button>
         ))}
-        </div>
       </div>
 
       <div className="mt-3 flex flex-wrap gap-3">
@@ -113,7 +113,7 @@ export function Fixtures() {
         )}
       </div>
 
-      <ul className="mt-4 grid gap-3 md:grid-cols-2">
+      <ul className="mt-5 grid gap-5 md:grid-cols-2">
         {rows.slice(0, limit).map((match) => {
           const live = data.liveByCourt[match.data.courtId];
           const showingLive =
@@ -121,56 +121,83 @@ export function Fixtures() {
             match.data.status === 'live' &&
             live !== undefined &&
             live.matchId === match.id;
+          const result = match.data.result;
+          // Yellow and pink badges alternate by court, so two courts read apart at a glance.
+          const oddCourt = (Number.parseInt(match.data.courtId, 10) || 1) % 2 === 1;
 
           return (
             <li
               key={match.id}
-              className={`rounded-2xl border bg-surface-2 p-4 transition-colors ${
-                showingLive ? 'live-card border-live/60 bg-live/5' : 'border-line hover:border-brand/50'
-              }`}
+              className={`overflow-hidden rounded-2xl bg-surface-2 ${showingLive ? 'live-card' : ''}`}
             >
-              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted">
-                <span className="font-mono">M{match.data.number}</span>
-                <span>·</span>
-                <span>{match.data.roundName}</span>
-                <span>·</span>
+              <div className="bg-surface-3 py-2.5 text-center">
+                <span
+                  className={`inline-block rounded px-2.5 py-0.5 text-[0.7rem] font-extrabold tracking-wide text-[#2b2b2b] ${
+                    oddCourt ? 'bg-[#ead27a]' : 'bg-[#f09d9a]'
+                  }`}
+                >
+                  {t('fixtures.matchBadge', { number: match.data.number })}
+                </span>
+              </div>
+
+              <div className="px-5 py-1.5">
+                {(['a', 'b'] as const).map((side) => {
+                  const won = result?.winner === (side === 'a' ? 'A' : 'B');
+                  const decided = result !== undefined;
+                  const scores = showingLive
+                    ? [side === 'a' ? live.a : live.b]
+                    : (result?.games ?? []).map((game) => (side === 'a' ? game[0] : game[1]));
+                  const leading = showingLive && (side === 'a' ? live.a > live.b : live.b > live.a);
+                  return (
+                    <div
+                      key={side}
+                      className={`grid grid-cols-[1fr_auto_auto] items-center gap-3 py-3.5 ${
+                        side === 'b' ? 'border-t border-line/60' : ''
+                      }`}
+                    >
+                      <span
+                        className={`min-w-0 truncate text-sm ${
+                          decided && !won ? 'text-muted' : 'font-bold'
+                        }`}
+                      >
+                        {data.nameOf(match.id, side)}
+                      </span>
+                      <span
+                        aria-label={won ? t('fixtures.winner') : undefined}
+                        className={`size-3 rounded-full ${won ? 'bg-ok ring-4 ring-ok/25' : ''}`}
+                      />
+                      <span className="tabular flex min-w-14 justify-end gap-3 text-sm font-extrabold">
+                        {scores.length > 0 ? (
+                          scores.map((score, index) => (
+                            <span
+                              key={index}
+                              className={won || leading ? 'text-brand' : 'text-text'}
+                            >
+                              {score}
+                            </span>
+                          ))
+                        ) : (
+                          <span />
+                        )}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center justify-between gap-3 border-t border-line px-5 py-3 text-xs font-bold">
                 <span>
+                  {match.data.roundName} <span className="mx-1 text-muted">•</span>{' '}
                   {t('public.court')} {match.data.courtId}
                 </span>
-                {showingLive && (
-                  <span className="ml-auto inline-flex items-center gap-1.5 font-semibold text-live uppercase">
+                {showingLive ? (
+                  <span className="inline-flex items-center gap-1.5 text-live uppercase">
                     <span className="live-dot inline-block size-2 rounded-full" />
                     {t('tv.live')}
                   </span>
+                ) : (
+                  <span className="text-muted">{t(`public.status.${match.data.status}`)}</span>
                 )}
-              </div>
-
-              <div className="mt-1.5 flex items-center gap-3">
-                <div className="min-w-0 flex-1">
-                  <div className="truncate font-medium">{data.nameOf(match.id, 'a')}</div>
-                  <div className="truncate font-medium">{data.nameOf(match.id, 'b')}</div>
-                </div>
-                <div className="shrink-0 text-right">
-                  {showingLive ? (
-                    <div className="tabular text-2xl leading-tight font-bold">
-                      <div>{live.a}</div>
-                      <div>{live.b}</div>
-                    </div>
-                  ) : match.data.result !== undefined &&
-                    match.data.result.games.length > 0 ? (
-                    <div className="tabular text-sm leading-tight font-semibold">
-                      {match.data.result.games.map(([a, b], index) => (
-                        <div key={index}>
-                          {a}-{b}
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <span className="rounded-full bg-surface-3 px-2.5 py-1 text-xs text-muted">
-                      {t(`public.status.${match.data.status}`)}
-                    </span>
-                  )}
-                </div>
               </div>
             </li>
           );

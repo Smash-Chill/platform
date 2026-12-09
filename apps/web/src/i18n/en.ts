@@ -105,6 +105,8 @@ export const en = {
   'fixtures.allCategories': 'All categories',
   'fixtures.allGroups': 'All groups',
   'fixtures.count': '{count} matches',
+  'fixtures.matchBadge': 'MATCH {number}',
+  'fixtures.winner': 'Winner',
   'fixtures.none': 'Nothing matches those filters.',
   'fixtures.showMore': 'Show more',
 

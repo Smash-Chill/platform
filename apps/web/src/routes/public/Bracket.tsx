@@ -42,7 +42,7 @@ export function Bracket() {
   const category = data.categories.find((candidate) => candidate.id === cid);
 
   return (
-    <section className="mx-auto w-full max-w-5xl px-4 py-6">
+    <section className="tournament-board mx-auto w-full max-w-5xl px-4 py-6">
       <p className="text-sm">
         <Link to={`/t/${tid}`} className="underline text-muted">
           {data.tournament?.name ?? t('public.tournament.title')}
@@ -69,7 +69,7 @@ export function Bracket() {
                   return (
                     <li
                       key={match.id}
-                      className="rounded-lg border border-line px-3 py-2 text-[clamp(0.85rem,2.4vw,1rem)]"
+                      className="rounded-lg bg-surface-2 px-3 py-2 text-[clamp(0.85rem,2.4vw,1rem)]"
                     >
                       <div className="flex items-baseline justify-between text-xs text-muted">
                         <span className="font-mono">M{match.data.number}</span>
