@@ -17,7 +17,7 @@ type Size = 'md' | 'lg' | 'tap';
 
 const VARIANTS: Record<Variant, string> = {
   primary:
-    'bg-brand text-brand-ink hover:bg-brand/90 font-semibold shadow-[0_0_24px_rgba(198,255,0,0.2)] hover:shadow-[0_0_34px_rgba(198,255,0,0.38)]',
+    'bg-brand text-brand-ink hover:bg-brand/90 font-semibold shadow-[0_0_24px_color-mix(in_srgb,var(--color-brand)_20%,transparent)] hover:shadow-[0_0_34px_color-mix(in_srgb,var(--color-brand)_38%,transparent)]',
   secondary: 'bg-surface-3/80 text-text hover:bg-line border border-line hover:border-brand/40',
   ghost: 'text-text hover:bg-surface-2 border border-transparent hover:border-line',
   danger: 'bg-danger/15 text-danger border border-danger/40 hover:bg-danger/25',
@@ -236,7 +236,7 @@ export function Logo({ size = 36 }: { readonly size?: number }) {
       alt="Smash and Chill"
       width={size}
       height={size}
-      className="rounded-full border border-brand/40 bg-surface-2 object-cover object-center shadow-[0_0_24px_rgba(192,248,0,0.12)]"
+      className="rounded-full border border-brand/40 bg-surface-2 object-cover object-center shadow-[0_0_24px_color-mix(in_srgb,var(--color-brand)_14%,transparent)]"
       style={{ width: size, height: size }}
     />
   );

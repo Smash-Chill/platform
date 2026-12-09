@@ -101,9 +101,9 @@ export function ClubHome() {
   const notices = [...pinned, ...rest].slice(0, 4);
 
   return (
-    <section className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
-      <div className="animate-fade-up relative overflow-hidden rounded-[2rem] border border-brand/25 bg-gradient-to-br from-teal/70 via-surface-2 to-surface-2 p-4 shadow-[0_20px_70px_rgba(8,88,88,0.2)] sm:p-5">
-        <div className="absolute -right-20 -top-24 size-64 rounded-full bg-brand/10 blur-3xl" />
+    <section className="tournament-board mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
+      <div className="animate-fade-up relative overflow-hidden rounded-[2rem] border-b-4 border-b-brand bg-surface-2 p-4 shadow-[0_20px_50px_rgba(0,0,0,0.22)] sm:p-5">
+        <div className="absolute -right-20 -top-24 size-64 rounded-full bg-brand/15 blur-3xl" />
         <div className="md:hidden">
           <ShuttlecockSmash />
         </div>
@@ -188,7 +188,7 @@ export function ClubHome() {
               <li key={row.id}>
                 <Link
                   to={`/t/${row.id}`}
-                  className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-2xl border border-line bg-surface-2 px-4 py-3 hover:border-brand/40"
+                  className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-2xl bg-surface-2 px-4 py-3 hover:ring-2 hover:ring-brand/50"
                 >
                   <span className="font-semibold">{row.data.name}</span>
                   <span className="text-sm text-muted">{row.data.date}</span>
@@ -256,7 +256,7 @@ function HeroStat({
   readonly label: string;
 }) {
   return (
-    <div className="flex min-h-16 flex-col justify-center rounded-lg border border-brand/15 bg-black/20 px-2.5 py-1.5 backdrop-blur-sm transition-all duration-250 hover:scale-[1.02] hover:border-brand/40">
+    <div className="flex min-h-16 flex-col justify-center rounded-lg border border-white/10 bg-black/25 px-2.5 py-1.5 backdrop-blur-sm transition-all duration-250 hover:scale-[1.02] hover:border-brand/60">
       <p className="text-lg font-black tracking-tight text-brand sm:text-xl">{value}</p>
       <p className="mt-0.5 text-[0.58rem] font-semibold uppercase tracking-wide text-muted">{label}</p>
     </div>
@@ -287,7 +287,7 @@ function LiveTournament({
   const playing = Object.entries(courts).filter(([, record]) => record.status === 'live');
 
   return (
-    <Card className="border-brand/30">
+    <Card className="border-brand/40">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <Link to={`/t/${id}`} className="text-lg font-bold">
           {tournament.name}

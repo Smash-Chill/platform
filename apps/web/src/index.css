@@ -166,7 +166,9 @@ body:has(.tournament-board)::after {
 
 /* Cards: dark charcoal with white text. Variables are redefined here so everything inside
    a card (muted text, borders, rows, badges) picks the dark-card colours automatically. */
-.tournament-board .bg-surface-2 {
+.tournament-board .bg-surface-2,
+.tournament-board .glass-card,
+.tournament-board .bg-surface-3\/80 {
   --color-surface: #272727;
   --color-surface-3: #2e2e2e;
   --color-line: #363636;
@@ -178,9 +180,18 @@ body:has(.tournament-board)::after {
   --color-warn: #ecc36e;
   --color-danger: #ff7a73;
   --color-live: #ff4a43;
-  background: #1b1b1b;
+  background-color: #1b1b1b;
   color: #ffffff;
   box-shadow: 0 6px 18px rgb(0 0 0 / 20%);
+}
+
+.tournament-board .glass-card:hover {
+  box-shadow: 0 12px 28px rgb(0 0 0 / 26%);
+}
+
+/* An empty-state box: pale grey on the white page rather than a half-transparent dark. */
+.tournament-board .bg-surface-2\/50 {
+  background: #f3f4f6;
 }
 
 .tournament-board .live-card {
@@ -204,7 +215,9 @@ a.inline-flex:hover {
   transform: scale(1.02);
 }
 
-a:not(.inline-flex) {
+/* The skip link is excluded: this rule's `position: relative` was overriding .sr-only's
+   `position: absolute`, so the "hidden" link took up a blank line above the header. */
+a:not(.inline-flex):not(.sr-only) {
   position: relative;
   transition: color 250ms ease;
 }
@@ -240,7 +253,7 @@ a:not(.inline-flex):focus-visible::after {
   height: 2px;
   content: '';
   background: var(--color-brand);
-  box-shadow: 0 0 12px rgb(198 255 0 / 80%);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--color-brand) 80%, transparent);
 }
 
 ::selection {
@@ -342,11 +355,16 @@ select option {
   padding: 0.55rem;
   border: 1px solid color-mix(in srgb, var(--color-brand) 70%, transparent);
   border-radius: 9999px;
-  background: radial-gradient(circle, rgb(198 255 0 / 18%), rgb(8 88 88 / 32%) 48%, transparent 72%);
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--color-brand) 22%, transparent),
+    color-mix(in srgb, var(--color-teal) 30%, transparent) 48%,
+    transparent 72%
+  );
   box-shadow:
-    0 0 0 8px rgb(198 255 0 / 5%),
-    0 0 48px rgb(198 255 0 / 24%),
-    inset 0 0 24px rgb(198 255 0 / 12%);
+    0 0 0 8px color-mix(in srgb, var(--color-brand) 7%, transparent),
+    0 0 48px color-mix(in srgb, var(--color-brand) 26%, transparent),
+    inset 0 0 24px color-mix(in srgb, var(--color-brand) 14%, transparent);
 }
 
 .hero-shuttlecock {

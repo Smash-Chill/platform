@@ -34,7 +34,7 @@ export function HeroThreeScene({ className = '' }: { readonly className?: string
           dpr={[1, 1.5]}
           gl={{ alpha: true, antialias: false, powerPreference: 'high-performance' }}
         >
-          <ambientLight intensity={0.28} color="#dfffc1" />
+          <ambientLight intensity={0.28} color="#ffe9e6" />
           <HeroSceneContents />
           <EffectComposer multisampling={0}>
             <Bloom intensity={0.65} luminanceThreshold={0.45} luminanceSmoothing={0.35} mipmapBlur />
@@ -57,10 +57,10 @@ function HeroSceneContents() {
 
   return (
     <>
-      <pointLight ref={spotlight} position={[1.5, 2.8, 1]} intensity={3.2} distance={8} color="#c6ff00" />
-      <pointLight position={[-3, 1.5, 2]} intensity={1.1} distance={7} color="#0fa3a3" />
+      <pointLight ref={spotlight} position={[1.5, 2.8, 1]} intensity={3.2} distance={8} color="#ff5a52" />
+      <pointLight position={[-3, 1.5, 2]} intensity={1.1} distance={7} color="#ffffff" />
       <ShuttlecockModel />
-      <Sparkles count={45} scale={[9, 3.8, 5]} size={2.2} speed={0.18} color="#c6ff00" opacity={0.45} />
+      <Sparkles count={45} scale={[9, 3.8, 5]} size={2.2} speed={0.18} color="#ff6a63" opacity={0.45} />
     </>
   );
 }
@@ -80,8 +80,8 @@ function ShuttlecockModel() {
       <mesh position={[0, -0.42, 0]} castShadow>
         <sphereGeometry args={[0.32, 16, 10]} />
         <meshPhysicalMaterial
-          color="#c6ff00"
-          emissive="#8fb800"
+          color="#d92d2d"
+          emissive="#8c1c1c"
           emissiveIntensity={1.2}
           roughness={0.26}
           metalness={0.12}
@@ -91,8 +91,8 @@ function ShuttlecockModel() {
       <mesh position={[0, 0.2, 0]} rotation={[Math.PI, 0, 0]}>
         <coneGeometry args={[0.7, 1.2, 8, 1, true]} />
         <meshPhysicalMaterial
-          color="#eff7e8"
-          emissive="#b6df5c"
+          color="#ffffff"
+          emissive="#ffd5d1"
           emissiveIntensity={0.18}
           roughness={0.22}
           metalness={0.04}
@@ -105,7 +105,7 @@ function ShuttlecockModel() {
       {[-0.42, -0.21, 0, 0.21, 0.42].map((x) => (
         <mesh key={x} position={[x, 0.2, 0.02]} rotation={[0, 0, x * 0.45]}>
           <boxGeometry args={[0.035, 1.18, 0.025]} />
-          <meshPhysicalMaterial color="#c6ff00" emissive="#c6ff00" emissiveIntensity={0.7} roughness={0.3} clearcoat={0.5} />
+          <meshPhysicalMaterial color="#ff4a43" emissive="#ff4a43" emissiveIntensity={0.7} roughness={0.3} clearcoat={0.5} />
         </mesh>
       ))}
     </group>

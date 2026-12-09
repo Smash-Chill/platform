@@ -137,7 +137,7 @@ export function Register() {
 
   if (done) {
     return (
-      <section className="mx-auto w-full max-w-xl px-4 py-10">
+      <section className="tournament-board mx-auto w-full max-w-xl px-4 py-10">
         <h1 className="text-[clamp(1.4rem,4.5vw,2rem)] font-semibold">{t('register.doneTitle')}</h1>
         <p className="mt-3">{t('register.done')}</p>
       </section>
@@ -146,7 +146,7 @@ export function Register() {
 
   if (data.tournament !== null && !open) {
     return (
-      <section className="mx-auto w-full max-w-xl px-4 py-10">
+      <section className="tournament-board mx-auto w-full max-w-xl px-4 py-10">
         <Card className="text-center">
           <p className="text-4xl" aria-hidden="true">
             {closedReason === 'early' ? '📅' : '🔒'}
@@ -186,8 +186,8 @@ export function Register() {
   const needed = doubles && !needsPartner ? 2 : 1;
 
   return (
-    <section className="mx-auto w-full max-w-xl px-4 py-6">
-      <header className="rounded-2xl border border-brand/30 bg-gradient-to-br from-brand/10 to-transparent p-5">
+    <section className="tournament-board mx-auto w-full max-w-xl px-4 py-6">
+      <header className="rounded-2xl border-b-4 border-b-brand bg-surface-2 p-5">
         <div className="flex items-center gap-3">
           <Logo size={44} />
           <div className="min-w-0">
@@ -246,7 +246,7 @@ export function Register() {
               type="checkbox"
               checked={needsPartner}
               onChange={(e) => setNeedsPartner(e.target.checked)}
-              className="size-5"
+              className="size-5 accent-brand"
             />
             <span>{t('register.needPartner')}</span>
           </label>
@@ -327,7 +327,7 @@ export function Register() {
           <button
             type="button"
             onClick={() => setPlayers((list) => [...list, emptyPlayer()])}
-            className="min-h-12 rounded-lg border border-line"
+            className="min-h-12 rounded-lg border border-line bg-surface font-semibold hover:border-brand"
           >
             {t('register.addPartner')}
           </button>
@@ -353,20 +353,20 @@ export function Register() {
             value={note}
             onChange={(e) => setNote(e.target.value.slice(0, 200))}
             rows={2}
-            className="w-full rounded-lg border border-line bg-transparent p-3"
+            className="w-full rounded-lg border border-line bg-surface-2 p-3"
           />
           <span className="text-sm text-muted">{t('register.noteCount', { n: 200 - note.length })}</span>
         </label>
 
-        <section className="rounded-2xl border border-line bg-surface-2 p-4 text-sm">
-          <h2 className="font-medium">{t('register.privacyTitle')}</h2>
+        <section className="rounded-2xl bg-surface-2 p-4 text-sm">
+          <h2 className="font-semibold">{t('register.privacyTitle')}</h2>
           <p className="mt-2">{t('register.privacy')}</p>
           <label className="mt-3 flex items-start gap-3">
             <input
               type="checkbox"
               checked={consent}
               onChange={(e) => setConsent(e.target.checked)}
-              className="mt-0.5 size-5"
+              className="mt-0.5 size-5 accent-brand"
             />
             <span>{t('register.consent')}</span>
           </label>
@@ -381,7 +381,7 @@ export function Register() {
         <button
           type="submit"
           disabled={busy}
-          className="min-h-tap rounded-lg bg-surface-2 font-semibold disabled:opacity-40"
+          className="min-h-tap rounded-lg bg-brand text-lg font-bold text-brand-ink hover:bg-brand/90 disabled:opacity-40"
         >
           {busy ? t('register.submitting') : t('register.submit')}
         </button>

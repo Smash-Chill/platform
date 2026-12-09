@@ -107,7 +107,7 @@ export function HeroCarousel({
 
   return (
     <section
-      className={`group relative overflow-hidden rounded-[24px] border border-brand/25 bg-surface-2 shadow-[0_24px_80px_rgba(0,0,0,0.42)] ${className}`}
+      className={`group relative overflow-hidden rounded-[24px] bg-surface-2 shadow-[0_18px_44px_rgba(0,0,0,0.22)] ${className}`}
       aria-label="Badminton highlights"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
@@ -116,8 +116,8 @@ export function HeroCarousel({
         if (!event.currentTarget.contains(event.relatedTarget)) setPaused(false);
       }}
     >
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_80%_10%,rgba(198,255,0,0.2),transparent_35%)]" />
-      <div className="absolute inset-0 z-10 opacity-20 [background-image:radial-gradient(circle_at_20%_20%,rgba(198,255,0,0.7)_1px,transparent_1px)] [background-size:22px_22px]" />
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_80%_10%,rgba(236,61,54,0.18),transparent_35%)]" />
+      <div className="absolute inset-0 z-10 opacity-20 [background-image:radial-gradient(circle_at_20%_20%,rgba(255,255,255,0.7)_1px,transparent_1px)] [background-size:22px_22px]" />
 
       <motion.div
         className="relative aspect-[16/9] min-h-72 overflow-hidden sm:min-h-96"
@@ -152,7 +152,7 @@ export function HeroCarousel({
           />
         </AnimatePresence>
         <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-black/10" />
-        <div className="absolute inset-0 shadow-[inset_0_0_80px_rgba(198,255,0,0.12)]" />
+        <div className="absolute inset-0 shadow-[inset_0_0_80px_rgba(0,0,0,0.25)]" />
 
         <div className="absolute inset-x-0 bottom-0 z-20 flex items-end justify-between gap-4 p-5 sm:p-7">
           <div>
@@ -164,7 +164,7 @@ export function HeroCarousel({
 
         <div className="pointer-events-none absolute inset-x-5 bottom-3 z-30 h-1 overflow-hidden rounded-full bg-white/20 sm:inset-x-7">
           <motion.div
-            className="h-full origin-left rounded-full bg-brand shadow-[0_0_14px_rgba(198,255,0,0.9)]"
+            className="h-full origin-left rounded-full bg-brand shadow-[0_0_14px_rgba(236,61,54,0.8)]"
             animate={{ scaleX: progress }}
             transition={{ duration: 0.08, ease: 'linear' }}
           />
@@ -188,7 +188,7 @@ export function HeroCarousel({
             role="tab"
             aria-selected={index === activeIndex}
             aria-label={`Show image ${index + 1}`}
-            className={`size-2 rounded-full transition-all duration-300 ${index === activeIndex ? 'w-7 bg-brand shadow-[0_0_10px_rgba(198,255,0,0.9)]' : 'bg-white/55 hover:bg-white'}`}
+            className={`size-2 rounded-full transition-all duration-300 ${index === activeIndex ? 'w-7 bg-brand shadow-[0_0_10px_rgba(236,61,54,0.8)]' : 'bg-white/55 hover:bg-white'}`}
             onClick={() => goTo(index)}
           />
         ))}

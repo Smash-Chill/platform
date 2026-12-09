@@ -35,7 +35,7 @@ export function ShuttlecockSmash() {
       {Array.from({ length: 6 }, (_, index) => (
         <motion.span
           key={index}
-          className="absolute left-0 top-0 h-1 rounded-full bg-brand shadow-[0_0_16px_rgba(198,255,0,0.95)]"
+          className="absolute left-0 top-0 h-1 rounded-full bg-brand shadow-[0_0_16px_rgba(236,61,54,0.9)]"
           style={{
             width: `${70 - index * 8}px`,
             filter: `blur(${index < 2 ? 0.5 : 1.5}px)`,
@@ -52,7 +52,7 @@ export function ShuttlecockSmash() {
       {sparks.map((spark, index) => (
         <motion.span
           key={index}
-          className="absolute left-0 top-0 rounded-full bg-white shadow-[0_0_12px_rgba(198,255,0,1)]"
+          className="absolute left-0 top-0 rounded-full bg-white shadow-[0_0_12px_rgba(236,61,54,1)]"
           style={{ width: spark.size, height: spark.size }}
           animate={{
             ...trajectory,
@@ -75,18 +75,18 @@ export function ShuttlecockSmash() {
         transition={trajectoryTransition}
       >
         <div className="absolute size-20 rounded-full bg-brand/25 blur-xl" />
-        <svg viewBox="0 0 64 64" className="relative size-12 -rotate-12 drop-shadow-[0_0_9px_rgba(198,255,0,0.95)]">
+        <svg viewBox="0 0 64 64" className="relative size-12 -rotate-12 drop-shadow-[0_0_9px_rgba(236,61,54,0.9)]">
           <path
             d="M48 45C36 41 23 29 13 12c15 2 29 11 39 27l3 7-7-1Z"
-            fill="#f3f8e9"
-            stroke="#c6ff00"
+            fill="#ffffff"
+            stroke="#ec3d36"
             strokeWidth="1.8"
             strokeLinejoin="round"
           />
-          <path d="M48 44C36 37 25 26 16 14M51 42C43 29 36 18 27 10M53 40C49 25 45 15 38 8" stroke="#0a0f00" strokeWidth="1.4" opacity=".85" />
-          <path d="M49 44 31 18M49 44 22 17" stroke="#c6ff00" strokeWidth="1.2" opacity=".85" />
-          <path d="M46 43c5 0 10 2 13 6l-2 7c-5 2-11 0-15-4l-1-5 5-4Z" fill="#c6ff00" stroke="#f3f8e9" strokeWidth="1.8" />
-          <path d="M45 48c4 2 8 4 12 3" stroke="#0a0f00" strokeWidth="1.5" strokeLinecap="round" opacity=".8" />
+          <path d="M48 44C36 37 25 26 16 14M51 42C43 29 36 18 27 10M53 40C49 25 45 15 38 8" stroke="#1b1b1b" strokeWidth="1.4" opacity=".85" />
+          <path d="M49 44 31 18M49 44 22 17" stroke="#ec3d36" strokeWidth="1.2" opacity=".85" />
+          <path d="M46 43c5 0 10 2 13 6l-2 7c-5 2-11 0-15-4l-1-5 5-4Z" fill="#ec3d36" stroke="#ffffff" strokeWidth="1.8" />
+          <path d="M45 48c4 2 8 4 12 3" stroke="#1b1b1b" strokeWidth="1.5" strokeLinecap="round" opacity=".8" />
         </svg>
       </motion.div>
     </div>
