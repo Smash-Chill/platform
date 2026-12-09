@@ -1992,3 +1992,40 @@ stale. Not in the browser bundle (checked: no tar in `apps/web/dist`). Left alon
 forcing `tar@8` under `firebase-tools` via `overrides` could break the deploy tool, and a
 broken deploy is worse than an unreachable dev-only advisory. Revisit when `firebase-tools`
 ships a release that depends on `tar@8`.
+
+## 2026-12-09 — Edit a tournament's setup, and delete one that never started
+
+Asked "can the admin delete the tour or edit the setup?". Answer was no to both: the rules
+allowed it, no screen did. Both are built now (`/admin/t/:id/edit`, a "Setup" link per row).
+
+**Edit.** Name, date, venue, registration window, sides, footer messages. A transaction with
+a version check and an audit entry (`tournamentEdit`); the rules do not version-check this
+document, so the check lives in `editTournament`. **Not editable: slug** (printed links and
+QR codes use it) **and courts** (PINs, claims and every scheduled match are keyed by court
+ID). The screen says so rather than hiding the fields. There is still only one `date`; the
+data model has no end date and adding one is a schema change nobody has asked for.
+
+**Delete.** Owner-only in the UI, typed-name confirmation, refused for `running` and
+`completed`. Firestore does not delete subcollections with their parent, so
+`deleteTournament` removes categories, registrations, entries, groups, matches, courtSecrets
+and courtClaims first (400 per batch), then the Realtime Database nodes per court, then the
+tournament and its `tournamentDelete` audit entry in one batch. Tournament last on purpose:
+an interrupted delete leaves a tournament that still opens and can be deleted again, whereas
+the other order leaves orphans with no parent to retry from.
+
+**Two things deliberately survive:** the `auditLog` subcollection (append-only; no client can
+delete it, so the record that it existed and who deleted it stays) and all players.
+
+**Said honestly:** the rules let an *admin* delete a non-completed tournament, not only an
+owner. "Owner only" is the UI. Tightening the rule is a one-line change but a rules change,
+so it was not done unasked. Likewise `deleteTournament` refuses `running` itself because the
+rules would let an owner delete one.
+
+**Verified locally:** typecheck, lint, 306 + 5 tests, build. **Not run locally:** the new rules
+tests. They share project `demo-snc` with a long-running local emulator and
+`clearFirestore()` would wipe its data; CI runs them. The one assertion worth watching is
+"tournament and its audit entry in one batch", which relies on `get()` seeing pre-batch state.
+**Not verified at all:** the two screens in a browser against a real project. P7.4 again.
+
+`DATA_MODEL.md` listed the audit actions without `tournamentStart`; corrected along with the
+two new ones.

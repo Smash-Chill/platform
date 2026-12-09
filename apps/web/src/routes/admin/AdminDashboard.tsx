@@ -132,6 +132,7 @@ function Dashboard({ role, email }: { readonly role: string; readonly email: str
                   <span className="ml-auto flex flex-wrap items-center gap-1.5 text-sm">
                     {(
                       [
+                        ['edit', 'admin.edit.link'],
                         ['entries', 'admin.entries.title'],
                         ['format', 'admin.format.title'],
                         ['draw', 'admin.draw.title'],
