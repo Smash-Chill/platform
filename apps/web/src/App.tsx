@@ -27,6 +27,7 @@ const AdminExport = lazy(() => import('./routes/admin/AdminExport.tsx').then((m)
 const AdminPlayers = lazy(() => import('./routes/admin/AdminPlayers.tsx').then((m) => ({ default: m.AdminPlayers })));
 const AdminTeam = lazy(() => import('./routes/admin/AdminTeam.tsx').then((m) => ({ default: m.AdminTeam })));
 const AdminTemplates = lazy(() => import('./routes/admin/AdminTemplates.tsx').then((m) => ({ default: m.AdminTemplates })));
+const AdminTournamentEdit = lazy(() => import('./routes/admin/AdminTournamentEdit.tsx').then((m) => ({ default: m.AdminTournamentEdit })));
 const AdminTournamentNew = lazy(() => import('./routes/admin/AdminTournamentNew.tsx').then((m) => ({ default: m.AdminTournamentNew })));
 const Bracket = lazy(() => import('./routes/public/Bracket.tsx').then((m) => ({ default: m.Bracket })));
 const ClubHome = lazy(() => import('./routes/public/ClubHome.tsx').then((m) => ({ default: m.ClubHome })));
@@ -87,6 +88,7 @@ export function App() {
               <Route path="/admin/templates" element={<AdminTemplates />} />
               <Route path="/admin/players" element={<AdminPlayers />} />
               <Route path="/admin/t/new" element={<AdminTournamentNew />} />
+              <Route path="/admin/t/:tid/edit" element={<AdminTournamentEdit />} />
               <Route path="/admin/t/:tid/entries" element={<AdminEntries />} />
               <Route path="/admin/t/:tid/format" element={<AdminFormat />} />
               <Route path="/admin/t/:tid/draw" element={<AdminDraw />} />

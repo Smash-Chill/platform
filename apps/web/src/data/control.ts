@@ -4,9 +4,17 @@
 // audit entry in the same batch, because an admin correction is the thing a referee's
 // queued write must lose to (D-07) and the thing a club will later want explained.
 
-import { doc, serverTimestamp, writeBatch } from 'firebase/firestore';
+import {
+  collection,
+  doc,
+  getDocs,
+  runTransaction,
+  serverTimestamp,
+  writeBatch,
+} from 'firebase/firestore';
 import { set } from 'firebase/database';
 import {
+  collectionPaths,
   docPaths,
   recalculateRatings,
   type AuditAction,
@@ -17,8 +25,8 @@ import {
   type ScorePair,
 } from '@snc/engine';
 import { db } from '../firebase/app.ts';
-import { scorePairsToStored } from './convert.ts';
-import { secret as secretRef } from './realtime.ts';
+import { fromInstant, scorePairsToStored } from './convert.ts';
+import { claim as claimRef, live as liveRef, secret as secretRef } from './realtime.ts';
 
 interface Audited {
   readonly tournamentId: string;
@@ -89,6 +97,146 @@ export async function startTournament(options: {
     tournamentId: options.tournamentId,
     adminEmail: options.adminEmail,
     action: 'tournamentStart',
+    targetId: options.tournamentId,
+  });
+  await batch.commit();
+}
+
+/** The setup an admin may change after a tournament exists. */
+export interface TournamentSetup {
+  readonly name: string;
+  readonly date: string;
+  readonly venue: string;
+  readonly registrationOpensAt: number;
+  readonly registrationClosesAt: number;
+  readonly sides: readonly string[];
+  readonly footerMessages: readonly string[];
+}
+
+/** Thrown when someone else saved the tournament between this admin opening it and saving. */
+export class TournamentChangedError extends Error {
+  constructor() {
+    super('The tournament was changed by someone else.');
+    this.name = 'TournamentChangedError';
+  }
+}
+
+/**
+ * Edits the setup of an existing tournament (name, date, venue, registration window,
+ * sides, footer messages).
+ *
+ * A transaction with a version check, like every other admin edit (CLAUDE.md): two admins
+ * with the same screen open must not silently overwrite one another. The rules do not
+ * check the version on this document, so this is the only guard and it lives here.
+ *
+ * Deliberately not editable: the **slug**, because friendly links and QR codes already
+ * printed point at it, and the **courts**, because court PINs, claims, secrets and every
+ * scheduled match are keyed by court ID. Changing those after the fact would strand them.
+ */
+export async function editTournament(options: {
+  readonly tournamentId: string;
+  readonly adminEmail: string;
+  readonly expectedVersion: number;
+  readonly setup: TournamentSetup;
+}): Promise<void> {
+  const tournamentRef = doc(db, docPaths.tournament(options.tournamentId));
+  await runTransaction(db, async (transaction) => {
+    const current = await transaction.get(tournamentRef);
+    if (!current.exists() || current.data().version !== options.expectedVersion) {
+      throw new TournamentChangedError();
+    }
+    transaction.update(tournamentRef, {
+      name: options.setup.name,
+      date: options.setup.date,
+      venue: options.setup.venue,
+      registrationOpensAt: fromInstant(options.setup.registrationOpensAt),
+      registrationClosesAt: fromInstant(options.setup.registrationClosesAt),
+      sides: [...options.setup.sides],
+      footerMessages: [...options.setup.footerMessages],
+      version: options.expectedVersion + 1,
+      updatedAt: serverTimestamp(),
+    });
+    transaction.set(
+      doc(db, docPaths.auditEntry(options.tournamentId, `tournamentEdit-${String(Date.now())}`)),
+      {
+        at: serverTimestamp(),
+        by: options.adminEmail,
+        byName: options.adminEmail,
+        role: 'admin',
+        action: 'tournamentEdit',
+        targetId: options.tournamentId,
+      },
+    );
+  });
+}
+
+/** Everything that lives under a tournament in Firestore, except its append-only audit log. */
+const DELETABLE_SUBCOLLECTIONS = [
+  'categories',
+  'registrations',
+  'entries',
+  'groups',
+  'matches',
+  'courtSecrets',
+  'courtClaims',
+] as const;
+
+/**
+ * Deletes a tournament that never got going, and everything under it.
+ *
+ * Firestore does **not** delete subcollections when their parent goes, so a bare
+ * `deleteDoc` would leave every registration, entry and match behind as orphans, still
+ * counted against storage and invisible to every screen. Children are therefore removed
+ * first, in batches under the 500-write cap, and the tournament document last. If this is
+ * interrupted the tournament still exists, still opens, and deleting it again finishes
+ * the job; the other order would leave orphans with no parent to retry from.
+ *
+ * Refused for `running` and `completed`. A running tournament has live scores and
+ * referees signed in; a completed one is the club's record. The rules would let an owner
+ * delete either, which is why the refusal is here as well as in the screen.
+ *
+ * Two things deliberately survive: the **audit log** (append-only, so no client can remove
+ * it, and the record that the tournament existed and who deleted it is worth keeping) and
+ * every **player** (players belong to the club, not to a tournament; nothing about them
+ * changes until a tournament closes, so a tournament that never closed leaves them alone).
+ */
+export async function deleteTournament(options: {
+  readonly tournamentId: string;
+  readonly adminEmail: string;
+  readonly status: string;
+  readonly courts: readonly string[];
+}): Promise<void> {
+  if (options.status === 'running' || options.status === 'completed') {
+    throw new Error(`Refusing to delete a ${options.status} tournament.`);
+  }
+
+  for (const name of DELETABLE_SUBCOLLECTIONS) {
+    const snapshot = await getDocs(collection(db, collectionPaths[name](options.tournamentId)));
+    for (let start = 0; start < snapshot.docs.length; start += 400) {
+      const batch = writeBatch(db);
+      for (const document of snapshot.docs.slice(start, start + 400)) batch.delete(document.ref);
+      await batch.commit();
+    }
+  }
+
+  // The PINs, claims and live scores in the Realtime Database are keyed by court. They are
+  // credentials and scratch state, so they should not outlive the tournament.
+  for (const courtId of options.courts) {
+    await Promise.all([
+      set(secretRef(options.tournamentId, courtId), null),
+      set(claimRef(options.tournamentId, courtId), null),
+      set(liveRef(options.tournamentId, courtId), null),
+    ]);
+  }
+
+  // The tournament and its audit entry together. `get()` in the audit rule sees the state
+  // before the batch, so the entry is still allowed even though the parent goes with it.
+  const batch = writeBatch(db);
+  batch.delete(doc(db, docPaths.tournament(options.tournamentId)));
+  auditEntry(batch, {
+    tournamentId: options.tournamentId,
+    adminEmail: options.adminEmail,
+    action: 'tournamentDelete',
     targetId: options.tournamentId,
   });
   await batch.commit();

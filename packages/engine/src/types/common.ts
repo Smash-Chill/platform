@@ -105,6 +105,9 @@ export const AUDIT_ACTIONS = [
   // An admin starting the whole tournament. Kept distinct from 'start' so the audit log
   // does not read as though a referee started the entire event.
   'tournamentStart',
+  // An admin changing the setup (name, date, venue, window), and an owner deleting one.
+  'tournamentEdit',
+  'tournamentDelete',
   'reassign',
   'pinRotate',
   'drawLock',

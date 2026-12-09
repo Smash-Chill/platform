@@ -2,7 +2,7 @@
 // version check.
 
 import { assertFails, assertSucceeds, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { doc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { deleteDoc, doc, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import {
   ADMIN_EMAIL,
@@ -384,5 +384,117 @@ describe('An admin can start a tournament, and only an admin can.', () => {
         createdAt: serverTimestamp(),
       }),
     );
+  });
+});
+
+// Editing a tournament's setup, and deleting one that never started. The app has no
+// backend, so these two screens are only as safe as these rules.
+describe('Editing a tournament setup.', () => {
+  const editPath = `tournaments/${TOURNAMENT}-setup`;
+  const edit = {
+    name: 'Saturday Open (moved)',
+    date: '2026-12-20',
+    venue: 'Court Complex',
+    sides: ['CSK'],
+    footerMessages: ['Welcome'],
+    version: 3,
+    updatedAt: serverTimestamp(),
+  };
+
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), editPath), {
+        name: 'Saturday Open',
+        status: 'registration',
+        version: 2,
+      });
+    });
+  });
+
+  it('lets an admin change it', async () => {
+    await assertSucceeds(updateDoc(doc(asEmail(env, ADMIN_EMAIL).firestore(), editPath), edit));
+  });
+
+  it('refuses an outsider and a deactivated admin', async () => {
+    await assertFails(updateDoc(doc(asEmail(env, OUTSIDER_EMAIL).firestore(), editPath), edit));
+    await assertFails(updateDoc(doc(asEmail(env, DEACTIVATED_ADMIN_EMAIL).firestore(), editPath), edit));
+  });
+
+  it('refuses an admin once the tournament is completed, but not an owner', async () => {
+    await env.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), editPath), { name: 'Done', status: 'completed', version: 2 });
+    });
+    await assertFails(updateDoc(doc(asEmail(env, ADMIN_EMAIL).firestore(), editPath), edit));
+    await assertSucceeds(updateDoc(doc(asEmail(env, OWNER_EMAIL).firestore(), editPath), edit));
+  });
+
+  it('lets the edit and its audit entry land in the same write', async () => {
+    const db = asEmail(env, ADMIN_EMAIL).firestore();
+    const batch = writeBatch(db);
+    batch.update(doc(db, editPath), edit);
+    batch.set(doc(db, `${editPath}/auditLog/tournamentEdit-1`), {
+      at: serverTimestamp(),
+      by: ADMIN_EMAIL,
+      role: 'admin',
+      action: 'tournamentEdit',
+      targetId: 'x',
+    });
+    await assertSucceeds(batch.commit());
+  });
+});
+
+describe('Deleting a tournament that never started.', () => {
+  const deletePath = `tournaments/${TOURNAMENT}-delete`;
+
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      await setDoc(doc(db, deletePath), { name: 'Practice', status: 'registration', version: 1 });
+      await setDoc(doc(db, `${deletePath}/categories/c1`), { name: 'Singles' });
+      await setDoc(doc(db, `${deletePath}/registrations/r1`), { categoryId: 'c1' });
+      await setDoc(doc(db, `${deletePath}/entries/e1`), { categoryId: 'c1' });
+      await setDoc(doc(db, `${deletePath}/courtSecrets/1`), { pin: '123456' });
+      await setDoc(doc(db, `${deletePath}/auditLog/earlier`), { action: 'drawLock', by: ADMIN_EMAIL });
+    });
+  });
+
+  it('lets an admin delete every child collection the app clears', async () => {
+    const db = asEmail(env, ADMIN_EMAIL).firestore();
+    for (const child of ['categories/c1', 'registrations/r1', 'entries/e1', 'courtSecrets/1']) {
+      await assertSucceeds(deleteDoc(doc(db, `${deletePath}/${child}`)));
+    }
+  });
+
+  // The whole reason the audit entry is written in the same batch as the delete: the
+  // entry's rule reads the tournament, and get() sees the state before the batch.
+  it('lets the tournament and its audit entry be removed and written in one batch', async () => {
+    const db = asEmail(env, OWNER_EMAIL).firestore();
+    const batch = writeBatch(db);
+    batch.delete(doc(db, deletePath));
+    batch.set(doc(db, `${deletePath}/auditLog/tournamentDelete-1`), {
+      at: serverTimestamp(),
+      by: OWNER_EMAIL,
+      role: 'admin',
+      action: 'tournamentDelete',
+      targetId: 'x',
+    });
+    await assertSucceeds(batch.commit());
+  });
+
+  it('keeps the audit log: nobody can delete an entry, not even an owner', async () => {
+    const db = asEmail(env, OWNER_EMAIL).firestore();
+    await assertFails(deleteDoc(doc(db, `${deletePath}/auditLog/earlier`)));
+  });
+
+  it('refuses an outsider and a deactivated admin', async () => {
+    await assertFails(deleteDoc(doc(asEmail(env, OUTSIDER_EMAIL).firestore(), deletePath)));
+    await assertFails(deleteDoc(doc(asEmail(env, DEACTIVATED_ADMIN_EMAIL).firestore(), deletePath)));
+  });
+
+  it('refuses an admin on a completed tournament', async () => {
+    await env.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), deletePath), { name: 'Done', status: 'completed', version: 1 });
+    });
+    await assertFails(deleteDoc(doc(asEmail(env, ADMIN_EMAIL).firestore(), deletePath)));
   });
 });

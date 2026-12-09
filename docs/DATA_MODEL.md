@@ -70,6 +70,8 @@ Admin read and write. Import and export as JSON.
 ## 2. Firestore: tournaments/{tournamentId}
 Public read. Admin write.
 
+An admin can edit the setup fields (name, date, venue, registration window, sides, footer messages) from `/admin/t/:id/edit`, with a version check and an audit entry. `slug` and `courts` are fixed once created: printed links use the slug, and PINs, claims and matches are keyed by court. An owner can delete a tournament that is not `running` or `completed`; the app removes every subcollection except `auditLog` (append-only, so it stays) and clears the per-court Realtime Database nodes. Firestore does not delete subcollections with their parent, which is why the app does it explicitly.
+
 | Field | Type | Notes |
 |---|---|---|
 | name, slug, date, venue | text | Slug used in friendly links |
@@ -204,7 +206,7 @@ Admin read. Append only. Nobody can edit or delete.
 | by | text | Admin email or referee device ID |
 | byName | text | Admin name or referee name |
 | role | one of: owner, admin, referee | |
-| action | one of: finish, walkover, retired, correct, lock, unlock, start, reassign, pinRotate, drawLock, formatSet, groupFinalize, merge, adminAdd, adminRemove, conflict, close | |
+| action | one of: finish, walkover, retired, correct, lock, unlock, start, tournamentStart, tournamentEdit, tournamentDelete, reassign, pinRotate, drawLock, formatSet, groupFinalize, merge, adminAdd, adminRemove, conflict, close | |
 | courtId, matchId, targetId | optional IDs | |
 | before, after | optional snapshots | Never contain phone numbers |
 | reason | text, optional | |
