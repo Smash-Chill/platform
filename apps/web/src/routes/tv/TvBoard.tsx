@@ -206,11 +206,16 @@ export function TvBoard() {
   const shown = single === null ? courts : courts.filter((court) => court.courtId === single);
 
   return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="flex flex-wrap items-baseline justify-between gap-3 px-[clamp(0.75rem,2vw,2rem)] py-[clamp(0.5rem,1vw,1rem)]">
-        <h1 className="font-semibold" style={{ fontSize: 'clamp(1rem,2.4vw,2.5rem)' }}>
-          {data.tournament?.name ?? t('app.name')}
-        </h1>
+    <div className="tournament-board flex min-h-dvh flex-col">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-line px-[clamp(0.75rem,2vw,2rem)] py-[clamp(0.75rem,1.2vw,1.25rem)]">
+        <div>
+          <p className="font-bold uppercase tracking-[0.18em] text-brand" style={{ fontSize: 'clamp(0.55rem,0.9vw,0.8rem)' }}>
+            Smash &amp; Chill · Tournament board
+          </p>
+          <h1 className="mt-1 font-bold tracking-tight" style={{ fontSize: 'clamp(1.2rem,2.8vw,2.75rem)' }}>
+            {data.tournament?.name ?? t('app.name')}
+          </h1>
+        </div>
         <div className="flex items-center gap-3" style={{ fontSize: 'clamp(0.7rem,1.3vw,1.2rem)' }}>
           <span className="text-muted">
             {done}/{data.matches.length} {t('tv.matchesDone')}

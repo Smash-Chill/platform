@@ -94,6 +94,64 @@ body::after {
     radial-gradient(circle at 90% 30%, rgba(8, 88, 88, 0.16), transparent 28rem);
 }
 
+/*
+ * Tournament screens (TV board, standings, fixtures, referee) use a clean light
+ * broadcast-style theme: flat solid colours, white cards, navy text, one blue accent.
+ * The club homepage keeps its own dark lime style. Status colours keep their meaning:
+ * green is qualification/success, amber is attention, red is live activity.
+ *
+ * The variables are set on the board AND on the public layout that wraps it, so the
+ * header and footer match the page instead of staying dark.
+ */
+.tournament-board,
+.bg-surface:has(.tournament-board) {
+  --color-surface: #eef2f7;
+  --color-surface-2: #ffffff;
+  --color-surface-3: #e3eaf4;
+  --color-line: #d3dbe8;
+  --color-brand: #0b5bd3;
+  --color-brand-dim: #4b86e0;
+  --color-brand-ink: #ffffff;
+  --color-teal: #1d4f9c;
+  --color-teal-bright: #3b78d4;
+  --color-text: #0f2347;
+  --color-muted: #5d6c86;
+  --color-ok: #0e8f55;
+  --color-warn: #b7791f;
+  --color-danger: #c93a3a;
+  --color-live: #d9462f;
+  color: var(--color-text);
+}
+
+/* Paint the page itself, not just the centred column, so a wide screen has no dark bands
+   either side. Flat colour: it cannot fade or band on any display. */
+html:has(.tournament-board),
+body:has(.tournament-board) {
+  background: #eef2f7;
+  color-scheme: light;
+}
+
+/* The homepage's court-line overlay does not belong behind scores and tables. */
+body:has(.tournament-board)::before,
+body:has(.tournament-board)::after {
+  display: none;
+}
+
+.tournament-board {
+  min-height: 100dvh;
+  background: var(--color-surface);
+}
+
+.tournament-board .bg-surface-2 {
+  box-shadow: 0 1px 2px rgb(15 35 71 / 6%), 0 6px 16px rgb(15 35 71 / 6%);
+}
+
+.tournament-board .live-card {
+  background: #f3f8ff;
+  border-color: var(--color-brand);
+  box-shadow: 0 0 0 1px var(--color-brand), 0 6px 18px rgb(11 91 211 / 14%);
+}
+
 button:not(:disabled),
 a.inline-flex {
   transition:

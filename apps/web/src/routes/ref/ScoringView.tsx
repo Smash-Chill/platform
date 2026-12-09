@@ -116,7 +116,7 @@ export function ScoringView(props: Props) {
     const at = claimWatch.status === 'takenOver' ? claimWatch.at : null;
     const byName = claimWatch.status === 'takenOver' ? claimWatch.byName : '';
     return (
-      <section className="mx-auto flex min-h-dvh w-full max-w-xl flex-col justify-center gap-5 px-5">
+      <section className="tournament-board mx-auto flex min-h-dvh w-full max-w-xl flex-col justify-center gap-5 px-5">
         <h1 className="text-[clamp(1.5rem,6vw,2.5rem)] font-semibold">
           {t('score.takenOver')}
         </h1>
@@ -133,7 +133,7 @@ export function ScoringView(props: Props) {
         </p>
         <a
           href="/ref"
-          className="min-h-tap flex items-center justify-center rounded-xl bg-white text-[clamp(1.1rem,4vw,1.4rem)] font-semibold text-neutral-950"
+          className="min-h-tap flex items-center justify-center rounded-xl bg-brand text-[clamp(1.1rem,4vw,1.4rem)] font-semibold text-brand-ink"
         >
           {t('score.claimAgain')}
         </a>
@@ -142,11 +142,13 @@ export function ScoringView(props: Props) {
   }
 
   return (
-    <section className="flex min-h-dvh flex-col">
+    <section className="tournament-board flex min-h-dvh flex-col">
       {/* Match number, game, completed games and sync status: small, out of the way. */}
-      <header className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-[clamp(0.8rem,2.2vw,1rem)]">
-        <span className="font-mono text-muted">
-          M{props.matchNumber} · {t('score.game')} {state.gameNo}
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3 text-[clamp(0.8rem,2.2vw,1rem)]">
+        <span>
+          <span className="font-mono font-bold">M{props.matchNumber}</span>
+          <span className="mx-2 text-muted">·</span>
+          <span className="text-muted">{t('score.game')} {state.gameNo}</span>
         </span>
         <span className="flex items-center gap-2">
           {state.games.map(([a, b], index) => (
@@ -156,11 +158,11 @@ export function ScoringView(props: Props) {
           ))}
         </span>
         <span
-          className={`rounded-full px-3 py-0.5 ${
+          className={`rounded-full px-3 py-1 font-semibold ${
             scoring.sync === 'synced'
               ? 'bg-ok/15 text-ok'
               : scoring.sync === 'syncing'
-                ? 'bg-sky-500/20 text-sky-200'
+                ? 'bg-sky-500/15 text-sky-800'
                 : 'bg-warn/15 text-warn'
           }`}
         >
@@ -172,10 +174,10 @@ export function ScoringView(props: Props) {
       <div className="flex min-h-7 flex-wrap items-center justify-center gap-2 px-4 text-[clamp(0.75rem,2.2vw,0.95rem)] uppercase tracking-wide">
         {flags.deuce && <span className="rounded bg-surface-3 px-2 py-0.5">{t('score.deuce')}</span>}
         {flags.goldenPoint && (
-          <span className="rounded bg-amber-400/25 px-2 py-0.5">{t('score.goldenPoint')}</span>
+          <span className="rounded bg-amber-400/25 px-2 py-0.5 text-amber-900">{t('score.goldenPoint')}</span>
         )}
         {flags.changeEndsNow && (
-          <span className="rounded bg-sky-400/25 px-2 py-0.5">{t('score.changeEnds')}</span>
+          <span className="rounded bg-sky-400/25 px-2 py-0.5 text-sky-900">{t('score.changeEnds')}</span>
         )}
       </div>
 
@@ -187,18 +189,22 @@ export function ScoringView(props: Props) {
             type="button"
             onClick={() => scoring.point(side)}
             disabled={state.finished || conflict}
-            className="flex flex-col items-center justify-center rounded-2xl border border-line bg-surface-2 active:bg-surface-3 disabled:text-muted"
+            className={`flex flex-col items-center justify-center rounded-2xl border bg-surface-2 transition-colors active:bg-surface-3 disabled:text-muted ${
+              side === left ? 'border-brand/30' : 'border-sky-600/30'
+            }`}
           >
             <span className="px-3 text-center text-[clamp(1rem,3.5vw,1.5rem)] font-medium leading-tight">
               {nameOf(side)}
             </span>
-            <span className="font-mono text-[clamp(4rem,22vw,10rem)] font-bold leading-none tabular-nums">
+            <span className={`font-mono text-[clamp(4rem,22vw,10rem)] font-bold leading-none tabular-nums ${
+              side === left ? 'text-brand' : 'text-sky-700'
+            }`}>
               {scoreOf(side)}
             </span>
             <span className="text-[clamp(0.8rem,2.5vw,1rem)] text-muted">
               {t('score.gamesWon')} {gamesWonBy(side)}
             </span>
-            <span className="mt-1 min-h-6 text-[clamp(0.75rem,2.2vw,0.9rem)] font-semibold uppercase tracking-wide text-amber-200">
+            <span className="mt-1 min-h-6 text-[clamp(0.75rem,2.2vw,0.9rem)] font-semibold uppercase tracking-wide text-amber-700">
               {tagFor(side) ?? ''}
             </span>
           </button>
@@ -272,7 +278,7 @@ export function ScoringView(props: Props) {
       {/* Confirmation, showing the final score so a mis-tap is visible before it is saved. */}
       {confirming !== null && (
         <div className="fixed inset-0 flex items-end justify-center bg-surface/80 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md rounded-2xl border border-line bg-neutral-950 p-5">
+          <div className="w-full max-w-md rounded-2xl border border-line bg-surface-2 p-5 shadow-xl">
             <h2 className="text-[clamp(1.1rem,4vw,1.4rem)] font-semibold">
               {confirming === 'done'
                 ? t('score.confirmFinish')

@@ -24,14 +24,14 @@ export function StandingsTable({ rows, entryNames, qualified, provisional, playi
   const t = useT();
 
   return (
-    <table className="w-full border-collapse text-[clamp(0.85rem,2.4vw,1rem)]">
-      <thead>
-        <tr className="border-b border-line text-left text-muted">
-          <th scope="col" className="py-2 pr-2 font-medium">#</th>
-          <th scope="col" className="py-2 pr-2 font-medium">{t('standings.entry')}</th>
-          <th scope="col" className="py-2 px-1 text-right font-medium">{t('standings.won')}</th>
-          <th scope="col" className="py-2 px-1 text-right font-medium">{t('standings.lost')}</th>
-          <th scope="col" className="py-2 pl-1 text-right font-medium">{t('standings.diff')}</th>
+    <table className="w-full border-separate border-spacing-0 text-[clamp(0.8rem,2.1vw,1rem)]">
+      <thead className="bg-surface">
+        <tr className="text-left text-[0.7em] uppercase tracking-[0.12em] text-muted">
+          <th scope="col" className="rounded-l-lg px-2 py-2 font-semibold">#</th>
+          <th scope="col" className="px-2 py-2 font-semibold">{t('standings.entry')}</th>
+          <th scope="col" className="px-1 py-2 text-right font-semibold">{t('standings.won')}</th>
+          <th scope="col" className="px-1 py-2 text-right font-semibold">{t('standings.lost')}</th>
+          <th scope="col" className="rounded-r-lg py-2 pl-1 pr-2 text-right font-semibold">{t('standings.diff')}</th>
         </tr>
       </thead>
       <tbody>
@@ -41,10 +41,18 @@ export function StandingsTable({ rows, entryNames, qualified, provisional, playi
           return (
             <tr
               key={row.entryId}
-              className={`border-b border-line ${isPlaying ? 'bg-live/5' : ''}`}
+              className={`border-b border-line transition-colors ${
+                isPlaying
+                  ? 'bg-live/10'
+                  : isQualified
+                  ? 'border-l-4 border-l-ok bg-ok/10'
+                    : 'hover:bg-surface/70'
+              }`}
             >
-              <td className="py-2 pr-2 tabular-nums text-muted">{row.rank}</td>
-              <td className="py-2 pr-2">
+              <td className={`px-2 py-2 tabular-nums ${row.rank <= 3 ? 'font-bold text-brand' : 'text-muted'}`}>
+                {row.rank}
+              </td>
+              <td className="px-2 py-2">
                 {/* The same blinking dot as the court card, so "who is on court" reads
                     the same way wherever it appears. */}
                 {isPlaying && (
@@ -58,10 +66,10 @@ export function StandingsTable({ rows, entryNames, qualified, provisional, playi
                 </span>
                 {isQualified && (
                   <span
-                    className={`ml-2 rounded px-1.5 py-0.5 text-xs font-semibold ${
+                    className={`ml-2 rounded-full border px-1.5 py-0.5 text-[0.65rem] font-bold tracking-wide ${
                       provisional === true
                         ? 'border border-line text-muted'
-                        : 'bg-ok/15 text-ok'
+                        : 'border-ok/40 bg-ok/15 text-ok'
                     }`}
                     title={provisional === true ? t('standings.provisional') : undefined}
                   >
@@ -72,9 +80,15 @@ export function StandingsTable({ rows, entryNames, qualified, provisional, playi
                   <span className="ml-2 text-xs text-muted">{t('standings.tied')}</span>
                 )}
               </td>
-              <td className="py-2 px-1 text-right tabular-nums">{row.won}</td>
-              <td className="py-2 px-1 text-right tabular-nums">{row.lost}</td>
-              <td className="py-2 pl-1 text-right tabular-nums">
+              <td className="px-1 py-2 text-right tabular-nums">{row.won}</td>
+              <td className="px-1 py-2 text-right tabular-nums">{row.lost}</td>
+              <td className={`py-2 pl-1 pr-2 text-right font-medium tabular-nums ${
+                row.pointDifference > 0
+                  ? 'text-ok'
+                  : row.pointDifference < 0
+                    ? 'text-danger'
+                    : 'text-muted'
+              }`}>
                 {row.pointDifference > 0 ? `+${String(row.pointDifference)}` : row.pointDifference}
               </td>
             </tr>

@@ -53,14 +53,15 @@ export function Fixtures() {
   );
 
   return (
-    <section className="mx-auto w-full max-w-3xl px-4 py-6">
+    <section className="tournament-board mx-auto w-full max-w-6xl px-4 py-6 lg:px-6">
       <PageHeader
         above={data.tournament?.name ?? ''}
         title={t('public.fixtures.title')}
         sub={t('fixtures.count', { count: rows.length })}
       />
 
-      <div className="mt-5 flex flex-wrap gap-2">
+      <div className="mt-5 rounded-2xl border border-line bg-surface-2 p-3">
+        <div className="flex flex-wrap gap-2">
         {(['all', 'live', 'upcoming', 'results'] as const).map((option) => (
           <button
             key={option}
@@ -74,6 +75,7 @@ export function Fixtures() {
             {t(`fixtures.view.${option}`)}
           </button>
         ))}
+        </div>
       </div>
 
       <div className="mt-3 flex flex-wrap gap-3">
@@ -111,7 +113,7 @@ export function Fixtures() {
         )}
       </div>
 
-      <ul className="mt-3 flex flex-col gap-2">
+      <ul className="mt-4 grid gap-3 md:grid-cols-2">
         {rows.slice(0, limit).map((match) => {
           const live = data.liveByCourt[match.data.courtId];
           const showingLive =
@@ -123,8 +125,8 @@ export function Fixtures() {
           return (
             <li
               key={match.id}
-              className={`rounded-2xl border bg-surface-2 px-4 py-3 ${
-                showingLive ? 'border-live/50 bg-live/5' : 'border-line'
+              className={`rounded-2xl border bg-surface-2 p-4 transition-colors ${
+                showingLive ? 'live-card border-live/60 bg-live/5' : 'border-line hover:border-brand/50'
               }`}
             >
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted">
