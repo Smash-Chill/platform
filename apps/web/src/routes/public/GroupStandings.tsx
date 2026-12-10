@@ -83,13 +83,13 @@ export function GroupStandings() {
                 key={match.id}
                 className="flex flex-wrap items-baseline gap-x-3 rounded-xl border border-line bg-surface-2 px-4 py-3 transition-colors hover:border-brand/50"
               >
-                <span className="font-mono text-sm text-muted">M{match.data.number}</span>
+                <span className="tabular text-sm text-muted">M{match.data.number}</span>
                 <span>
                   {data.nameOf(match.id, 'a')}
                   <span className="mx-1.5 text-muted">v</span>
                   {data.nameOf(match.id, 'b')}
                 </span>
-                <span className="ml-auto font-mono text-sm">
+                <span className="ml-auto tabular text-sm">
                   {match.data.result !== undefined
                     ? match.data.result.games.map(([a, b]) => `${a}-${b}`).join(', ') ||
                       t(`public.status.${match.data.status}`)

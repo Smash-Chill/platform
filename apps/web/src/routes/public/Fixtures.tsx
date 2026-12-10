@@ -169,7 +169,7 @@ export function Fixtures() {
                           scores.map((score, index) => (
                             <span
                               key={index}
-                              className={won || leading ? 'text-brand' : 'text-text'}
+                              className={won || leading ? 'text-text' : decided || showingLive ? 'text-muted' : 'text-text'}
                             >
                               {score}
                             </span>

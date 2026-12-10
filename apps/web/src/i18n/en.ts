@@ -115,6 +115,7 @@ export const en = {
   'group.notFinalized': 'This group is not finalized yet, so qualifier marks are provisional.',
   'group.tieNeedsAdmin': 'A tie here needs an admin decision before the group can be finalized.',
   'group.matches': 'Matches',
+  'bracket.thirdPlace': 'Third place',
   'bracket.none': 'The knockout draw for this category has not been made yet.',
 
   // Player profile

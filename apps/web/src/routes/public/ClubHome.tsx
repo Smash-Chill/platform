@@ -102,7 +102,7 @@ export function ClubHome() {
 
   return (
     <section className="tournament-board mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
-      <div className="animate-fade-up relative overflow-hidden rounded-[2rem] border-b-4 border-b-brand bg-surface-2 p-4 shadow-[0_20px_50px_rgba(0,0,0,0.22)] sm:p-5">
+      <div className="hero-dark animate-fade-up relative overflow-hidden rounded-[2rem] border-b-4 border-b-brand bg-surface-2 p-4 shadow-[0_20px_50px_rgba(0,0,0,0.22)] sm:p-5">
         <div className="absolute -right-20 -top-24 size-64 rounded-full bg-brand/15 blur-3xl" />
         <div className="md:hidden">
           <ShuttlecockSmash />
@@ -145,7 +145,9 @@ export function ClubHome() {
       {live.length > 0 && (
         <section className="mt-7">
           <SectionTitle>{t('home.liveNow')}</SectionTitle>
-          <div className="mt-3 grid gap-3 lg:grid-cols-2">
+          {/* Two side by side only when there are two; one live tournament takes the full
+              width instead of sitting beside an empty half. */}
+          <div className={`mt-3 grid gap-3 ${live.length > 1 ? 'lg:grid-cols-2' : ''}`}>
             {live.map((row) => (
               <LiveTournament key={row.id} id={row.id} tournament={row.data} />
             ))}

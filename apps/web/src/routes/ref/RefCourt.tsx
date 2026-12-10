@@ -215,7 +215,7 @@ export function RefCourt() {
                 key={match.id}
                 className="flex items-baseline gap-3 rounded-xl border border-line bg-surface-2 px-4 py-3"
               >
-                <span className="font-mono text-sm text-muted">M{match.number}</span>
+                <span className="tabular text-sm text-muted">M{match.number}</span>
                 <span className="text-[clamp(0.95rem,2.8vw,1.1rem)]">
                   {slotLabel(match.a, entryNames)}
                   <span className="mx-2 text-muted">v</span>

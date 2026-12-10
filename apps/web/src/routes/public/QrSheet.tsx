@@ -36,7 +36,7 @@ export function QrSheet() {
   const courts = data.tournament?.courts ?? [];
 
   return (
-    <section className="mx-auto w-full max-w-3xl px-4 py-6 print:max-w-none print:px-0">
+    <section className="tournament-board mx-auto w-full max-w-3xl px-4 py-6 print:max-w-none print:px-0">
       {/* A4 portrait, black on white, no decoration that costs ink. */}
       <style>{`
         @media print {

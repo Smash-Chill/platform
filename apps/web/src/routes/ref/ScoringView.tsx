@@ -148,13 +148,13 @@ export function ScoringView(props: Props) {
       {/* Match number, game, completed games and sync status: small, out of the way. */}
       <header className="flex flex-wrap items-center justify-between gap-3 bg-brand px-4 py-3 text-[clamp(0.8rem,2.2vw,1rem)] text-brand-ink">
         <span>
-          <span className="font-mono font-bold">M{props.matchNumber}</span>
+          <span className="tabular font-bold">M{props.matchNumber}</span>
           <span className="mx-2 opacity-70">·</span>
           <span className="opacity-90">{t('score.game')} {state.gameNo}</span>
         </span>
         <span className="flex items-center gap-2">
           {state.games.map(([a, b], index) => (
-            <span key={index} className="rounded bg-white/20 px-2 py-0.5 font-mono">
+            <span key={index} className="rounded bg-white/20 px-2 py-0.5 tabular">
               {a}-{b}
             </span>
           ))}
@@ -198,7 +198,7 @@ export function ScoringView(props: Props) {
             <span className="px-3 text-center text-[clamp(1rem,3.5vw,1.5rem)] font-semibold leading-tight">
               {nameOf(side)}
             </span>
-            <span className={`font-mono text-[clamp(4rem,22vw,10rem)] font-extrabold leading-none tabular-nums ${
+            <span className={`tabular text-[clamp(4.5rem,26vw,11rem)] font-extrabold leading-none tabular-nums ${
               lead === side ? 'text-brand' : 'text-text'
             }`}>
               {scoreOf(side)}
@@ -288,7 +288,7 @@ export function ScoringView(props: Props) {
                   ? t('score.confirmWalkover')
                   : t('score.confirmRetired')}
             </h2>
-            <p className="mt-2 font-mono text-[clamp(1rem,3.5vw,1.25rem)]">
+            <p className="mt-2 tabular text-[clamp(1rem,3.5vw,1.25rem)]">
               {state.games.map(([a, b]) => `${a}-${b}`).join(', ') || `${state.a}-${state.b}`}
             </p>
 

@@ -35,7 +35,7 @@ export function AdminLayout() {
             {t('nav.publicSite')}
           </Link>
         </div>
-        <nav aria-label={t('nav.admin')} className="mx-auto w-full max-w-6xl overflow-x-auto px-4 sm:px-6">
+        <nav aria-label={t('nav.admin')} className="mx-auto w-full max-w-6xl overflow-x-auto px-4 [scrollbar-width:none] sm:px-6 [&::-webkit-scrollbar]:hidden">
           <ul className="flex min-w-max gap-1 pb-2">
             {LINKS.map((link) => (
               <li key={link.to}>
@@ -45,8 +45,8 @@ export function AdminLayout() {
                   className={({ isActive }) =>
                     `inline-flex min-h-10 items-center rounded-lg px-3 text-sm font-medium transition-all duration-200 ${
                       isActive
-                        ? 'nav-active border border-brand/30 bg-brand/15 text-brand shadow-[0_0_20px_rgba(198,255,0,0.08)]'
-                        : 'text-muted hover:bg-surface-2 hover:text-text'
+                        ? 'border border-white/40 bg-white/15 font-semibold text-white'
+                        : 'text-white/80 hover:bg-white/10 hover:text-white'
                     }`
                   }
                 >
@@ -57,7 +57,9 @@ export function AdminLayout() {
           </ul>
         </nav>
       </header>
-      <main id="main">
+      {/* The light theme, shared with the public pages: one class here themes every admin
+          screen, and index.css turns the header above into the same red bar. */}
+      <main id="main" className="tournament-board">
         <Outlet />
       </main>
     </div>

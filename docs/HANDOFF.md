@@ -2078,3 +2078,52 @@ produce sticky hover, so that claim rests on the stylesheet audit and on how bro
 (three tournaments) and a dev server may still be running on port 5199. I tried to reset and
 stop them; the harness declined, so they are the owner's to clear: `npm run reset` and close
 that terminal.
+
+## 2026-12-10 — UI redesign: light minimal theme everywhere, dark TV board that fits one screen
+
+Asked: the board is a mess; make it work on laptop, phone and TV; fix UI bugs; professional
+and minimal. **Not merged, not deployed: the owner said to wait for their go-ahead.**
+
+**Owner's choices (asked, answered):** light minimal cards for public, referee and admin;
+dark TV board. Recorded in UI_SPEC.md.
+
+**TV board, rewritten.** Was 1314px tall on a 1080px TV (and on a 768px laptop), so the last
+group was cut off and nobody can scroll a TV; white page with dark cards (glare); five
+cramped tables; a 3+1 court layout on a laptop. Now: dark, exactly one screen on anything
+wide and landscape, courts in one row, group tables three at a time paging every 12s, Up
+next rail beside them; a normal scrolling page on a phone. Scores are sized in container
+query units of their own card, so one court or six fill their space at any resolution.
+Checked at 1366x768, 1920x1080, 3840x2160 (1x) and 390x844, plus single-court mode.
+Bugs met on the way, all found by looking rather than reading:
+- the shared standings table set its own font size, so the board's larger size never
+  reached it; it now has a `compact` mode that inherits and keeps one line per row;
+- choosing how many Up next items fit from the screen height was a guess that cut items
+  in half; they are now hidden by measurement. My first measurement used `offsetTop`,
+  which is relative to the nearest positioned ancestor, and hid every item;
+- four tables per page squeezed every name at every resolution, because text scales with
+  height; three per page everywhere;
+- font sizes capped in rem stopped growing on a 1x-scaled 4K screen; now uncapped;
+- at 0-0 both sides were dimmed (neither "leading"); level now shows both bright.
+
+**Theme.** One block in index.css recolours cards on every `.tournament-board` page to white
+with a hairline outline drawn as a box-shadow. Not a border: these rules are outside
+Tailwind's layers and would beat every border utility on the element. The hero and the
+carousel opt back into dark with `.hero-dark`. Player profile, not-found, QR sheet and the
+whole admin area (one class on AdminLayout's `<main>`) were still on the original dark lime
+theme and now match.
+
+**Other fixes:** tournament page is two columns on a laptop and links the TV board and each
+knockout bracket (the bracket was reachable from nowhere); the third-place match was listed
+under "Final" as a second final and now has its own column; "Happening now" no longer sits
+half-width beside empty space; the carousel caption no longer sits under its page dots on a
+phone; fixtures show the winner dark and the loser grey (red numbers read as a loss on
+white); monospace digits replaced with Inter tabular numbers; referee score larger; the
+admin nav no longer shows a system scrollbar inside the red header.
+
+**Verified:** every route (24, admin included, signed in through the Auth emulator) at 360px
+with no horizontal overflow; screenshots of each area at phone and laptop sizes; lint,
+typecheck, 306 + 5 tests, build. **Not verified:** a real TV browser, a real phone, Safari.
+
+**Left in the local emulator** (my test data, harmless, cleared by `npm run reset`): demo seed,
+two fake live scores on courts 2 and 3, a test referee claim on court 1 with match M15
+started. The Vite dev server on port 5199 may still be running.
