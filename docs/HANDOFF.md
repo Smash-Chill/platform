@@ -2127,3 +2127,29 @@ typecheck, 306 + 5 tests, build. **Not verified:** a real TV browser, a real pho
 **Left in the local emulator** (my test data, harmless, cleared by `npm run reset`): demo seed,
 two fake live scores on courts 2 and 3, a test referee claim on court 1 with match M15
 started. The Vite dev server on port 5199 may still be running.
+
+## 2026-12-10 — Landing page: what to do next, above the fold
+
+Asked: "the front landing page can be still better". **Not merged, not deployed.**
+
+What was wrong: the dark banner plus a full-width photo carousel filled the first screen on a
+laptop and nearly two on a phone, so whether anything was live, what was next and how to
+enter all sat below the fold. An open tournament showed only a small "Entries open" tag,
+with no button. One long column on a laptop. Raw dates ("2026-12-22"). The description began
+with an emoji.
+
+Now: the hero carries the next step as its main button (Watch live and the board, or
+Register, or See tournaments), with the tournament named on a line above so the buttons
+stay short. On a laptop the photos sit beside the hero and the body is two columns
+(tournaments, club notices). On a phone the photos move below the tournaments.
+Upcoming tournaments are cards with written-out dates, venue, entry deadline and a Register
+button. `i18n/dates.ts` builds the date from its parts, because `new Date("2026-12-22")` is
+UTC midnight and shows the day before west of Greenwich.
+
+Two things found by looking: the 3D shuttlecock, sized for the old wider hero, was drawn on
+top of the club name (now confined to the empty lower right); and the hero's secondary
+button rendered white on the dark card, because the light card theme also matched that
+button's class (the hero's dark override now covers it).
+
+Not done: a unit test for `formatEventDate`. The web app has no test runner, and adding one
+was out of scope; the test file was written and removed rather than left unrun.

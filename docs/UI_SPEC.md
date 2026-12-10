@@ -24,6 +24,15 @@ General rules for every screen:
 ### Club home (/)
 Current and upcoming tournaments with status and date; recent results; link to each
 tournament.
+- The hero's main button is the likeliest next step: **Watch live** (plus the board) when a
+  tournament is running, otherwise **Register** for the one open for entries, otherwise
+  **See tournaments**. The tournament's name sits on its own line above, so buttons stay
+  short.
+- Laptop: hero and photo carousel side by side, then tournaments (left) and club notices
+  (right). Phone: hero, then live and upcoming tournaments, then the photos, then notices;
+  on a phone the first screen is for what is happening, not photographs.
+- Upcoming tournaments are cards with the date written out ("Tue, 22 Dec 2026"), venue,
+  entry deadline and a Register button while entries are open.
 
 ### Tournament home (/t/:tid)
 - Live now: one card per active court: court number, match number, group or round,

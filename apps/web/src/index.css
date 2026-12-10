@@ -209,7 +209,8 @@ body:has(.tournament-board)::after {
 
 /* The home page hero and photo carousel keep the dark look: they are the brand moment. */
 .tournament-board .hero-dark,
-.tournament-board .hero-dark .bg-surface-2 {
+.tournament-board .hero-dark .bg-surface-2,
+.tournament-board .hero-dark .bg-surface-3\/80 {
   --color-surface: #272727;
   --color-surface-3: #2e2e2e;
   --color-line: #363636;
