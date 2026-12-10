@@ -47,6 +47,9 @@
 html {
   /* Stop iOS zooming the referee screen on a double tap mid-rally. */
   touch-action: manipulation;
+  /* The grey flash a phone paints over whatever was tapped. The pressed state below does
+     that job properly, so the default is switched off rather than stacked on top. */
+  -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
   color-scheme: dark;
   background: var(--color-surface);
@@ -185,8 +188,10 @@ body:has(.tournament-board)::after {
   box-shadow: 0 6px 18px rgb(0 0 0 / 20%);
 }
 
-.tournament-board .glass-card:hover {
-  box-shadow: 0 12px 28px rgb(0 0 0 / 26%);
+@media (hover: hover) and (pointer: fine) {
+  .tournament-board .glass-card:hover {
+    box-shadow: 0 12px 28px rgb(0 0 0 / 26%);
+  }
 }
 
 /* An empty-state box: pale grey on the white page rather than a half-transparent dark. */
@@ -210,9 +215,25 @@ a.inline-flex {
     transform 250ms ease;
 }
 
-button:not(:disabled):hover,
-a.inline-flex:hover {
-  transform: scale(1.02);
+/*
+ * Hover effects only where there is a real pointer.
+ *
+ * A phone has no hover, but it fakes one: after a tap, :hover stays "stuck" on that
+ * element until the next tap lands somewhere else. With these rules unguarded, every
+ * button a player pressed stayed enlarged and every card kept its glow. Wrapping them
+ * means touch screens never see them; `:active` below is what a finger gets instead.
+ */
+@media (hover: hover) and (pointer: fine) {
+  button:not(:disabled):hover,
+  a.inline-flex:hover {
+    transform: scale(1.02);
+  }
+}
+
+/* Pressed feedback, which works for a finger and a mouse alike and ends when released. */
+button:not(:disabled):active,
+a.inline-flex:active {
+  transform: scale(0.97);
 }
 
 /* The skip link is excluded: this rule's `position: relative` was overriding .sr-only's
@@ -235,10 +256,16 @@ a:not(.inline-flex)::after {
   transition: transform 250ms ease;
 }
 
-a:not(.inline-flex):hover::after,
 a:not(.inline-flex):focus-visible::after {
   transform: scaleX(1);
   transform-origin: left;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  a:not(.inline-flex):hover::after {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
 }
 
 .nav-active {
@@ -395,13 +422,17 @@ select option {
     transform 250ms ease;
 }
 
-.glass-card:hover {
-  border-color: color-mix(in srgb, var(--color-brand) 42%, var(--color-line));
-  box-shadow:
-    0 22px 52px rgb(0 0 0 / 28%),
-    0 0 28px rgb(198 255 0 / 8%),
-    inset 0 1px rgb(255 255 255 / 6%);
-  transform: scale(1.02);
+/* Lifts rather than scales: a full-width card scaled by 1.02 grows past the screen edge
+   and makes the page wobble sideways. Pointer devices only, for the reason given above. */
+@media (hover: hover) and (pointer: fine) {
+  .glass-card:hover {
+    border-color: color-mix(in srgb, var(--color-brand) 42%, var(--color-line));
+    box-shadow:
+      0 22px 52px rgb(0 0 0 / 28%),
+      0 0 28px rgb(198 255 0 / 8%),
+      inset 0 1px rgb(255 255 255 / 6%);
+    transform: translateY(-2px);
+  }
 }
 
 /* A number that changes constantly should not make the layout jitter. */

@@ -1,5 +1,5 @@
 import { addDoc, serverTimestamp } from 'firebase/firestore';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams } from 'react-router';
 import { normalizePhone, type Category, type Gender, type Level } from '@snc/engine';
 import { ButtonLink, Card, Logo } from '../../components/ui.tsx';
@@ -46,6 +46,13 @@ export function Register() {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+
+  // The form is long, so by the time someone presses Submit they are at the bottom of the
+  // page. The confirmation replaces the form and is short, so without this it appeared
+  // with the visitor scrolled past it, looking like a blank page.
+  useEffect(() => {
+    if (done) window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, [done]);
 
   const category: Category | undefined = data.categories.find((row) => row.id === categoryId)?.data;
   const doubles = category?.kind === 'doubles';
@@ -265,6 +272,8 @@ export function Register() {
                 )
               }
               placeholder={t('register.name')}
+              autoComplete="name"
+              enterKeyHint="next"
               className={field}
             />
             <input
@@ -275,7 +284,10 @@ export function Register() {
                 )
               }
               placeholder={t('register.phone')}
+              type="tel"
               inputMode="tel"
+              autoComplete="tel"
+              enterKeyHint="next"
               className={field}
             />
             <div className="flex gap-3">

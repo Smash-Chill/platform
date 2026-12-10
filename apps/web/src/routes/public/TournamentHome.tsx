@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { StandingsTable } from '../../components/StandingsTable.tsx';
+import { ButtonLink } from '../../components/ui.tsx';
+import { useNow } from '../../hooks/useNow.ts';
 import { usePublicTournament } from '../../hooks/usePublicTournament.ts';
 import { useT } from '../../i18n/index.tsx';
 
@@ -16,6 +18,7 @@ export function TournamentHome() {
   const { tid = '' } = useParams();
   const data = usePublicTournament(tid);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
+  const now = useNow();
 
   const liveCourts = useMemo(
     () =>
@@ -46,6 +49,17 @@ export function TournamentHome() {
     [data.matches],
   );
 
+  // Offered whenever entries are the stage this tournament is in. Whether the form is
+  // actually open right now is the form's own business, and it explains itself when it
+  // is not, so the button stays visible rather than vanishing and leaving a spectator
+  // wondering where registration went.
+  const taking = data.tournament?.status === 'registration';
+  const registrationOpen =
+    taking &&
+    data.tournament !== null &&
+    now >= data.tournament.registrationOpensAt &&
+    now <= data.tournament.registrationClosesAt;
+
   const selected = data.standings.find((entry) => entry.group.id === openGroup) ?? data.standings[0];
 
   return (
@@ -58,6 +72,32 @@ export function TournamentHome() {
           {data.tournament.venue} · {data.tournament.date}
         </p>
       )}
+
+      {/*
+        The two things a visitor most often came for, as buttons at the top where a thumb
+        reaches them. They used to be small underlined links below the standings, which on
+        a phone meant scrolling past everything to find how to enter.
+      */}
+      <div className="mt-5 grid gap-3 sm:grid-cols-2">
+        {taking && (
+          <ButtonLink
+            to={`/t/${tid}/register`}
+            variant={registrationOpen ? 'primary' : 'secondary'}
+            size="lg"
+            className="w-full"
+          >
+            {t('public.register')}
+          </ButtonLink>
+        )}
+        <ButtonLink
+          to={`/t/${tid}/fixtures`}
+          variant={taking && registrationOpen ? 'secondary' : 'primary'}
+          size="lg"
+          className={taking ? 'w-full' : 'w-full sm:col-span-2'}
+        >
+          {t('public.allFixtures')}
+        </ButtonLink>
+      </div>
 
       {/* The results-only notice, worded as UI_SPEC.md section 1 specifies. */}
       {!data.liveAvailable && (
@@ -211,14 +251,6 @@ export function TournamentHome() {
         </section>
       )}
 
-      <nav className="mt-10 flex flex-wrap gap-4 text-sm">
-        <Link to={`/t/${tid}/fixtures`} className="underline">
-          {t('public.allFixtures')}
-        </Link>
-        <Link to={`/t/${tid}/register`} className="underline">
-          {t('public.register')}
-        </Link>
-      </nav>
     </section>
   );
 }

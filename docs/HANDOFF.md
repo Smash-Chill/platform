@@ -2029,3 +2029,52 @@ tests. They share project `demo-snc` with a long-running local emulator and
 
 `DATA_MODEL.md` listed the audit actions without `tournamentStart`; corrected along with the
 two new ones.
+
+## 2026-12-10 — Mobile UI pass: scroll, stuck hover, tournament buttons, fixtures filters
+
+Reported: opening a tournament landed the next page scrolled wrong, buttons looked wrong on
+hover, and the Fixtures and Register buttons needed work.
+
+**Scroll (reproduced before fixing).** Nothing in the router reset scroll. At 390px, tapping a
+tournament from a home page scrolled to 1118px opened a 1010px-tall page at scrollY 166, its
+bottom edge, title off screen. That is the report. `ScrollToTop` now starts every new page at
+the top. Two things it must not do, both found by testing rather than reading:
+- **Not reset on a filter tap.** Fixtures filters are `replace` navigations that change only
+  the query string. My first version keyed on `location.key`, which changes on every
+  navigation, and threw the reader to the top on every filter tap. Caught only because the
+  clamped-by-height explanation did not fit the numbers (scroll 600 with 924 available came
+  back 0). The fix compares the *path*.
+- **Back must return to where you were.** The browser restores before the lazy page and its
+  data have rendered and clamps; Back landed at 166, not 1118. Positions are remembered per
+  history entry and restored once the page is tall enough (stops if the person scrolls).
+  A fractional `scrollY` (1118.4) against an integer `scrollHeight` (1118) made the "tall
+  enough" test fail until a 4s timeout; fixed with 2px of slack.
+
+**Hover.** `index.css` had raw `:hover` rules scaling every button, link and card by 1.02,
+unguarded. On a phone `:hover` sticks after a tap, so pressed buttons stayed enlarged and
+cards kept their glow, and a full-width card scaled 1.02 grows past the screen edge. All of
+them now sit inside `@media (hover: hover) and (pointer: fine)`, cards lift instead of scale,
+and `:active` gives a finger real pressed feedback. Verified from the loaded stylesheet: 36
+`:hover` rules, 36 guarded (Tailwind's own utilities already were).
+
+**Tournament page.** Register and Fixtures were two small underlined links *below the
+standings*. Now two large buttons directly under the title: Register (primary while entries
+are open) and All fixtures. Register stays visible whenever the tournament is in its
+registration stage, even outside the window, because the form explains itself.
+
+**Fixtures.** Filter chips use the shared `Chips` kit with a live-match count; the selects are
+full width on a phone and 16px (below 16px, iOS zooms the page on focus).
+
+**Register.** Scrolls to the confirmation on success (the form is long, so the short
+confirmation appeared scrolled past); name and phone fields now get the right mobile
+keyboard and autofill.
+
+**Verified:** in a real browser against the local emulator, in a 390px frame, before and after.
+Lint, typecheck, 306 + 5 tests, build. **Not verified:** a real touch device (a mouse cannot
+produce sticky hover, so that claim rests on the stylesheet audit and on how browsers define
+`hover: hover`, not on watching it happen); Safari; the referee and TV screens, untouched.
+
+**Left behind, on purpose:** the local emulator holds the demo seed data from this testing
+(three tournaments) and a dev server may still be running on port 5199. I tried to reset and
+stop them; the harness declined, so they are the owner's to clear: `npm run reset` and close
+that terminal.
