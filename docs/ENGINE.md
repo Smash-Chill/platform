@@ -221,23 +221,27 @@ Tests:
 ## 9. Playability and court queue
 
 Playable: a match is playable when both slots resolve to entries, its status is
-scheduled, neither entry is currently in a live match, and each entry has rested at least
-the minimum number of queue slots since its last match.
+scheduled, and neither entry is currently in a live match. There is no rest rule: an
+earlier version made an entry sit out some queue slots between matches, measured against
+the planned order. When courts finished out of order a team that had already played a
+later slot was told it needed more rest and the court was stuck, so it was removed.
+Ready players should be able to play.
 
 Queue building at draw lock:
 - Order league and group matches by round, interleaving groups and categories.
-- Greedy: take the next match whose entries have rested enough; if none qualifies,
-  take the earliest and record a warning.
 - Assign courts round-robin in queue order. Knockout matches follow after the league
   matches of their category, in bracket order.
-- Admin can reorder and reassign later; the engine re-validates rest and reports warnings.
+- The queue is a suggestion, not a sequence. A referee may start any playable match on
+  their court (a player arrived late, a court finished early). Admin can still reorder
+  and reassign.
 
-Referee "Next match": the first playable match in the court's queue. If the first one
-in the queue is not playable, show the reason ("Waiting for winner of M12", "Arun &
-Bala are on court 2") and offer the next playable one.
+Referee screen: lists every scheduled match on the court in queue order. Each one that
+is playable has its own Start button; the rest show why ("Waiting for winner of M12",
+"Arun & Bala are on court 2"). The first playable one is marked as the suggested next.
 
-Tests: no entry plays in consecutive slots when the fixture allows it; every match is
-assigned once; deterministic; "next match" skips unplayable matches with the right reason.
+Tests: every match is assigned once; deterministic; a match is never held back because
+its entries played recently; every scheduled match on a court is offered; a match is
+refused only for an unresolved slot or an entry already on another court.
 
 ## 10. Conflict detection
 

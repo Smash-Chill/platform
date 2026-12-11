@@ -10,6 +10,12 @@ interface Props {
   readonly provisional?: boolean;
   /** Entries on court right now, marked with the blinking red dot. */
   readonly playingNow?: ReadonlySet<string>;
+  /**
+   * One line per row, names truncated, tight padding, and the font taken from the parent.
+   * For the TV board, where a table has a fixed slice of the screen and a row that wraps
+   * onto two lines pushes the last entry out of sight.
+   */
+  readonly compact?: boolean;
 }
 
 /**
@@ -20,18 +26,24 @@ interface Props {
  * (FR-RES-4) and a spectator should not be told something the bracket does not yet
  * believe.
  */
-export function StandingsTable({ rows, entryNames, qualified, provisional, playingNow }: Props) {
+export function StandingsTable({ rows, entryNames, qualified, provisional, playingNow, compact }: Props) {
   const t = useT();
+  const dense = compact === true;
+  const headPad = dense ? 'py-[0.4em]' : 'py-2';
 
   return (
-    <table className="w-full border-separate border-spacing-0 text-[clamp(0.8rem,2.1vw,1rem)]">
+    <table
+      className={`w-full border-separate border-spacing-0 ${
+        dense ? 'table-fixed text-[1em]' : 'text-[clamp(0.8rem,2.1vw,1rem)]'
+      }`}
+    >
       <thead>
         <tr className="text-left text-[0.7em] uppercase tracking-[0.12em] text-muted">
-          <th scope="col" className="border-b border-line px-2 py-2 font-semibold">#</th>
-          <th scope="col" className="border-b border-line px-2 py-2 font-semibold">{t('standings.entry')}</th>
-          <th scope="col" className="border-b border-line px-1 py-2 text-right font-semibold">{t('standings.won')}</th>
-          <th scope="col" className="border-b border-line px-1 py-2 text-right font-semibold">{t('standings.lost')}</th>
-          <th scope="col" className="border-b border-line py-2 pl-1 pr-2 text-right font-semibold">{t('standings.diff')}</th>
+          <th scope="col" className={`border-b border-line px-2 ${headPad} font-semibold ${dense ? 'w-[2.4em]' : ''}`}>#</th>
+          <th scope="col" className={`border-b border-line px-2 ${headPad} font-semibold`}>{t('standings.entry')}</th>
+          <th scope="col" className={`border-b border-line px-1 ${headPad} text-right font-semibold ${dense ? 'w-[2em]' : ''}`}>{t('standings.won')}</th>
+          <th scope="col" className={`border-b border-line px-1 ${headPad} text-right font-semibold ${dense ? 'w-[2em]' : ''}`}>{t('standings.lost')}</th>
+          <th scope="col" className={`border-b border-line ${headPad} pl-1 pr-2 text-right font-semibold ${dense ? 'w-[3.4em]' : ''}`}>{t('standings.diff')}</th>
         </tr>
       </thead>
       <tbody>
@@ -39,7 +51,7 @@ export function StandingsTable({ rows, entryNames, qualified, provisional, playi
           const isQualified = qualified?.has(row.entryId) ?? false;
           const isPlaying = playingNow?.has(row.entryId) ?? false;
           // Borders go on the cells: a table using border-separate ignores row borders.
-          const cell = 'border-b border-line py-2.5';
+          const cell = dense ? 'border-b border-line py-[0.45em]' : 'border-b border-line py-2.5';
           return (
             <tr
               key={row.entryId}
@@ -54,7 +66,7 @@ export function StandingsTable({ rows, entryNames, qualified, provisional, playi
               >
                 {row.rank}
               </td>
-              <td className={`${cell} px-2`}>
+              <td className={`${cell} px-2 ${dense ? 'truncate' : ''}`}>
                 {/* The same blinking dot as the court card, so "who is on court" reads
                     the same way wherever it appears. */}
                 {isPlaying && (
@@ -78,7 +90,7 @@ export function StandingsTable({ rows, entryNames, qualified, provisional, playi
                     Q
                   </span>
                 )}
-                {row.tied && (
+                {row.tied && !dense && (
                   <span className="ml-2 text-xs text-muted">{t('standings.tied')}</span>
                 )}
               </td>

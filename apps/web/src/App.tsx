@@ -1,5 +1,6 @@
 import { Suspense, lazy } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router';
+import { ScrollToTop } from './components/ScrollToTop.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { I18nProvider } from './i18n/index.tsx';
 import { AdminLayout } from './layouts/AdminLayout.tsx';
@@ -58,6 +59,7 @@ export function App() {
     <I18nProvider>
       <ErrorBoundary>
         <BrowserRouter>
+          <ScrollToTop />
           {/* A chunk arriving over a slow connection must not leave a blank screen. */}
           <Suspense fallback={<RouteLoading />}>
               <Routes>

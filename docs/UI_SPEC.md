@@ -5,8 +5,16 @@ General rules for every screen:
 - All text through the translation layer. English only: Tamil was dropped on the
   owner's instruction (27 November 2026, PLAN.md P6.12). The layer stays, so adding a
   language later means writing one dictionary file, not touching every screen.
-- Light and dark modes for public and admin screens; TV and referee screens use a fixed
-  high-contrast dark theme.
+- Theme (owner's choice, 10 December 2026): public, referee and admin screens are light
+  and minimal: white page, red header bar, white cards with a hairline outline, red kept
+  for actions and "live". The home page hero and photo carousel stay dark as the brand
+  moment. The TV board is a white page with black cards (11 December 2026; it was all dark
+  before). Supersedes the
+  earlier "light and dark modes" line; there is no theme switch.
+- Hover effects only on devices with a real pointer (`@media (hover: hover) and
+  (pointer: fine)`); touch gets a pressed state instead, because `:hover` sticks after a tap.
+- Opening a page starts it at the top; Back returns to where you were; changing a filter
+  (query string only) keeps the scroll position.
 - Every live screen shows a connection indicator: green (connected), amber (reconnecting),
   red (offline, showing last known data with its time).
 - Never show phone numbers outside admin screens.
@@ -17,6 +25,16 @@ General rules for every screen:
 ### Club home (/)
 Current and upcoming tournaments with status and date; recent results; link to each
 tournament.
+- The hero's main button is the likeliest next step: **Watch live** (plus the board) when a
+  tournament is running, otherwise **Register** for the one open for entries, otherwise
+  **See tournaments**. The tournament's name sits on its own line above, so buttons stay
+  short.
+- The photo carousel sits directly under the hero card at every width (11 December 2026,
+  after it had been moved to the bottom of the page on a phone), then tournaments (left)
+  and club notices (right) on a laptop. The carousel and hero are separate stacking
+  contexts (`isolate`) so their layers never paint over the sticky header on scroll.
+- Upcoming tournaments are cards with the date written out ("Tue, 22 Dec 2026"), venue,
+  entry deadline and a Register button while entries are open.
 
 ### Tournament home (/t/:tid)
 - Live now: one card per active court: court number, match number, group or round,
@@ -60,9 +78,17 @@ PINs are not printed by default (admin can print PIN cards separately from the c
   a TV and at arm's length on a laptop. A fixed pixel layout is a bug here, not a style
   choice. (Owner's instruction, 26 November 2026: the club will often use a laptop.)
 - Header: club name, tournament name, stage, clock, connection indicator.
-- Main area: group tables in a grid (rank, name, W, L, point difference, Q marks), auto
-  scrolling or paging if they do not fit.
-- Side panel: Live now (one card per court, large scores), Up next (3 to 5 matches).
+- **Fits one screen** on anything wide and landscape (1024px and up): never scrolls.
+  Courts across the top, all visible at once (no lone court on its own row); scores are
+  sized from each court card (container query units), so one court or six fill their
+  space. Below: group tables three at a time, paging every 12 seconds with an indicator,
+  and an Up next rail that always ends on a whole match (items that would be cut are
+  hidden, by measurement). On a phone or portrait screen it is an ordinary scrolling page
+  with every group shown.
+- Main area: group tables (rank, name, W, L, point difference, Q marks), one line per row
+  on the board, names truncated rather than wrapped.
+- Live courts: red outline and a LIVE tag; the side that is behind is dimmed, both sides
+  are bright when level.
 - Footer: rotating messages (footer messages, court calls, "Up next" lines) and progress
   (matches done out of total).
 - Single-court mode (court parameter): one huge scoreboard for a court-side device.
@@ -83,7 +109,11 @@ PINs are not printed by default (admin can print PIN cards separately from the c
 Queue view:
 - Current or next playable match with names, round, rules summary ("21, best of 3,
   deuce, golden point 29").
-- If the first queued match is not playable, show why and offer the next playable one.
+- Every other scheduled match on the court is listed under "Start a different match": a
+  playable one has its own Start button (with a confirmation, since it is not the suggested
+  match), the rest say why not ("Waiting for winner of M12", "Arun & Bala are on court 2").
+  The queue is a plan, not a rule, so a late pair never holds a court up. There is no rest
+  rule between a team's matches.
 - Buttons: Start, Walkover (enabled after the no-show time), Retired.
 
 Scoring view:
@@ -141,8 +171,7 @@ will be created).
 ### Control (/admin/t/:tid/control)
 - Courts panel: per court, current match and score, claimant name and time, PIN with
   reveal, rotate PIN, print PIN card, reassign current match.
-- Queue panel: per court queue, drag to reorder, move matches between courts, rest
-  warnings.
+- Queue panel: per court queue, drag to reorder, move matches between courts.
 - Matches panel: search; open any match to correct result, lock or unlock, replay its
   point history, view audit entries.
 - Groups panel: group progress, finalize group (with tie decision tool when needed).

@@ -4,7 +4,7 @@ import {
   buildCourtQueues,
   matchPlayability,
   nextMatch,
-  validateRest,
+  listPlayability,
   type QueueInputMatch,
   type QueuedMatch,
 } from './queue.ts';
@@ -12,7 +12,7 @@ import {
 // The describe names are the test cases listed in docs/ENGINE.md section 9.
 
 /** A full round robin for four entries: three rounds of two matches. */
-function groupOfFour(minRestSlots = 1): QueueInputMatch[] {
+function groupOfFour(): QueueInputMatch[] {
   const pairs: [number, string, string][] = [
     [1, 'e1', 'e2'],
     [1, 'e3', 'e4'],
@@ -30,18 +30,11 @@ function groupOfFour(minRestSlots = 1): QueueInputMatch[] {
     isKnockout: false,
     entryA: a,
     entryB: b,
-    minRestSlots,
   }));
 }
 
-/**
- * A full round robin for six entries, built with the engine's own fixture generator.
- *
- * Six is the smallest size where rest of one slot is actually achievable: with four
- * entries, slots 0 and 1 use all four, so slot 2 must reuse somebody who has just
- * played. The document's case is "when the fixture allows it", and four entries do not.
- */
-function groupOfSix(minRestSlots = 1): QueueInputMatch[] {
+/** A full round robin for six entries, built with the engine's own fixture generator. */
+function groupOfSix(): QueueInputMatch[] {
   const entries = ['e1', 'e2', 'e3', 'e4', 'e5', 'e6'];
   const report = generateFixtures(entries, 'full', 99);
   return report.matches.map((match, index) => ({
@@ -53,40 +46,22 @@ function groupOfSix(minRestSlots = 1): QueueInputMatch[] {
     isKnockout: false,
     entryA: match.a,
     entryB: match.b,
-    minRestSlots,
   }));
 }
 
-const entriesOf = (match: QueueInputMatch): string[] =>
-  [match.entryA, match.entryB].filter((e): e is string => e !== null);
-
-describe('no entry plays in consecutive slots when the fixture allows it', () => {
-  const matches = groupOfSix(1);
+describe('there is no rest rule', () => {
+  const matches = groupOfSix();
   const plan = buildCourtQueues(matches, ['1', '2']);
-  const byId = new Map(matches.map((m) => [m.id, m]));
 
-  it('leaves at least one slot between an entry\'s matches', () => {
-    const lastSlot = new Map<string, number>();
-    for (const slot of plan.slots) {
-      const match = byId.get(slot.matchId);
-      if (match === undefined) continue;
-      for (const entry of entriesOf(match)) {
-        const previous = lastSlot.get(entry);
-        if (previous !== undefined) {
-          expect(slot.globalSlot - previous).toBeGreaterThanOrEqual(2);
-        }
-        lastSlot.set(entry, slot.globalSlot);
-      }
-    }
-  });
-
-  it('reports no rest warnings for a fixture that allows it', () => {
+  it('queues every match, in round order, with no warnings', () => {
+    expect(plan.slots).toHaveLength(matches.length);
     expect(plan.warnings).toEqual([]);
+    const rounds = plan.slots.map((slot) => matches.find((m) => m.id === slot.matchId)?.round ?? 0);
+    expect(rounds).toEqual([...rounds].sort((x, y) => x - y));
   });
 
-  it('warns when the fixture cannot give everyone their rest', () => {
-    // Two entries, two matches against each other, demanding rest that cannot exist.
-    const impossible: QueueInputMatch[] = [1, 2].map((n) => ({
+  it('does not hold a match back because its entries played recently', () => {
+    const rematch: QueueInputMatch[] = [1, 2].map((n) => ({
       id: `x${String(n)}`,
       number: n,
       categoryId: 'c1',
@@ -95,11 +70,10 @@ describe('no entry plays in consecutive slots when the fixture allows it', () =>
       isKnockout: false,
       entryA: 'p1',
       entryB: 'p2',
-      minRestSlots: 3,
     }));
-    const tight = buildCourtQueues(impossible, ['1']);
-    expect(tight.slots).toHaveLength(2);
-    expect(tight.warnings.join(' ')).toMatch(/rest/i);
+    const tight = buildCourtQueues(rematch, ['1']);
+    expect(tight.slots.map((s) => s.matchId)).toEqual(['x1', 'x2']);
+    expect(tight.warnings).toEqual([]);
   });
 });
 
@@ -156,7 +130,6 @@ describe('every match is assigned once', () => {
         bracketPosition: 1,
         entryA: null,
         entryB: null,
-        minRestSlots: 1,
       },
       {
         id: 'k1',
@@ -168,7 +141,6 @@ describe('every match is assigned once', () => {
         bracketPosition: 1,
         entryA: null,
         entryB: null,
-        minRestSlots: 1,
       },
     ];
     const plan2 = buildCourtQueues(withKnockout, ['1', '2']);
@@ -213,7 +185,6 @@ describe('next match skips unplayable matches with the right reason', () => {
     status,
     a,
     b,
-    minRestSlots: 1,
   });
 
   const entry = (entryId: string) => ({ state: 'entry' as const, entryId });
@@ -221,7 +192,7 @@ describe('next match skips unplayable matches with the right reason', () => {
   it('returns the first playable match', () => {
     const result = nextMatch(
       [queued('m1', 1, 1, entry('e1'), entry('e2'))],
-      { liveEntryCourts: new Map(), lastSlotByEntry: new Map(), currentSlot: 5 },
+      { liveEntryCourts: new Map(), },
     );
     expect(result.next?.id).toBe('m1');
     expect(result.blocked).toEqual([]);
@@ -233,7 +204,7 @@ describe('next match skips unplayable matches with the right reason', () => {
         queued('m1', 1, 1, { state: 'pending', label: 'Winner of M12' }, entry('e2')),
         queued('m2', 2, 2, entry('e3'), entry('e4')),
       ],
-      { liveEntryCourts: new Map(), lastSlotByEntry: new Map(), currentSlot: 5 },
+      { liveEntryCourts: new Map(), },
     );
     expect(result.next?.id).toBe('m2');
     expect(result.blocked).toEqual([{ matchId: 'm1', reason: 'Waiting for Winner of M12' }]);
@@ -247,31 +218,11 @@ describe('next match skips unplayable matches with the right reason', () => {
       ],
       {
         liveEntryCourts: new Map([['e2', '2']]),
-        lastSlotByEntry: new Map(),
-        currentSlot: 5,
         entryNames: new Map([['e2', 'Arun & Bala']]),
       },
     );
     expect(result.next?.id).toBe('m2');
     expect(result.blocked[0]?.reason).toBe('Arun & Bala are on court 2');
-  });
-
-  it('skips a match whose entry has not rested enough and says how long', () => {
-    const result = nextMatch(
-      [
-        queued('m1', 1, 1, entry('e1'), entry('e2')),
-        queued('m2', 2, 2, entry('e3'), entry('e4')),
-      ],
-      {
-        liveEntryCourts: new Map(),
-        lastSlotByEntry: new Map([['e1', 5]]),
-        currentSlot: 5,
-        entryNames: new Map([['e1', 'Chandru']]),
-      },
-    );
-    expect(result.next?.id).toBe('m2');
-    expect(result.blocked[0]?.reason).toMatch(/Chandru/);
-    expect(result.blocked[0]?.reason).toMatch(/rest/i);
   });
 
   it('skips a match that is not scheduled', () => {
@@ -280,7 +231,7 @@ describe('next match skips unplayable matches with the right reason', () => {
         queued('m1', 1, 1, entry('e1'), entry('e2'), 'done'),
         queued('m2', 2, 2, entry('e3'), entry('e4')),
       ],
-      { liveEntryCourts: new Map(), lastSlotByEntry: new Map(), currentSlot: 9 },
+      { liveEntryCourts: new Map(), },
     );
     expect(result.next?.id).toBe('m2');
     expect(result.blocked[0]?.reason).toMatch(/done/i);
@@ -289,7 +240,7 @@ describe('next match skips unplayable matches with the right reason', () => {
   it('returns no match when nothing in the queue is playable', () => {
     const result = nextMatch(
       [queued('m1', 1, 1, { state: 'pending', label: 'Winner of M12' }, entry('e2'))],
-      { liveEntryCourts: new Map(), lastSlotByEntry: new Map(), currentSlot: 5 },
+      { liveEntryCourts: new Map(), },
     );
     expect(result.next).toBeNull();
     expect(result.blocked).toHaveLength(1);
@@ -298,48 +249,57 @@ describe('next match skips unplayable matches with the right reason', () => {
   it('treats a bye slot as not playable, since there is nobody to play', () => {
     const playability = matchPlayability(
       queued('m1', 1, 1, entry('e1'), { state: 'bye' }),
-      { liveEntryCourts: new Map(), lastSlotByEntry: new Map(), currentSlot: 5 },
+      { liveEntryCourts: new Map(), },
     );
     expect(playability.playable).toBe(false);
   });
 });
 
-describe('Additional cases implied by the spec', () => {
-  it('re-validates rest after an admin reorder and reports warnings', () => {
-    const matches = groupOfFour(1);
-    const badOrder = ['m1', 'm3', 'm2', 'm4', 'm5', 'm6'].map(
-      (id) => matches.find((m) => m.id === id) as QueueInputMatch,
+describe('a referee can start any playable match on their court', () => {
+  const entry = (entryId: string) => ({ state: 'entry' as const, entryId });
+  const queued = (
+    id: string,
+    queueOrder: number,
+    a: QueuedMatch['a'],
+    b: QueuedMatch['b'],
+    status: QueuedMatch['status'] = 'scheduled',
+  ): QueuedMatch => ({ id, number: queueOrder, courtId: '3', queueOrder, status, a, b });
+  const free = { liveEntryCourts: new Map<string, string>() };
+
+  it('lists every scheduled match in queue order, not only the first', () => {
+    const list = listPlayability(
+      [
+        queued('m2', 2, entry('e3'), entry('e4')),
+        queued('m1', 1, entry('e1'), entry('e2')),
+        queued('m0', 0, entry('e5'), entry('e6'), 'done'),
+      ],
+      free,
     );
-    // m1 is e1 v e2 and m3 is e1 v e3, so e1 would play two slots running.
-    const warnings = validateRest(badOrder);
-    expect(warnings.join(' ')).toMatch(/e1/);
-    expect(validateRest(matches.map((m) => m)).length).toBeGreaterThanOrEqual(0);
+    expect(list.map((item) => item.match.id)).toEqual(['m1', 'm2']);
+    expect(list.every((item) => item.playability.playable)).toBe(true);
   });
 
-  it('reports no warnings for an order that respects rest', () => {
-    const source = groupOfSix(1);
-    const plan = buildCourtQueues(source, ['1', '2']);
-    const ordered = plan.slots.map(
-      (slot) => source.find((m) => m.id === slot.matchId) as QueueInputMatch,
-    );
-    expect(validateRest(ordered)).toEqual([]);
+  it('keeps a match playable after an entry played earlier, whatever the order courts finished in', () => {
+    // The bug this replaces: courts 1 and 2 finished their later matches first, and a
+    // team that had already played was told it needed four more slots of rest.
+    const list = listPlayability([queued('m3', 1, entry('e1'), entry('e2'))], free);
+    expect(list[0]?.playability).toEqual({ playable: true });
   });
 
-  it('treats a match with unresolved entries as having no rest constraint', () => {
-    const knockout: QueueInputMatch[] = [
-      {
-        id: 'k1',
-        number: 1,
-        categoryId: 'c1',
-        groupId: '',
-        round: 1,
-        isKnockout: true,
-        bracketPosition: 1,
-        entryA: null,
-        entryB: null,
-        minRestSlots: 5,
-      },
-    ];
-    expect(validateRest(knockout)).toEqual([]);
+  it('still refuses a match when one of its entries is on another court', () => {
+    const list = listPlayability(
+      [queued('m1', 1, entry('e1'), entry('e2')), queued('m2', 2, entry('e3'), entry('e4'))],
+      { liveEntryCourts: new Map([['e1', '2']]), entryNames: new Map([['e1', 'Arun & Bala']]) },
+    );
+    expect(list[0]?.playability).toEqual({ playable: false, reason: 'Arun & Bala are on court 2' });
+    expect(list[1]?.playability).toEqual({ playable: true });
+  });
+
+  it('still refuses a match whose slot has not resolved', () => {
+    const list = listPlayability(
+      [queued('m1', 1, { state: 'pending', label: 'Winner of M12' }, entry('e2'))],
+      free,
+    );
+    expect(list[0]?.playability).toEqual({ playable: false, reason: 'Waiting for Winner of M12' });
   });
 });

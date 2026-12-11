@@ -2029,3 +2029,167 @@ tests. They share project `demo-snc` with a long-running local emulator and
 
 `DATA_MODEL.md` listed the audit actions without `tournamentStart`; corrected along with the
 two new ones.
+
+## 2026-12-10 — Mobile UI pass: scroll, stuck hover, tournament buttons, fixtures filters
+
+Reported: opening a tournament landed the next page scrolled wrong, buttons looked wrong on
+hover, and the Fixtures and Register buttons needed work.
+
+**Scroll (reproduced before fixing).** Nothing in the router reset scroll. At 390px, tapping a
+tournament from a home page scrolled to 1118px opened a 1010px-tall page at scrollY 166, its
+bottom edge, title off screen. That is the report. `ScrollToTop` now starts every new page at
+the top. Two things it must not do, both found by testing rather than reading:
+- **Not reset on a filter tap.** Fixtures filters are `replace` navigations that change only
+  the query string. My first version keyed on `location.key`, which changes on every
+  navigation, and threw the reader to the top on every filter tap. Caught only because the
+  clamped-by-height explanation did not fit the numbers (scroll 600 with 924 available came
+  back 0). The fix compares the *path*.
+- **Back must return to where you were.** The browser restores before the lazy page and its
+  data have rendered and clamps; Back landed at 166, not 1118. Positions are remembered per
+  history entry and restored once the page is tall enough (stops if the person scrolls).
+  A fractional `scrollY` (1118.4) against an integer `scrollHeight` (1118) made the "tall
+  enough" test fail until a 4s timeout; fixed with 2px of slack.
+
+**Hover.** `index.css` had raw `:hover` rules scaling every button, link and card by 1.02,
+unguarded. On a phone `:hover` sticks after a tap, so pressed buttons stayed enlarged and
+cards kept their glow, and a full-width card scaled 1.02 grows past the screen edge. All of
+them now sit inside `@media (hover: hover) and (pointer: fine)`, cards lift instead of scale,
+and `:active` gives a finger real pressed feedback. Verified from the loaded stylesheet: 36
+`:hover` rules, 36 guarded (Tailwind's own utilities already were).
+
+**Tournament page.** Register and Fixtures were two small underlined links *below the
+standings*. Now two large buttons directly under the title: Register (primary while entries
+are open) and All fixtures. Register stays visible whenever the tournament is in its
+registration stage, even outside the window, because the form explains itself.
+
+**Fixtures.** Filter chips use the shared `Chips` kit with a live-match count; the selects are
+full width on a phone and 16px (below 16px, iOS zooms the page on focus).
+
+**Register.** Scrolls to the confirmation on success (the form is long, so the short
+confirmation appeared scrolled past); name and phone fields now get the right mobile
+keyboard and autofill.
+
+**Verified:** in a real browser against the local emulator, in a 390px frame, before and after.
+Lint, typecheck, 306 + 5 tests, build. **Not verified:** a real touch device (a mouse cannot
+produce sticky hover, so that claim rests on the stylesheet audit and on how browsers define
+`hover: hover`, not on watching it happen); Safari; the referee and TV screens, untouched.
+
+**Left behind, on purpose:** the local emulator holds the demo seed data from this testing
+(three tournaments) and a dev server may still be running on port 5199. I tried to reset and
+stop them; the harness declined, so they are the owner's to clear: `npm run reset` and close
+that terminal.
+
+## 2026-12-10 — UI redesign: light minimal theme everywhere, dark TV board that fits one screen
+
+Asked: the board is a mess; make it work on laptop, phone and TV; fix UI bugs; professional
+and minimal. **Not merged, not deployed: the owner said to wait for their go-ahead.**
+
+**Owner's choices (asked, answered):** light minimal cards for public, referee and admin;
+dark TV board. Recorded in UI_SPEC.md.
+
+**TV board, rewritten.** Was 1314px tall on a 1080px TV (and on a 768px laptop), so the last
+group was cut off and nobody can scroll a TV; white page with dark cards (glare); five
+cramped tables; a 3+1 court layout on a laptop. Now: dark, exactly one screen on anything
+wide and landscape, courts in one row, group tables three at a time paging every 12s, Up
+next rail beside them; a normal scrolling page on a phone. Scores are sized in container
+query units of their own card, so one court or six fill their space at any resolution.
+Checked at 1366x768, 1920x1080, 3840x2160 (1x) and 390x844, plus single-court mode.
+Bugs met on the way, all found by looking rather than reading:
+- the shared standings table set its own font size, so the board's larger size never
+  reached it; it now has a `compact` mode that inherits and keeps one line per row;
+- choosing how many Up next items fit from the screen height was a guess that cut items
+  in half; they are now hidden by measurement. My first measurement used `offsetTop`,
+  which is relative to the nearest positioned ancestor, and hid every item;
+- four tables per page squeezed every name at every resolution, because text scales with
+  height; three per page everywhere;
+- font sizes capped in rem stopped growing on a 1x-scaled 4K screen; now uncapped;
+- at 0-0 both sides were dimmed (neither "leading"); level now shows both bright.
+
+**Theme.** One block in index.css recolours cards on every `.tournament-board` page to white
+with a hairline outline drawn as a box-shadow. Not a border: these rules are outside
+Tailwind's layers and would beat every border utility on the element. The hero and the
+carousel opt back into dark with `.hero-dark`. Player profile, not-found, QR sheet and the
+whole admin area (one class on AdminLayout's `<main>`) were still on the original dark lime
+theme and now match.
+
+**Other fixes:** tournament page is two columns on a laptop and links the TV board and each
+knockout bracket (the bracket was reachable from nowhere); the third-place match was listed
+under "Final" as a second final and now has its own column; "Happening now" no longer sits
+half-width beside empty space; the carousel caption no longer sits under its page dots on a
+phone; fixtures show the winner dark and the loser grey (red numbers read as a loss on
+white); monospace digits replaced with Inter tabular numbers; referee score larger; the
+admin nav no longer shows a system scrollbar inside the red header.
+
+**Verified:** every route (24, admin included, signed in through the Auth emulator) at 360px
+with no horizontal overflow; screenshots of each area at phone and laptop sizes; lint,
+typecheck, 306 + 5 tests, build. **Not verified:** a real TV browser, a real phone, Safari.
+
+**Left in the local emulator** (my test data, harmless, cleared by `npm run reset`): demo seed,
+two fake live scores on courts 2 and 3, a test referee claim on court 1 with match M15
+started. The Vite dev server on port 5199 may still be running.
+
+## 2026-12-10 — Landing page: what to do next, above the fold
+
+Asked: "the front landing page can be still better". **Not merged, not deployed.**
+
+What was wrong: the dark banner plus a full-width photo carousel filled the first screen on a
+laptop and nearly two on a phone, so whether anything was live, what was next and how to
+enter all sat below the fold. An open tournament showed only a small "Entries open" tag,
+with no button. One long column on a laptop. Raw dates ("2026-12-22"). The description began
+with an emoji.
+
+Now: the hero carries the next step as its main button (Watch live and the board, or
+Register, or See tournaments), with the tournament named on a line above so the buttons
+stay short. On a laptop the photos sit beside the hero and the body is two columns
+(tournaments, club notices). On a phone the photos move below the tournaments.
+Upcoming tournaments are cards with written-out dates, venue, entry deadline and a Register
+button. `i18n/dates.ts` builds the date from its parts, because `new Date("2026-12-22")` is
+UTC midnight and shows the day before west of Greenwich.
+
+Two things found by looking: the 3D shuttlecock, sized for the old wider hero, was drawn on
+top of the club name (now confined to the empty lower right); and the hero's secondary
+button rendered white on the dark card, because the light card theme also matched that
+button's class (the hero's dark override now covers it).
+
+Not done: a unit test for `formatEventDate`. The web app has no test runner, and adding one
+was out of scope; the test file was written and removed rather than left unrun.
+
+## 2026-12-11 — Referee picks any match, no rest rule, TV timer, white TV board
+
+Asked, after trying a 6-team, 2-group, 4-court event: the referee should be able to start
+any match on their court; the tournament should default to 2 courts; the TV page needs a
+timer; remove the rest-time logic; UI: fixture cards with a black touch, TV board white with
+black cards, carousel straight under the hero card, "Every rally matters" overlapping the
+header. **Not merged, not deployed** (on PR #12's branch).
+
+**The bug that prompted the rest removal:** the rest check measured "slots" from the
+*planned* queue order. Courts 1 and 2 finished their later matches first, so a team that had
+already played planned slot 4 or 5 was compared with slot 2 or 3 on court 3 or 4 and the
+screen said "need 4 more slots of rest", with no way to start. Courts finishing out of order
+is normal, so the rule was removed rather than patched: `minRestSlots` is gone from the
+stage type, the queue builder, `matchPlayability`, the seeds, the templates and the docs
+(`validateRest` deleted). Existing tournaments that still carry the field are unaffected;
+it is simply ignored. A match is now refused only for an unresolved slot or a team already
+on another court.
+
+- **Referee:** `listPlayability` (engine) returns every scheduled match on the court; the
+  screen shows the suggested next one, then "Start a different match" with a Start button on
+  each playable one and the reason on the rest. A non-suggested start asks for confirmation.
+- **Courts:** the new-tournament form defaults to 2 (was 4).
+- **TV:** each live court card shows m:ss since the match started (server start stamp,
+  hidden until stamped). The header clock was already there. The board is now a white page
+  with black cards: `.tv-board` carries light tokens, `.tv-court` and `.tv-panel`
+  re-scope the dark ones.
+- **Fixtures:** black header band on each match card, grey footer, firmer outline.
+- **Home:** carousel directly under the hero at every width (laptop 21:9). The caption
+  overlapped the sticky header because the carousel's and hero's z-20/z-30 layers shared the
+  page's stacking context with the header (z-20); both now `isolate`.
+
+**Verified:** lint, typecheck, 305 + 5 tests, TV board / home / fixtures / referee screens
+in Chrome at 1366, and no horizontal overflow at 390 on six routes. **Not verified:** the
+Start button on a non-suggested match (the seed's matches were all blocked by a pair already
+on court 1); a real TV; Safari.
+
+**Still open, not done:** a best runner-up is counted by the format screen but the bracket
+built at draw lock only seeds group winners and runners by `perGroup`, so a "2 per group + 1
+best runner-up" format drops the extra place (`drawLock.ts`, the qualifiers loop).

@@ -47,6 +47,9 @@
 html {
   /* Stop iOS zooming the referee screen on a double tap mid-rally. */
   touch-action: manipulation;
+  /* The grey flash a phone paints over whatever was tapped. The pressed state below does
+     that job properly, so the default is switched off rather than stacked on top. */
+  -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
   color-scheme: dark;
   background: var(--color-surface);
@@ -95,9 +98,11 @@ body::after {
 }
 
 /*
- * Tournament screens (TV board, standings, fixtures, bracket, referee) follow the
- * international-tournament look: white page, red header bar, dark charcoal cards with
- * white text. The club homepage keeps its own dark lime style.
+ * Public screens (home, tournament, fixtures, standings, bracket, registration): white
+ * page, red header bar, white cards with a hairline outline. Light and minimal, on the
+ * owner's choice (10 December 2026); red is kept for actions and for "live". The hero and
+ * photo carousel on the home page stay dark (`.hero-dark`), and the TV board is a white
+ * page with black cards (`.tv-board`, below).
  *
  * It is built from the same colour tokens as everything else, scoped three ways:
  *  - the page (white, red accent, dark text),
@@ -109,9 +114,9 @@ body::after {
 .bg-surface:has(.tournament-board),
 .bg-black:has(.tournament-board) {
   --color-surface: #ffffff;
-  --color-surface-2: #1b1b1b;
-  --color-surface-3: #272727;
-  --color-line: #dfe2e8;
+  --color-surface-2: #ffffff;
+  --color-surface-3: #f3f4f6;
+  --color-line: #e5e7eb;
   --color-brand: #d92d2d;
   --color-brand-dim: #b82222;
   --color-brand-ink: #ffffff;
@@ -164,29 +169,57 @@ body:has(.tournament-board)::after {
   color: #ffffff;
 }
 
-/* Cards: dark charcoal with white text. Variables are redefined here so everything inside
-   a card (muted text, borders, rows, badges) picks the dark-card colours automatically. */
+/*
+ * Cards: white, with the outline drawn as a shadow rather than a border. These rules sit
+ * outside Tailwind's layers, so a `border` here would beat every border utility on the
+ * element (the hero's red underline among them); a shadow changes nothing else.
+ * Variables are redefined so rows, badges and muted text inside a card follow along.
+ */
 .tournament-board .bg-surface-2,
 .tournament-board .glass-card,
 .tournament-board .bg-surface-3\/80 {
+  --color-surface: #f9fafb;
+  --color-surface-3: #f3f4f6;
+  --color-line: #e8eaee;
+  --color-text: #111827;
+  --color-muted: #6b7280;
+  --color-brand: #d92d2d;
+  --color-brand-ink: #ffffff;
+  --color-ok: #15803d;
+  --color-warn: #b45309;
+  --color-danger: #c62828;
+  --color-live: #d92d2d;
+  background-color: #ffffff;
+  color: #111827;
+  box-shadow:
+    0 0 0 1px #e8eaee,
+    0 1px 2px rgb(16 24 40 / 5%);
+}
+
+/* A glass card already has a border; a second outline would double it. */
+.tournament-board .glass-card {
+  box-shadow: 0 1px 2px rgb(16 24 40 / 5%);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tournament-board .glass-card:hover {
+    box-shadow: 0 8px 20px rgb(16 24 40 / 8%);
+  }
+}
+
+/* The home page hero and photo carousel keep the dark look: they are the brand moment. */
+.tournament-board .hero-dark,
+.tournament-board .hero-dark .bg-surface-2,
+.tournament-board .hero-dark .bg-surface-3\/80 {
   --color-surface: #272727;
   --color-surface-3: #2e2e2e;
   --color-line: #363636;
   --color-text: #ffffff;
-  --color-muted: #8c8c8c;
-  --color-brand: #ec3d36;
+  --color-muted: #a3a3a3;
+  --color-brand: #ff5a52;
   --color-brand-ink: #ffffff;
-  --color-ok: #58d08a;
-  --color-warn: #ecc36e;
-  --color-danger: #ff7a73;
-  --color-live: #ff4a43;
   background-color: #1b1b1b;
   color: #ffffff;
-  box-shadow: 0 6px 18px rgb(0 0 0 / 20%);
-}
-
-.tournament-board .glass-card:hover {
-  box-shadow: 0 12px 28px rgb(0 0 0 / 26%);
 }
 
 /* An empty-state box: pale grey on the white page rather than a half-transparent dark. */
@@ -194,10 +227,105 @@ body:has(.tournament-board)::after {
   background: #f3f4f6;
 }
 
+/* Match cards: a black header band and a firmer outline. Before .live-card, so a live
+   match's red ring still wins. */
+.tournament-board .fixture-card {
+  box-shadow:
+    0 0 0 1px #cfd3d9,
+    0 2px 8px rgb(0 0 0 / 10%);
+}
+
 .tournament-board .live-card {
-  background: #1b1b1b;
-  border-color: #ec3d36;
-  box-shadow: 0 0 0 1px #ec3d36, 0 8px 22px rgb(217 45 45 / 22%);
+  background: #ffffff;
+  border-color: #d92d2d;
+  box-shadow:
+    0 0 0 2px #d92d2d,
+    0 8px 22px rgb(217 45 45 / 12%);
+}
+
+/*
+ * The TV board: a white page with black cards (the owner's choice, 11 December 2026,
+ * replacing the all-dark board). The page tokens are the light ones, so the header reads
+ * dark on white; each card (`.tv-court`, `.tv-panel`) re-scopes the dark tokens, so
+ * everything inside a card — scores, names, the shared standings table — is light on
+ * black without any TV-specific colours.
+ */
+.tv-board {
+  --color-surface: #eef0f4;
+  --color-surface-2: #ffffff;
+  --color-surface-3: #e4e7ec;
+  --color-line: #d9dde4;
+  --color-brand: #d92d2d;
+  --color-brand-ink: #ffffff;
+  --color-text: #151821;
+  --color-muted: #667085;
+  --color-ok: #1d7a46;
+  --color-warn: #b7791f;
+  --color-danger: #c62828;
+  --color-live: #d92d2d;
+  background: #eef0f4;
+  color: var(--color-text);
+}
+
+html:has(.tv-board),
+body:has(.tv-board) {
+  background: #eef0f4;
+  color-scheme: light;
+}
+
+body:has(.tv-board)::before,
+body:has(.tv-board)::after {
+  display: none;
+}
+
+/* Each court is a size container, so its score can be sized to the card it sits in. */
+.tv-cell {
+  container-type: size;
+}
+
+/*
+ * Cards: deep slate rather than pure black, a faint top-lit gradient and a hairline edge,
+ * floating on a soft shadow. Pure #000 on pure white was the harshest contrast on the
+ * screen; slate on a light grey page reads as a card, not a hole.
+ */
+.tv-court,
+.tv-panel {
+  --color-surface: #171a21;
+  --color-surface-2: #1e222b;
+  --color-surface-3: #272c37;
+  --color-line: #2d3340;
+  --color-brand: #ff6b66;
+  --color-text: #f3f5f9;
+  --color-muted: #9aa3b4;
+  --color-ok: #4ade9a;
+  --color-warn: #fbbf24;
+  --color-danger: #fb8a85;
+  --color-live: #ff4d47;
+  background: linear-gradient(165deg, #232834 0%, #181b22 62%);
+  color: var(--color-text);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 7%),
+    inset 0 0 0 1px rgb(255 255 255 / 5%),
+    0 2px 4px rgb(16 24 40 / 10%),
+    0 14px 32px -14px rgb(16 24 40 / 50%);
+}
+
+.tv-court {
+  height: 100%;
+}
+
+/* Live: a red edge along the top and a soft red glow, instead of a full red frame. */
+.tv-court-live {
+  box-shadow:
+    inset 0 3px 0 0 var(--color-live),
+    inset 0 0 0 1px rgb(255 77 71 / 28%),
+    0 2px 4px rgb(16 24 40 / 10%),
+    0 16px 36px -12px rgb(217 45 45 / 45%);
+}
+
+.live-dot-white {
+  background-color: #ffffff;
+  animation: snc-blink 1.6s steps(1, end) infinite;
 }
 
 button:not(:disabled),
@@ -210,9 +338,25 @@ a.inline-flex {
     transform 250ms ease;
 }
 
-button:not(:disabled):hover,
-a.inline-flex:hover {
-  transform: scale(1.02);
+/*
+ * Hover effects only where there is a real pointer.
+ *
+ * A phone has no hover, but it fakes one: after a tap, :hover stays "stuck" on that
+ * element until the next tap lands somewhere else. With these rules unguarded, every
+ * button a player pressed stayed enlarged and every card kept its glow. Wrapping them
+ * means touch screens never see them; `:active` below is what a finger gets instead.
+ */
+@media (hover: hover) and (pointer: fine) {
+  button:not(:disabled):hover,
+  a.inline-flex:hover {
+    transform: scale(1.02);
+  }
+}
+
+/* Pressed feedback, which works for a finger and a mouse alike and ends when released. */
+button:not(:disabled):active,
+a.inline-flex:active {
+  transform: scale(0.97);
 }
 
 /* The skip link is excluded: this rule's `position: relative` was overriding .sr-only's
@@ -235,10 +379,16 @@ a:not(.inline-flex)::after {
   transition: transform 250ms ease;
 }
 
-a:not(.inline-flex):hover::after,
 a:not(.inline-flex):focus-visible::after {
   transform: scaleX(1);
   transform-origin: left;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  a:not(.inline-flex):hover::after {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
 }
 
 .nav-active {
@@ -395,13 +545,17 @@ select option {
     transform 250ms ease;
 }
 
-.glass-card:hover {
-  border-color: color-mix(in srgb, var(--color-brand) 42%, var(--color-line));
-  box-shadow:
-    0 22px 52px rgb(0 0 0 / 28%),
-    0 0 28px rgb(198 255 0 / 8%),
-    inset 0 1px rgb(255 255 255 / 6%);
-  transform: scale(1.02);
+/* Lifts rather than scales: a full-width card scaled by 1.02 grows past the screen edge
+   and makes the page wobble sideways. Pointer devices only, for the reason given above. */
+@media (hover: hover) and (pointer: fine) {
+  .glass-card:hover {
+    border-color: color-mix(in srgb, var(--color-brand) 42%, var(--color-line));
+    box-shadow:
+      0 22px 52px rgb(0 0 0 / 28%),
+      0 0 28px rgb(198 255 0 / 8%),
+      inset 0 1px rgb(255 255 255 / 6%);
+    transform: translateY(-2px);
+  }
 }
 
 /* A number that changes constantly should not make the layout jitter. */
@@ -454,6 +608,7 @@ select option {
 /* Someone who has asked for less motion gets the colour without the movement. */
 @media (prefers-reduced-motion: reduce) {
   .live-dot,
+  .live-dot-white,
   .live-card,
   .animate-fade-up,
   .hero-shuttlecock,

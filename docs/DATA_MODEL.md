@@ -230,7 +230,6 @@ match that every screen already has loaded.
 | id, order, name | all | text, number, text | |
 | type | all | league, groups, knockout | |
 | scoring | all | group: pointsToWin, bestOf (1, 3, 5), winBy2 (yes/no), goldenPointAt (number or none), changeEndsAt (number or none) | See ENGINE.md section 1 |
-| minRestSlots | all | number | Queue slots an entry sits out between matches |
 | noShowMinutes | all | number | Walkover allowed after this |
 | groupCount or groupSize | groups | number | One of the two |
 | matchesPerEntry | league, groups | number or full | |

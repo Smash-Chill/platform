@@ -1,6 +1,7 @@
 import { onSnapshot, orderBy, query, where } from 'firebase/firestore';
 import { useEffect, useMemo, useState } from 'react';
 import {
+  listPlayability,
   matchPlayability,
   nextMatch,
   resolveMatches,
@@ -17,8 +18,6 @@ interface WithId<T> {
   readonly id: string;
   readonly data: T;
 }
-
-const RESULT_STATUSES = ['done', 'walkover', 'retired'];
 
 function useCollection<T>(
   enabled: boolean,
@@ -48,6 +47,8 @@ export interface CourtQueue {
   readonly entryNames: ReadonlyMap<string, string>;
   readonly next: QueuedMatch | null;
   readonly blocked: readonly { readonly matchId: string; readonly reason: string }[];
+  /** Every scheduled match on the court with whether it can start, so a referee can pick. */
+  readonly options: readonly { readonly match: QueuedMatch; readonly playability: Playability }[];
   readonly liveMatch: WithId<Match> | null;
   readonly matchById: ReadonlyMap<string, Match>;
   readonly playabilityOf: (match: QueuedMatch) => Playability;
@@ -135,37 +136,12 @@ export function useCourtQueue(tournamentId: string, courtId: string): CourtQueue
       })),
     });
 
-    const courts = tournament?.courts ?? [];
-
-    /**
-     * Rest is measured in global queue slots (ENGINE.md section 9), but only the
-     * per-court `queueOrder` is stored. Courts are assigned round-robin at draw lock, so
-     * the global slot is reconstructible: position k on the i-th court is
-     * (k - 1) * courts + i.
-     *
-     * An admin who moves matches between courts by hand breaks that assumption. That
-     * makes a rest reason advisory rather than wrong: it changes which match the screen
-     * offers first, never whether a match can be played at all.
-     */
-    const globalSlotOf = (match: Match): number => {
-      const courtIndex = Math.max(0, courts.indexOf(match.courtId));
-      return (match.queueOrder - 1) * Math.max(1, courts.length) + courtIndex;
-    };
-
     const liveEntryCourts = new Map<string, string>();
-    const lastSlotByEntry = new Map<string, number>();
     for (const match of allMatches) {
       const played = [match.data.playedEntryA, match.data.playedEntryB];
       if (match.data.status === 'live') {
         for (const entryId of played) {
           if (entryId !== undefined) liveEntryCourts.set(entryId, match.data.courtId);
-        }
-      }
-      if (match.data.status === 'live' || RESULT_STATUSES.includes(match.data.status)) {
-        const slot = globalSlotOf(match.data);
-        for (const entryId of played) {
-          if (entryId === undefined) continue;
-          lastSlotByEntry.set(entryId, Math.max(lastSlotByEntry.get(entryId) ?? -1, slot));
         }
       }
     }
@@ -190,19 +166,10 @@ export function useCourtQueue(tournamentId: string, courtId: string): CourtQueue
         status: match.data.status,
         a: resolution?.a ?? { state: 'pending', label: '…' },
         b: resolution?.b ?? { state: 'pending', label: '…' },
-        // The stage's rest setting is snapshotted per match in P6.8; until a draw is
-        // locked with one, a single slot is the template default.
-        minRestSlots: 1,
       };
     });
 
-    const firstScheduled = courtMatchesRaw.find((match) => match.data.status === 'scheduled');
-    const context = {
-      liveEntryCourts,
-      lastSlotByEntry,
-      currentSlot: firstScheduled === undefined ? 0 : globalSlotOf(firstScheduled.data),
-      entryNames,
-    };
+    const context = { liveEntryCourts, entryNames };
 
     const { next, blocked } = nextMatch(queue, context);
 
@@ -213,6 +180,7 @@ export function useCourtQueue(tournamentId: string, courtId: string): CourtQueue
       entryNames,
       next,
       blocked,
+      options: listPlayability(queue, context),
       liveMatch: courtMatchesRaw.find((match) => match.data.status === 'live') ?? null,
       matchById: new Map(courtMatchesRaw.map((match) => [match.id, match.data])),
       playabilityOf: (match: QueuedMatch) => matchPlayability(match, context),

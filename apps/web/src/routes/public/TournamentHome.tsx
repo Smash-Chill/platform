@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { StandingsTable } from '../../components/StandingsTable.tsx';
+import { ButtonLink } from '../../components/ui.tsx';
+import { useNow } from '../../hooks/useNow.ts';
 import { usePublicTournament } from '../../hooks/usePublicTournament.ts';
 import { useT } from '../../i18n/index.tsx';
 
@@ -16,6 +18,7 @@ export function TournamentHome() {
   const { tid = '' } = useParams();
   const data = usePublicTournament(tid);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
+  const now = useNow();
 
   const liveCourts = useMemo(
     () =>
@@ -46,10 +49,27 @@ export function TournamentHome() {
     [data.matches],
   );
 
+  // Offered whenever entries are the stage this tournament is in. Whether the form is
+  // actually open right now is the form's own business, and it explains itself when it
+  // is not, so the button stays visible rather than vanishing and leaving a spectator
+  // wondering where registration went.
+  const taking = data.tournament?.status === 'registration';
+  const registrationOpen =
+    taking &&
+    data.tournament !== null &&
+    now >= data.tournament.registrationOpensAt &&
+    now <= data.tournament.registrationClosesAt;
+
+  // Categories with a knockout stage: their matches carry no group. Each gets a link to
+  // its bracket, which was otherwise unreachable from anywhere in the app.
+  const bracketCategories = data.categories.filter((category) =>
+    data.matches.some((match) => match.data.categoryId === category.id && match.data.groupId === ''),
+  );
+
   const selected = data.standings.find((entry) => entry.group.id === openGroup) ?? data.standings[0];
 
   return (
-    <section className="tournament-board mx-auto w-full max-w-3xl px-4 py-6">
+    <section className="tournament-board mx-auto w-full max-w-6xl px-4 py-6 lg:px-6">
       <h1 className="text-[clamp(1.5rem,5vw,2.25rem)] font-bold tracking-tight">
         {data.tournament?.name ?? t('public.tournament.title')}
       </h1>
@@ -58,6 +78,52 @@ export function TournamentHome() {
           {data.tournament.venue} · {data.tournament.date}
         </p>
       )}
+
+      {/*
+        The two things a visitor most often came for, as buttons at the top where a thumb
+        reaches them. They used to be small underlined links below the standings, which on
+        a phone meant scrolling past everything to find how to enter.
+      */}
+      <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:flex lg:flex-wrap">
+        {taking && (
+          <ButtonLink
+            to={`/t/${tid}/register`}
+            variant={registrationOpen ? 'primary' : 'secondary'}
+            size="lg"
+            className="w-full lg:w-auto lg:px-10"
+          >
+            {t('public.register')}
+          </ButtonLink>
+        )}
+        <ButtonLink
+          to={`/t/${tid}/fixtures`}
+          variant={taking && registrationOpen ? 'secondary' : 'primary'}
+          size="lg"
+          className={taking ? 'w-full lg:w-auto lg:px-10' : 'w-full sm:col-span-2 lg:w-auto lg:px-10'}
+        >
+          {t('public.allFixtures')}
+        </ButtonLink>
+      </div>
+
+      {/* Secondary destinations, quieter than the two above. The board and the brackets had
+          no link from this page at all; people found the board only from the home page. */}
+      <nav className="mt-3 flex flex-wrap gap-2 text-sm" aria-label={t('public.tournament.title')}>
+        <ButtonLink to={`/tv/${tid}`} variant="secondary">
+          {t('tv.board.title')}
+        </ButtonLink>
+        {bracketCategories.map((category) => (
+          <ButtonLink key={category.id} to={`/t/${tid}/bracket/${category.id}`} variant="secondary">
+            {bracketCategories.length > 1
+              ? `${t('public.bracket.title')} · ${category.data.name}`
+              : t('public.bracket.title')}
+          </ButtonLink>
+        ))}
+      </nav>
+
+      {/* Two columns on a laptop (matches left, standings right) so a wide screen is used
+          rather than one narrow column with empty margins; one column on a phone. */}
+      <div className="grid gap-x-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)]">
+      <div className="min-w-0">
 
       {/* The results-only notice, worded as UI_SPEC.md section 1 specifies. */}
       {!data.liveAvailable && (
@@ -84,7 +150,7 @@ export function TournamentHome() {
                       {t('public.court')} {courtId}
                     </span>
                     {match !== undefined && (
-                      <span className="font-mono">
+                      <span className="tabular">
                         M{match.data.number} · {match.data.roundName}
                       </span>
                     )}
@@ -96,7 +162,7 @@ export function TournamentHome() {
                     ] as const).map(([name, score], index) => (
                       <div key={index} className="col-span-2 grid grid-cols-subgrid items-center">
                         <span className="truncate">{name}</span>
-                        <span className="font-mono text-[clamp(1.5rem,6vw,2.25rem)] font-bold tabular-nums">
+                        <span className="tabular text-[clamp(1.5rem,6vw,2.25rem)] font-bold tabular-nums">
                           {score}
                         </span>
                       </div>
@@ -105,7 +171,7 @@ export function TournamentHome() {
                   {record.games.length > 0 && (
                     <p className="mt-2 flex gap-2 text-sm text-muted">
                       {record.games.map(([a, b], index) => (
-                        <span key={index} className="font-mono">
+                        <span key={index} className="tabular">
                           {a}-{b}
                         </span>
                       ))}
@@ -129,7 +195,7 @@ export function TournamentHome() {
                 key={match.id}
                 className="flex flex-wrap items-baseline gap-x-3 rounded-lg bg-surface-2 px-3 py-2.5"
               >
-                <span className="font-mono text-sm text-muted">M{match.data.number}</span>
+                <span className="tabular text-sm text-muted">M{match.data.number}</span>
                 <span className="text-sm text-muted">
                   {t('public.court')} {match.data.courtId}
                 </span>
@@ -155,13 +221,13 @@ export function TournamentHome() {
                 key={match.id}
                 className="flex flex-wrap items-baseline gap-x-3 rounded-lg bg-surface-2 px-3 py-2.5"
               >
-                <span className="font-mono text-sm text-muted">M{match.data.number}</span>
+                <span className="tabular text-sm text-muted">M{match.data.number}</span>
                 <span>
                   {data.nameOf(match.id, 'a')}
                   <span className="mx-1.5 text-muted">v</span>
                   {data.nameOf(match.id, 'b')}
                 </span>
-                <span className="ml-auto font-mono text-sm">
+                <span className="ml-auto tabular text-sm">
                   {(match.data.result?.games ?? []).map(([a, b]) => `${a}-${b}`).join(', ') ||
                     t(`public.status.${match.data.status}`)}
                 </span>
@@ -170,9 +236,11 @@ export function TournamentHome() {
           </ul>
         </section>
       )}
+      </div>
 
+      <div className="min-w-0">
       {data.standings.length > 0 && selected !== undefined && (
-        <section className="mt-8">
+        <section className="mt-8 lg:sticky lg:top-20">
           <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-muted">
             {t('public.standings')}
           </h2>
@@ -210,15 +278,8 @@ export function TournamentHome() {
           </div>
         </section>
       )}
-
-      <nav className="mt-10 flex flex-wrap gap-4 text-sm">
-        <Link to={`/t/${tid}/fixtures`} className="underline">
-          {t('public.allFixtures')}
-        </Link>
-        <Link to={`/t/${tid}/register`} className="underline">
-          {t('public.register')}
-        </Link>
-      </nav>
+      </div>
+      </div>
     </section>
   );
 }

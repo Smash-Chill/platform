@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router';
 import { usePublicTournament } from '../../hooks/usePublicTournament.ts';
-import { PageHeader } from '../../components/ui.tsx';
+import { Chips, PageHeader } from '../../components/ui.tsx';
 import { useT } from '../../i18n/index.tsx';
 
 type View = 'all' | 'live' | 'upcoming' | 'results';
@@ -33,6 +33,7 @@ export function Fixtures() {
   };
 
   const [limit, setLimit] = useState(40);
+  const liveCount = data.matches.filter((match) => match.data.status === 'live').length;
 
   const rows = useMemo(() => {
     const matched = data.matches.filter((match) => {
@@ -60,22 +61,19 @@ export function Fixtures() {
         sub={t('fixtures.count', { count: rows.length })}
       />
 
-      <div className="mt-5 flex flex-wrap gap-2">
-        {(['all', 'live', 'upcoming', 'results'] as const).map((option) => (
-          <button
-            key={option}
-            type="button"
-            onClick={() => setFilter('view', option === 'all' ? '' : option)}
-            aria-pressed={view === option}
-            className={`min-h-11 rounded-full border px-4 text-sm font-semibold ${
-              view === option
-                ? 'border-brand bg-brand text-brand-ink'
-                : 'border-line bg-surface hover:border-brand'
-            }`}
-          >
-            {t(`fixtures.view.${option}`)}
-          </button>
-        ))}
+      {/* The shared chip kit, with the number of matches on court right now beside "Live"
+          so a spectator can see at a glance whether there is anything to watch. */}
+      <div className="mt-5">
+        <Chips
+          label={t('public.fixtures.title')}
+          value={view}
+          onChange={(next) => setFilter('view', next === 'all' ? '' : next)}
+          options={(['all', 'live', 'upcoming', 'results'] as const).map((option) => ({
+            value: option,
+            label: t(`fixtures.view.${option}`),
+            ...(option === 'live' ? { badge: liveCount } : {}),
+          }))}
+        />
       </div>
 
       <div className="mt-3 flex flex-wrap gap-3">
@@ -86,7 +84,7 @@ export function Fixtures() {
               setFilter('category', event.target.value);
               setFilter('group', '');
             }}
-            className="min-h-11 rounded-lg border border-line bg-surface-2 px-3 text-sm"
+            className="min-h-11 w-full rounded-lg border border-line bg-surface-2 px-3 text-base sm:w-auto sm:text-sm"
           >
             <option value="">{t('fixtures.allCategories')}</option>
             {data.categories.map((category) => (
@@ -101,7 +99,7 @@ export function Fixtures() {
           <select
             value={groupId}
             onChange={(event) => setFilter('group', event.target.value)}
-            className="min-h-11 rounded-lg border border-line bg-surface-2 px-3 text-sm"
+            className="min-h-11 w-full rounded-lg border border-line bg-surface-2 px-3 text-base sm:w-auto sm:text-sm"
           >
             <option value="">{t('fixtures.allGroups')}</option>
             {groupsForCategory.map((group) => (
@@ -128,9 +126,9 @@ export function Fixtures() {
           return (
             <li
               key={match.id}
-              className={`overflow-hidden rounded-2xl bg-surface-2 ${showingLive ? 'live-card' : ''}`}
+              className={`fixture-card overflow-hidden rounded-2xl bg-surface-2 ${showingLive ? 'live-card' : ''}`}
             >
-              <div className="bg-surface-3 py-2.5 text-center">
+              <div className="bg-[#161616] py-2.5 text-center">
                 <span
                   className={`inline-block rounded px-2.5 py-0.5 text-[0.7rem] font-extrabold tracking-wide text-[#2b2b2b] ${
                     oddCourt ? 'bg-[#ead27a]' : 'bg-[#f09d9a]'
@@ -171,7 +169,7 @@ export function Fixtures() {
                           scores.map((score, index) => (
                             <span
                               key={index}
-                              className={won || leading ? 'text-brand' : 'text-text'}
+                              className={won || leading ? 'text-text' : decided || showingLive ? 'text-muted' : 'text-text'}
                             >
                               {score}
                             </span>
@@ -185,7 +183,7 @@ export function Fixtures() {
                 })}
               </div>
 
-              <div className="flex items-center justify-between gap-3 border-t border-line px-5 py-3 text-xs font-bold">
+              <div className="flex items-center justify-between gap-3 border-t border-line bg-surface-3 px-5 py-3 text-xs font-bold">
                 <span>
                   {match.data.roundName} <span className="mx-1 text-muted">•</span>{' '}
                   {t('public.court')} {match.data.courtId}

@@ -107,7 +107,7 @@ export function HeroCarousel({
 
   return (
     <section
-      className={`group relative overflow-hidden rounded-[24px] bg-surface-2 shadow-[0_18px_44px_rgba(0,0,0,0.22)] ${className}`}
+      className={`hero-dark group relative isolate overflow-hidden rounded-[24px] bg-surface-2 shadow-[0_18px_44px_rgba(0,0,0,0.22)] ${className}`}
       aria-label="Badminton highlights"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
@@ -120,7 +120,7 @@ export function HeroCarousel({
       <div className="absolute inset-0 z-10 opacity-20 [background-image:radial-gradient(circle_at_20%_20%,rgba(255,255,255,0.7)_1px,transparent_1px)] [background-size:22px_22px]" />
 
       <motion.div
-        className="relative aspect-[16/9] min-h-72 overflow-hidden sm:min-h-96"
+        className="relative aspect-[16/9] min-h-72 overflow-hidden sm:min-h-96 lg:aspect-[21/9] lg:min-h-0"
         drag="x"
         dragConstraints={{ left: 0, right: 0 }}
         dragElastic={0.12}
@@ -154,12 +154,12 @@ export function HeroCarousel({
         <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-black/10" />
         <div className="absolute inset-0 shadow-[inset_0_0_80px_rgba(0,0,0,0.25)]" />
 
-        <div className="absolute inset-x-0 bottom-0 z-20 flex items-end justify-between gap-4 p-5 sm:p-7">
+        <div className="absolute inset-x-0 bottom-0 z-20 flex items-end justify-between gap-4 p-5 pb-11 sm:p-7 sm:pb-12">
           <div>
             <p className="text-xs font-bold tracking-[0.24em] text-brand uppercase">Smash and Chill</p>
             <p className="mt-2 text-xl font-black tracking-tight text-white sm:text-3xl">Every rally matters.</p>
           </div>
-          <span className="shrink-0 font-mono text-sm font-bold tracking-widest text-white/80">{counter}</span>
+          <span className="shrink-0 tabular text-sm font-bold tracking-widest text-white/80">{counter}</span>
         </div>
 
         <div className="pointer-events-none absolute inset-x-5 bottom-3 z-30 h-1 overflow-hidden rounded-full bg-white/20 sm:inset-x-7">

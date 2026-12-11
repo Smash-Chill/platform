@@ -20,16 +20,22 @@ export function Bracket() {
     const knockout = data.matches.filter(
       (match) => match.data.categoryId === cid && match.data.groupId === '',
     );
+    // The third-place match plays in the same round as the final, so grouping by round
+    // alone listed it under "Final" as if there were two finals. It is the one match whose
+    // slots are "loser of" references, and it gets a column of its own after the final.
+    const isThirdPlace = (match: (typeof knockout)[number]) =>
+      match.data.slotA.type === 'loserOf' || match.data.slotB.type === 'loserOf';
+    const thirdPlace = knockout.filter(isThirdPlace);
     const byRound = new Map<number, typeof knockout>();
-    for (const match of knockout) {
+    for (const match of knockout.filter((candidate) => !isThirdPlace(candidate))) {
       const list = byRound.get(match.data.round);
       if (list === undefined) byRound.set(match.data.round, [match]);
       else list.push(match);
     }
-    return [...byRound.entries()]
+    const ordered = [...byRound.entries()]
       .sort(([a], [b]) => a - b)
       .map(([round, matches]) => ({
-        round,
+        key: String(round),
         name: matches[0]?.data.roundName ?? `Round ${String(round)}`,
         matches: [...matches].sort(
           (x, y) =>
@@ -37,7 +43,10 @@ export function Bracket() {
             x.data.number - y.data.number,
         ),
       }));
-  }, [data.matches, cid]);
+    return thirdPlace.length === 0
+      ? ordered
+      : [...ordered, { key: 'third', name: t('bracket.thirdPlace'), matches: thirdPlace }];
+  }, [data.matches, cid, t]);
 
   const category = data.categories.find((candidate) => candidate.id === cid);
 
@@ -59,7 +68,7 @@ export function Bracket() {
       ) : (
         <div className="mt-6 grid gap-4 md:grid-cols-[repeat(auto-fit,minmax(14rem,1fr))]">
           {rounds.map((round) => (
-            <section key={round.round}>
+            <section key={round.key}>
               <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-muted">
                 {round.name}
               </h2>
@@ -72,7 +81,7 @@ export function Bracket() {
                       className="rounded-lg bg-surface-2 px-3 py-2 text-[clamp(0.85rem,2.4vw,1rem)]"
                     >
                       <div className="flex items-baseline justify-between text-xs text-muted">
-                        <span className="font-mono">M{match.data.number}</span>
+                        <span className="tabular">M{match.data.number}</span>
                         <span>{t(`public.status.${match.data.status}`)}</span>
                       </div>
                       {(['a', 'b'] as const).map((side) => (
@@ -85,7 +94,7 @@ export function Bracket() {
                           }`}
                         >
                           <span className="min-w-0 truncate">{data.nameOf(match.id, side)}</span>
-                          <span className="font-mono text-sm">
+                          <span className="tabular text-sm">
                             {(match.data.result?.games ?? [])
                               .map((game) => (side === 'a' ? game[0] : game[1]))
                               .join(' ')}

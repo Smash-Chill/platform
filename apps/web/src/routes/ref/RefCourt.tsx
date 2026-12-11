@@ -43,7 +43,7 @@ export function RefCourt() {
   const t = useT();
   const online = useOnline();
   const { tid = '', courtId = '' } = useParams();
-  const { loading, queue, entryNames, next, blocked, liveMatch, matchById } = useCourtQueue(
+  const { loading, queue, entryNames, next, options, liveMatch, matchById } = useCourtQueue(
     tid,
     courtId,
   );
@@ -52,27 +52,41 @@ export function RefCourt() {
   const [starting, setStarting] = useState(false);
   const [startFailure, setStartFailure] = useState<string | null>(null);
 
-  const blockedById = new Map(blocked.map((item) => [item.matchId, item.reason]));
-  const upcoming = queue.filter((match) => match.status === 'scheduled').slice(0, 6);
+  // The queue is the plan, not a rule: a referee may start any playable match on their
+  // court, for instance when a pair has not arrived yet or a later pair is ready early.
+  const others = options.filter((option) => option.match.id !== next?.id);
 
-  async function start() {
-    if (next === null || next.a.state !== 'entry' || next.b.state !== 'entry') return;
+  async function start(target: QueuedMatch | null) {
+    if (target === null || target.a.state !== 'entry' || target.b.state !== 'entry') return;
     const device = deviceId();
     if (device === null) {
       setStartFailure(t('ref.court.notSignedIn'));
       return;
     }
-    const match = matchById.get(next.id);
+    const match = matchById.get(target.id);
     if (match === undefined) return;
+
+    if (
+      target.id !== next?.id &&
+      !window.confirm(
+        t('ref.court.confirmOther', {
+          number: target.number,
+          a: slotLabel(target.a, entryNames),
+          b: slotLabel(target.b, entryNames),
+        }),
+      )
+    ) {
+      return;
+    }
 
     setStarting(true);
     setStartFailure(null);
     const outcome = await startMatch({
       tournamentId: tid,
-      matchId: next.id,
+      matchId: target.id,
       courtId,
-      entryA: next.a.entryId,
-      entryB: next.b.entryId,
+      entryA: target.a.entryId,
+      entryB: target.b.entryId,
       refereeName,
       deviceId: device,
       currentVersion: match.version,
@@ -159,7 +173,7 @@ export function RefCourt() {
             <button
               type="button"
               disabled={starting || refereeName.trim() === ''}
-              onClick={() => void start()}
+              onClick={() => void start(next)}
               className="mt-5 min-h-tap w-full rounded-xl bg-brand text-[clamp(1.1rem,4vw,1.5rem)] font-bold text-brand-ink disabled:opacity-40"
             >
               {starting ? t('ref.court.starting') : t('ref.court.start')}
@@ -180,50 +194,44 @@ export function RefCourt() {
         </p>
       )}
 
-      {/* Why the earlier matches are not being offered. */}
-      {blockedById.size > 0 && (
+      {/* Every other match on this court. Playable ones have their own Start button; the
+          rest say what they are waiting for. */}
+      {!loading && others.length > 0 && (
         <section className="mt-8">
           <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-muted">
-            {t('ref.court.waiting')}
+            {t('ref.court.chooseMatch')}
           </h2>
+          <p className="mt-1 text-sm text-muted">{t('ref.court.chooseHint')}</p>
           <ul className="mt-3 flex flex-col gap-2">
-            {[...blockedById].map(([matchId, reason]) => {
-              const match = matchById.get(matchId);
-              return (
-                <li
-                  key={matchId}
-                  className="rounded-xl border border-line bg-surface-2 px-4 py-3 text-[clamp(0.95rem,2.6vw,1.05rem)]"
-                >
-                  <span className="font-semibold">M{match?.number ?? '?'}</span>
-                  <span className="text-muted"> · </span>
-                  <span className="opacity-85">{reason}</span>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
-
-      {upcoming.length > 0 && (
-        <section className="mt-8">
-          <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-muted">
-            {t('ref.court.upNext')}
-          </h2>
-          <ol className="mt-3 flex flex-col gap-2">
-            {upcoming.map((match) => (
+            {others.map(({ match, playability }) => (
               <li
                 key={match.id}
-                className="flex items-baseline gap-3 rounded-xl border border-line bg-surface-2 px-4 py-3"
+                className="flex items-center gap-3 rounded-xl border border-line bg-surface-2 px-4 py-3"
               >
-                <span className="font-mono text-sm text-muted">M{match.number}</span>
-                <span className="text-[clamp(0.95rem,2.8vw,1.1rem)]">
-                  {slotLabel(match.a, entryNames)}
-                  <span className="mx-2 text-muted">v</span>
-                  {slotLabel(match.b, entryNames)}
-                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[clamp(0.95rem,2.8vw,1.1rem)]">
+                    <span className="tabular mr-2 text-sm text-muted">M{match.number}</span>
+                    {slotLabel(match.a, entryNames)}
+                    <span className="mx-2 text-muted">v</span>
+                    {slotLabel(match.b, entryNames)}
+                  </p>
+                  {!playability.playable && (
+                    <p className="mt-0.5 text-sm text-muted">{playability.reason}</p>
+                  )}
+                </div>
+                {playability.playable && (
+                  <button
+                    type="button"
+                    disabled={starting || refereeName.trim() === ''}
+                    onClick={() => void start(match)}
+                    className="min-h-12 shrink-0 rounded-xl border-2 border-brand px-5 font-bold text-brand disabled:opacity-40"
+                  >
+                    {t('ref.court.start')}
+                  </button>
+                )}
               </li>
             ))}
-          </ol>
+          </ul>
         </section>
       )}
 

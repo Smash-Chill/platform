@@ -62,7 +62,7 @@ export function PlayerProfile() {
 
   if (state === 'loading') {
     return (
-      <section className="mx-auto w-full max-w-xl px-4 py-8">
+      <section className="tournament-board mx-auto w-full max-w-xl px-4 py-8">
         <p className="text-muted">{t('player.loading')}</p>
       </section>
     );
@@ -71,7 +71,7 @@ export function PlayerProfile() {
   // The same wording for opted out and not found, deliberately.
   if (state !== 'ready' || player === null) {
     return (
-      <section className="mx-auto w-full max-w-xl px-4 py-8">
+      <section className="tournament-board mx-auto w-full max-w-xl px-4 py-8">
         <h1 className="text-[clamp(1.3rem,4.5vw,1.9rem)] font-semibold">
           {t('player.hiddenTitle')}
         </h1>
@@ -85,7 +85,7 @@ export function PlayerProfile() {
     stats.played === 0 ? null : Math.round((stats.won / stats.played) * 100);
 
   return (
-    <section className="mx-auto w-full max-w-xl px-4 py-8">
+    <section className="tournament-board mx-auto w-full max-w-xl px-4 py-8">
       <h1 className="text-[clamp(1.5rem,5vw,2.25rem)] font-bold tracking-tight">
         {player.displayName}
       </h1>
