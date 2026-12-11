@@ -107,7 +107,7 @@ export function HeroCarousel({
 
   return (
     <section
-      className={`hero-dark group relative overflow-hidden rounded-[24px] bg-surface-2 shadow-[0_18px_44px_rgba(0,0,0,0.22)] ${className}`}
+      className={`hero-dark group relative isolate overflow-hidden rounded-[24px] bg-surface-2 shadow-[0_18px_44px_rgba(0,0,0,0.22)] ${className}`}
       aria-label="Badminton highlights"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
@@ -120,7 +120,7 @@ export function HeroCarousel({
       <div className="absolute inset-0 z-10 opacity-20 [background-image:radial-gradient(circle_at_20%_20%,rgba(255,255,255,0.7)_1px,transparent_1px)] [background-size:22px_22px]" />
 
       <motion.div
-        className="relative aspect-[16/9] min-h-72 overflow-hidden sm:min-h-96"
+        className="relative aspect-[16/9] min-h-72 overflow-hidden sm:min-h-96 lg:aspect-[21/9] lg:min-h-0"
         drag="x"
         dragConstraints={{ left: 0, right: 0 }}
         dragElastic={0.12}

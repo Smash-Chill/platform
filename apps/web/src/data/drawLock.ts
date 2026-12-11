@@ -160,7 +160,6 @@ export async function lockDraw(input: LockInput): Promise<LockResult> {
           isKnockout: false,
           entryA: fixture.a,
           entryB: fixture.b,
-          minRestSlots: league.minRestSlots,
         });
       }
     }
@@ -220,7 +219,6 @@ export async function lockDraw(input: LockInput): Promise<LockResult> {
         bracketPosition: match.bracketPosition,
         entryA: null,
         entryB: null,
-        minRestSlots: knockout.minRestSlots,
       });
     }
   }

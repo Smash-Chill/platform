@@ -64,7 +64,7 @@ function Wizard({ email }: { readonly email: string }) {
   const [name, setName] = useState('');
   const [date, setDate] = useState(defaultDate);
   const [venue, setVenue] = useState('');
-  const [courtCount, setCourtCount] = useState(4);
+  const [courtCount, setCourtCount] = useState(2);
   const [sides, setSides] = useState('');
   const [opensAt, setOpensAt] = useState(localInput(new Date()));
   const [closesAt, setClosesAt] = useState(`${defaultDate}T12:00`);

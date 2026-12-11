@@ -79,7 +79,6 @@ function groupsStage(id) {
     name: 'Groups',
     type: 'groups',
     scoring: BWF_SCORING,
-    minRestSlots: 1,
     noShowMinutes: 10,
     groupCount: 3,
     groupSize: null,
@@ -99,7 +98,6 @@ function knockoutStage(id) {
     name: 'Knockout',
     type: 'knockout',
     scoring: BWF_SCORING,
-    minRestSlots: 1,
     noShowMinutes: 10,
     seeding: 'standard',
     thirdPlace: true,
@@ -338,7 +336,6 @@ async function main() {
         entryA: fixture.a,
         entryB: fixture.b,
         isKnockout: false,
-        minRestSlots: 1,
       });
     }
   }

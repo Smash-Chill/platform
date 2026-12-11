@@ -2153,3 +2153,43 @@ button's class (the hero's dark override now covers it).
 
 Not done: a unit test for `formatEventDate`. The web app has no test runner, and adding one
 was out of scope; the test file was written and removed rather than left unrun.
+
+## 2026-12-11 — Referee picks any match, no rest rule, TV timer, white TV board
+
+Asked, after trying a 6-team, 2-group, 4-court event: the referee should be able to start
+any match on their court; the tournament should default to 2 courts; the TV page needs a
+timer; remove the rest-time logic; UI: fixture cards with a black touch, TV board white with
+black cards, carousel straight under the hero card, "Every rally matters" overlapping the
+header. **Not merged, not deployed** (on PR #12's branch).
+
+**The bug that prompted the rest removal:** the rest check measured "slots" from the
+*planned* queue order. Courts 1 and 2 finished their later matches first, so a team that had
+already played planned slot 4 or 5 was compared with slot 2 or 3 on court 3 or 4 and the
+screen said "need 4 more slots of rest", with no way to start. Courts finishing out of order
+is normal, so the rule was removed rather than patched: `minRestSlots` is gone from the
+stage type, the queue builder, `matchPlayability`, the seeds, the templates and the docs
+(`validateRest` deleted). Existing tournaments that still carry the field are unaffected;
+it is simply ignored. A match is now refused only for an unresolved slot or a team already
+on another court.
+
+- **Referee:** `listPlayability` (engine) returns every scheduled match on the court; the
+  screen shows the suggested next one, then "Start a different match" with a Start button on
+  each playable one and the reason on the rest. A non-suggested start asks for confirmation.
+- **Courts:** the new-tournament form defaults to 2 (was 4).
+- **TV:** each live court card shows m:ss since the match started (server start stamp,
+  hidden until stamped). The header clock was already there. The board is now a white page
+  with black cards: `.tv-board` carries light tokens, `.tv-court` and `.tv-panel`
+  re-scope the dark ones.
+- **Fixtures:** black header band on each match card, grey footer, firmer outline.
+- **Home:** carousel directly under the hero at every width (laptop 21:9). The caption
+  overlapped the sticky header because the carousel's and hero's z-20/z-30 layers shared the
+  page's stacking context with the header (z-20); both now `isolate`.
+
+**Verified:** lint, typecheck, 305 + 5 tests, TV board / home / fixtures / referee screens
+in Chrome at 1366, and no horizontal overflow at 390 on six routes. **Not verified:** the
+Start button on a non-suggested match (the seed's matches were all blocked by a pair already
+on court 1); a real TV; Safari.
+
+**Still open, not done:** a best runner-up is counted by the format screen but the bracket
+built at draw lock only seeds group winners and runners by `perGroup`, so a "2 per group + 1
+best runner-up" format drops the extra place (`drawLock.ts`, the qualifiers loop).

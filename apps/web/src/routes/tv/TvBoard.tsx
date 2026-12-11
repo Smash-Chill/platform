@@ -30,6 +30,8 @@ interface CourtView {
   } | null;
   readonly matchNumber: number | null;
   readonly roundName: string;
+  /** When the match was started, for the elapsed-time timer; null until the server stamps it. */
+  readonly startedAt: number | null;
   readonly nameA: string;
   readonly nameB: string;
   /** What this court plays next, so an empty court still tells players something. */
@@ -45,6 +47,28 @@ interface CourtView {
  * the board used to, made four courts on a TV and one court on a phone impossible to get
  * right at the same time.
  */
+/**
+ * How long this match has been on court, as m:ss (h:mm:ss past an hour).
+ *
+ * Its own component so the once-a-second tick re-renders only these few characters, not
+ * the whole board. Counted from the server's start stamp; a phone or TV clock that is
+ * slightly off can only make it read a few seconds out, never negative.
+ */
+function MatchTimer({ since }: { readonly since: number }) {
+  const now = useNow(1000);
+  const seconds = Math.max(0, Math.floor((now - since) / 1000));
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const rest = String(seconds % 60).padStart(2, '0');
+  const text =
+    hours > 0 ? `${String(hours)}:${String(minutes).padStart(2, '0')}:${rest}` : `${String(minutes)}:${rest}`;
+  return (
+    <span className="tabular shrink-0 font-bold text-text" aria-label="Match time">
+      {text}
+    </span>
+  );
+}
+
 function CourtCard({ court }: { readonly court: CourtView }) {
   const t = useT();
   const live = court.live;
@@ -68,9 +92,12 @@ function CourtCard({ court }: { readonly court: CourtView }) {
           )}
         </span>
         {live !== null && court.matchNumber !== null && (
-          <span className="truncate text-muted">
-            M{court.matchNumber}
-            {court.roundName !== '' && ` · ${court.roundName}`}
+          <span className="flex min-w-0 items-center gap-[1.2cqw] text-muted">
+            <span className="truncate">
+              M{court.matchNumber}
+              {court.roundName !== '' && ` · ${court.roundName}`}
+            </span>
+            {court.startedAt !== null && <MatchTimer since={court.startedAt} />}
           </span>
         )}
       </header>
@@ -237,6 +264,7 @@ export function TvBoard() {
           live,
           matchNumber: match?.data.number ?? null,
           roundName: match?.data.roundName ?? '',
+          startedAt: match?.data.startedAt ?? null,
           nameA: live === null ? '' : data.nameOf(live.matchId, 'a'),
           nameB: live === null ? '' : data.nameOf(live.matchId, 'b'),
           next:

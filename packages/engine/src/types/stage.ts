@@ -69,8 +69,6 @@ interface StageBase {
   readonly order: number;
   readonly name: string;
   readonly scoring: ScoringRules;
-  /** Queue slots an entry sits out between its matches. */
-  readonly minRestSlots: number;
   /** A walkover may be declared after this many minutes. */
   readonly noShowMinutes: number;
 }

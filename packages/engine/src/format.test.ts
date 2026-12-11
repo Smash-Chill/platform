@@ -116,7 +116,6 @@ describe('scoringForRound', () => {
     name: 'Knockout',
     type: 'knockout',
     scoring: SCORING_PRESETS.single21,
-    minRestSlots: 1,
     noShowMinutes: 10,
     seeding: 'standard',
     thirdPlace: false,

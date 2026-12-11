@@ -10,7 +10,6 @@ import { col } from '../../data/firestore.ts';
 import { liveForTournament } from '../../data/realtime.ts';
 import { formatEventDate, formatMoment } from '../../i18n/dates.ts';
 import { useT } from '../../i18n/index.tsx';
-import { useMediaQuery } from '../../hooks/useMediaQuery.ts';
 
 interface Row<T> {
   readonly id: string;
@@ -63,7 +62,6 @@ function useWideEnoughForHero(): boolean | undefined {
 export function ClubHome() {
   const t = useT();
   const wideEnoughForHero = useWideEnoughForHero();
-  const wideLayout = useMediaQuery('(min-width: 1024px)');
   const [tournaments, setTournaments] = useState<readonly Row<Tournament>[]>([]);
   const [announcements, setAnnouncements] = useState<readonly Row<Announcement>[]>([]);
   const [loading, setLoading] = useState(true);
@@ -108,17 +106,13 @@ export function ClubHome() {
   const openForEntries = upcoming.find((row) => row.data.status === 'registration');
   const featured = live[0];
 
-  const photos = <HeroCarousel className={wideLayout ? 'h-full' : 'mt-8'} />;
+  const photos = <HeroCarousel className="mt-6" />;
 
   return (
     <section className="tournament-board mx-auto w-full max-w-6xl px-4 py-5 sm:px-6 sm:py-8">
-      {/*
-        Hero and photos side by side on a laptop, so the first screen shows who the club is
-        and what to do next. On a phone the photos move below the tournaments: there, the
-        first screen is better spent on what is live and what is open for entries.
-      */}
-      <div className={wideLayout ? 'grid grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] items-stretch gap-6' : ''}>
-        <div className="hero-dark animate-fade-up relative flex flex-col justify-center overflow-hidden rounded-[1.75rem] border-b-4 border-b-brand bg-surface-2 p-5 shadow-[0_20px_50px_rgba(0,0,0,0.18)] sm:p-7">
+      {/* The hero card, then the photos straight under it, at every width. */}
+      <div>
+        <div className="hero-dark animate-fade-up relative isolate flex flex-col justify-center overflow-hidden rounded-[1.75rem] border-b-4 border-b-brand bg-surface-2 p-5 shadow-[0_20px_50px_rgba(0,0,0,0.18)] sm:p-7">
           <div className="absolute -right-20 -top-24 size-64 rounded-full bg-brand/15 blur-3xl" />
           <div className="md:hidden">
             <ShuttlecockSmash />
@@ -191,7 +185,7 @@ export function ClubHome() {
           </div>
         </div>
 
-        {wideLayout && photos}
+        {photos}
       </div>
 
       <div className="mt-8 grid gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
@@ -244,7 +238,6 @@ export function ClubHome() {
           {loading && <p className="text-muted">{t('home.loading')}</p>}
           {!loading && tournaments.length === 0 && <Empty>{t('home.none')}</Empty>}
 
-          {!wideLayout && photos}
         </div>
 
         <aside className="min-w-0">

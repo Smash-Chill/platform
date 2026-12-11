@@ -8,7 +8,8 @@ General rules for every screen:
 - Theme (owner's choice, 10 December 2026): public, referee and admin screens are light
   and minimal: white page, red header bar, white cards with a hairline outline, red kept
   for actions and "live". The home page hero and photo carousel stay dark as the brand
-  moment. The TV board is dark (glare across a hall, true black on OLED). Supersedes the
+  moment. The TV board is a white page with black cards (11 December 2026; it was all dark
+  before). Supersedes the
   earlier "light and dark modes" line; there is no theme switch.
 - Hover effects only on devices with a real pointer (`@media (hover: hover) and
   (pointer: fine)`); touch gets a pressed state instead, because `:hover` sticks after a tap.
@@ -28,9 +29,10 @@ tournament.
   tournament is running, otherwise **Register** for the one open for entries, otherwise
   **See tournaments**. The tournament's name sits on its own line above, so buttons stay
   short.
-- Laptop: hero and photo carousel side by side, then tournaments (left) and club notices
-  (right). Phone: hero, then live and upcoming tournaments, then the photos, then notices;
-  on a phone the first screen is for what is happening, not photographs.
+- The photo carousel sits directly under the hero card at every width (11 December 2026,
+  after it had been moved to the bottom of the page on a phone), then tournaments (left)
+  and club notices (right) on a laptop. The carousel and hero are separate stacking
+  contexts (`isolate`) so their layers never paint over the sticky header on scroll.
 - Upcoming tournaments are cards with the date written out ("Tue, 22 Dec 2026"), venue,
   entry deadline and a Register button while entries are open.
 
@@ -107,7 +109,11 @@ PINs are not printed by default (admin can print PIN cards separately from the c
 Queue view:
 - Current or next playable match with names, round, rules summary ("21, best of 3,
   deuce, golden point 29").
-- If the first queued match is not playable, show why and offer the next playable one.
+- Every other scheduled match on the court is listed under "Start a different match": a
+  playable one has its own Start button (with a confirmation, since it is not the suggested
+  match), the rest say why not ("Waiting for winner of M12", "Arun & Bala are on court 2").
+  The queue is a plan, not a rule, so a late pair never holds a court up. There is no rest
+  rule between a team's matches.
 - Buttons: Start, Walkover (enabled after the no-show time), Retired.
 
 Scoring view:
@@ -165,8 +171,7 @@ will be created).
 ### Control (/admin/t/:tid/control)
 - Courts panel: per court, current match and score, claimant name and time, PIN with
   reveal, rotate PIN, print PIN card, reassign current match.
-- Queue panel: per court queue, drag to reorder, move matches between courts, rest
-  warnings.
+- Queue panel: per court queue, drag to reorder, move matches between courts.
 - Matches panel: search; open any match to correct result, lock or unlock, replay its
   point history, view audit entries.
 - Groups panel: group progress, finalize group (with tie decision tool when needed).

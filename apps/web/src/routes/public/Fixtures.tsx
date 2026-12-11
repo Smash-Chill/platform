@@ -126,9 +126,9 @@ export function Fixtures() {
           return (
             <li
               key={match.id}
-              className={`overflow-hidden rounded-2xl bg-surface-2 ${showingLive ? 'live-card' : ''}`}
+              className={`fixture-card overflow-hidden rounded-2xl bg-surface-2 ${showingLive ? 'live-card' : ''}`}
             >
-              <div className="bg-surface-3 py-2.5 text-center">
+              <div className="bg-[#161616] py-2.5 text-center">
                 <span
                   className={`inline-block rounded px-2.5 py-0.5 text-[0.7rem] font-extrabold tracking-wide text-[#2b2b2b] ${
                     oddCourt ? 'bg-[#ead27a]' : 'bg-[#f09d9a]'
@@ -183,7 +183,7 @@ export function Fixtures() {
                 })}
               </div>
 
-              <div className="flex items-center justify-between gap-3 border-t border-line px-5 py-3 text-xs font-bold">
+              <div className="flex items-center justify-between gap-3 border-t border-line bg-surface-3 px-5 py-3 text-xs font-bold">
                 <span>
                   {match.data.roundName} <span className="mx-1 text-muted">•</span>{' '}
                   {t('public.court')} {match.data.courtId}
