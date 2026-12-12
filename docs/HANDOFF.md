@@ -2193,3 +2193,17 @@ on court 1); a real TV; Safari.
 **Still open, not done:** a best runner-up is counted by the format screen but the bracket
 built at draw lock only seeds group winners and runners by `perGroup`, so a "2 per group + 1
 best runner-up" format drops the extra place (`drawLock.ts`, the qualifiers loop).
+
+## 2026-12-12 — TV board: banner, court colours, timer removed
+
+Asked: remove the per-match timer from the TV cards; a better red banner at the top; give
+each court card its own identity; colour the Up next entries to match their court.
+**Uncommitted in the working tree for review, not merged or deployed** (production has the
+previous TV board, which included the timer).
+
+- Timer: `MatchTimer` and `startedAt` removed from `TvBoard.tsx`.
+- Banner: `.tv-banner` in `index.css`. The header clock stays; matches-done gets a bar.
+- Court colours: `COURT_COLORS` in `TvBoard.tsx` by position in `tournament.courts`,
+  carried as `--court` on the card (chip, top edge, live glow). Up next uses the same colour.
+- Checked in Chrome at 1366x768 with the seeded four courts. Not checked on a real TV, and
+  not with more than four courts (colours wrap after eight).

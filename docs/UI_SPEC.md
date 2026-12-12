@@ -77,7 +77,9 @@ PINs are not printed by default (admin can print PIN cards separately from the c
   scale type and spacing with the viewport so the same page is readable across a hall on
   a TV and at arm's length on a laptop. A fixed pixel layout is a bug here, not a style
   choice. (Owner's instruction, 26 November 2026: the club will often use a laptop.)
-- Header: club name, tournament name, stage, clock, connection indicator.
+- Header: a red banner (gradient, fine diagonal stripes, darker lower edge) with the logo
+  in a white ring, tournament name, matches done with a progress bar, clock and connection
+  indicator. There is no per-match timer on the court cards (removed 12 December 2026).
 - **Fits one screen** on anything wide and landscape (1024px and up): never scrolls.
   Courts across the top, all visible at once (no lone court on its own row); scores are
   sized from each court card (container query units), so one court or six fill their
@@ -87,8 +89,12 @@ PINs are not printed by default (admin can print PIN cards separately from the c
   with every group shown.
 - Main area: group tables (rank, name, W, L, point difference, Q marks), one line per row
   on the board, names truncated rather than wrapped.
-- Live courts: red outline and a LIVE tag; the side that is behind is dimmed, both sides
-  are bright when level.
+- Each court has its own colour (sky, amber, green, violet, pink, orange, teal, lime, by
+  position in the court list; none is red, which means live): a filled court chip, a
+  coloured top edge, and the same colour on that court's entries in Up next (left bar,
+  tint, "M13 · Court 3" label).
+- Live courts: a LIVE tag and a ring and glow in the court's colour; the side that is
+  behind is dimmed, both sides are bright when level.
 - Footer: rotating messages (footer messages, court calls, "Up next" lines) and progress
   (matches done out of total).
 - Single-court mode (court parameter): one huge scoreboard for a court-side device.
