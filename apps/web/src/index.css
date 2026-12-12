@@ -310,17 +310,42 @@ body:has(.tv-board)::after {
     0 14px 32px -14px rgb(16 24 40 / 50%);
 }
 
+/* Each court card carries its own colour (--court, set from TvBoard) along its top edge. */
 .tv-court {
   height: 100%;
+  box-shadow:
+    inset 0 4px 0 0 var(--court, #64748b),
+    inset 0 0 0 1px rgb(255 255 255 / 5%),
+    0 2px 4px rgb(16 24 40 / 10%),
+    0 14px 32px -14px rgb(16 24 40 / 50%);
 }
 
-/* Live: a red edge along the top and a soft red glow, instead of a full red frame. */
+/* Live: a ring and a glow in the court's own colour; the red LIVE tag says "live". */
 .tv-court-live {
   box-shadow:
-    inset 0 3px 0 0 var(--color-live),
-    inset 0 0 0 1px rgb(255 77 71 / 28%),
+    inset 0 4px 0 0 var(--court, #64748b),
+    inset 0 0 0 1px color-mix(in srgb, var(--court, #64748b) 45%, transparent),
     0 2px 4px rgb(16 24 40 / 10%),
-    0 16px 36px -12px rgb(217 45 45 / 45%);
+    0 16px 36px -12px color-mix(in srgb, var(--court, #64748b) 60%, transparent);
+}
+
+/*
+ * The red banner across the top of the board: a red gradient with a soft highlight at the
+ * right and fine diagonal stripes, white text, and a darker lower edge so it sits on the
+ * page like a header bar rather than a flat block of colour.
+ */
+.tv-banner {
+  --color-text: #ffffff;
+  --color-muted: rgb(255 255 255 / 78%);
+  --color-brand: #ffffff;
+  color: #ffffff;
+  background:
+    radial-gradient(90% 260% at 100% 0%, rgb(255 255 255 / 22%) 0%, transparent 55%),
+    repeating-linear-gradient(115deg, rgb(255 255 255 / 5%) 0 14px, transparent 14px 28px),
+    linear-gradient(100deg, #a31616 0%, #d92d2d 55%, #ee4b44 100%);
+  box-shadow:
+    inset 0 -3px 0 rgb(0 0 0 / 20%),
+    0 12px 28px -14px rgb(185 28 28 / 65%);
 }
 
 .live-dot-white {

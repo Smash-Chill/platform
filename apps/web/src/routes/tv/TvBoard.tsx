@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { useParams, useSearchParams } from 'react-router';
 import { StandingsTable } from '../../components/StandingsTable.tsx';
 import { Logo } from '../../components/ui.tsx';
@@ -12,6 +12,15 @@ const RELOAD_AFTER_MS = 6 * 60 * 60 * 1000;
 
 /** How long each page of group tables stays up before the next one, on a TV. */
 const GROUP_PAGE_MS = 12_000;
+
+/**
+ * One colour per court, so a court is recognised by colour from across a hall: its label
+ * chip and top edge on the card, and the matching tint on its entries in "Up next".
+ * Chosen to be distinct from one another and from red, which means "live". The order
+ * follows the tournament's court list; more courts than colours wrap round.
+ */
+const COURT_COLORS = ['#38bdf8', '#fbbf24', '#34d399', '#a78bfa', '#f472b6', '#fb923c', '#2dd4bf', '#a3e635'];
+const courtColor = (index: number): string => COURT_COLORS[index % COURT_COLORS.length] ?? '#38bdf8';
 
 /**
  * A TV or a laptop: wide and landscape. The board then fits exactly one screen and never
@@ -30,8 +39,8 @@ interface CourtView {
   } | null;
   readonly matchNumber: number | null;
   readonly roundName: string;
-  /** When the match was started, for the elapsed-time timer; null until the server stamps it. */
-  readonly startedAt: number | null;
+  /** This court's colour, shared by its card and its entries in the Up next rail. */
+  readonly color: string;
   readonly nameA: string;
   readonly nameB: string;
   /** What this court plays next, so an empty court still tells players something. */
@@ -47,41 +56,23 @@ interface CourtView {
  * the board used to, made four courts on a TV and one court on a phone impossible to get
  * right at the same time.
  */
-/**
- * How long this match has been on court, as m:ss (h:mm:ss past an hour).
- *
- * Its own component so the once-a-second tick re-renders only these few characters, not
- * the whole board. Counted from the server's start stamp; a phone or TV clock that is
- * slightly off can only make it read a few seconds out, never negative.
- */
-function MatchTimer({ since }: { readonly since: number }) {
-  const now = useNow(1000);
-  const seconds = Math.max(0, Math.floor((now - since) / 1000));
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-  const rest = String(seconds % 60).padStart(2, '0');
-  const text =
-    hours > 0 ? `${String(hours)}:${String(minutes).padStart(2, '0')}:${rest}` : `${String(minutes)}:${rest}`;
-  return (
-    <span className="tabular shrink-0 font-bold text-text" aria-label="Match time">
-      {text}
-    </span>
-  );
-}
-
 function CourtCard({ court }: { readonly court: CourtView }) {
   const t = useT();
   const live = court.live;
 
   return (
     <article
+      style={{ '--court': court.color } as CSSProperties}
       className={`tv-court flex min-h-0 min-w-0 flex-col rounded-[2cqmin] p-[4cqmin] ${
         live === null ? '' : 'tv-court-live'
       }`}
     >
       <header className="flex items-center justify-between gap-[2cqw]" style={{ fontSize: 'min(7cqh, 3.4cqw)' }}>
         <span className="flex items-center gap-[1.5cqw]">
-          <span className="font-extrabold uppercase tracking-[0.12em] text-muted">
+          <span
+            className="rounded-[0.4em] px-[0.7em] py-[0.12em] font-black uppercase tracking-[0.1em] text-[#10131a]"
+            style={{ background: 'var(--court)' }}
+          >
             {t('tv.court')} {court.courtId}
           </span>
           {live !== null && (
@@ -97,7 +88,6 @@ function CourtCard({ court }: { readonly court: CourtView }) {
               M{court.matchNumber}
               {court.roundName !== '' && ` · ${court.roundName}`}
             </span>
-            {court.startedAt !== null && <MatchTimer since={court.startedAt} />}
           </span>
         )}
       </header>
@@ -246,7 +236,7 @@ export function TvBoard() {
 
   const courts = useMemo<CourtView[]>(
     () =>
-      (data.tournament?.courts ?? []).map((courtId) => {
+      (data.tournament?.courts ?? []).map((courtId, index) => {
         const record = data.liveByCourt[courtId];
         // Only 'live' is a match in progress. A finished match leaves the record at
         // 'done' with 0-0, and treating that as live made a finished court look like a
@@ -264,7 +254,7 @@ export function TvBoard() {
           live,
           matchNumber: match?.data.number ?? null,
           roundName: match?.data.roundName ?? '',
-          startedAt: match?.data.startedAt ?? null,
+          color: courtColor(index),
           nameA: live === null ? '' : data.nameOf(live.matchId, 'a'),
           nameB: live === null ? '' : data.nameOf(live.matchId, 'b'),
           next:
@@ -287,8 +277,9 @@ export function TvBoard() {
           courtId: match.data.courtId,
           a: data.nameOf(match.id, 'a'),
           b: data.nameOf(match.id, 'b'),
+          color: courts.find((court) => court.courtId === match.data.courtId)?.color ?? '#94a3b8',
         })),
-    [data],
+    [data, courts],
   );
 
   /** Entries on court right now, so the group tables can mark them. */
@@ -333,25 +324,38 @@ export function TvBoard() {
   const clock = new Date(now).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 
   const header = (
-    <header className="flex shrink-0 items-center justify-between gap-4">
-      <div className="flex min-w-0 items-center gap-[clamp(0.6rem,1vw,1rem)]">
-        <Logo size={fit ? Math.round(Math.max(40, window.innerHeight * 0.055)) : 36} />
+    <header className="tv-banner relative isolate flex shrink-0 items-center justify-between gap-4 overflow-hidden rounded-[1.8vh] px-[clamp(0.9rem,1.6vw,2rem)] py-[clamp(0.5rem,1.3vh,1.2rem)]">
+      <div className="flex min-w-0 items-center gap-[clamp(0.7rem,1.2vw,1.4rem)]">
+        <div className="shrink-0 rounded-full bg-white p-[0.2em] shadow-[0_2px_10px_rgb(0_0_0/28%)]">
+          <Logo size={fit ? Math.round(Math.max(36, window.innerHeight * 0.05)) : 32} />
+        </div>
         <div className="min-w-0">
-          <p className="font-semibold uppercase tracking-[0.18em] text-brand" style={{ fontSize: 'max(0.6rem,1.2vh)' }}>
+          <p className="flex items-center gap-[0.7em] font-bold uppercase tracking-[0.22em] text-white/85" style={{ fontSize: 'max(0.6rem,1.2vh)' }}>
+            <span className="live-dot-white inline-block size-[0.6em] rounded-full" />
             {t('tv.board.title')}
           </p>
-          <h1 className={`font-extrabold leading-tight tracking-tight ${fit ? 'truncate' : ''}`} style={{ fontSize: 'max(1.15rem,3.2vh)' }}>
+          <h1 className={`font-extrabold leading-tight tracking-tight text-white ${fit ? 'truncate' : ''}`} style={{ fontSize: 'max(1.15rem,3.2vh)' }}>
             {data.tournament?.name ?? t('app.name')}
           </h1>
         </div>
       </div>
-      <div className="flex shrink-0 items-center gap-[clamp(0.6rem,1.4vw,1.5rem)] text-muted" style={{ fontSize: 'max(0.75rem,1.7vh)' }}>
-        <span className="tabular hidden sm:inline">
-          <span className="font-bold text-text">{done}</span>/{data.matches.length} {t('tv.matchesDone')}
+      <div className="flex shrink-0 items-center gap-[clamp(0.8rem,1.8vw,2rem)]" style={{ fontSize: 'max(0.75rem,1.7vh)' }}>
+        <div className="tabular hidden text-right sm:block">
+          <p className="text-white/85">
+            <span className="font-extrabold text-white">{done}</span>/{data.matches.length} {t('tv.matchesDone')}
+          </p>
+          <div className="mt-[0.4em] h-[0.4em] w-[10em] overflow-hidden rounded-full bg-white/25">
+            <div
+              className="h-full rounded-full bg-white"
+              style={{ width: `${data.matches.length === 0 ? 0 : Math.round((done / data.matches.length) * 100)}%` }}
+            />
+          </div>
+        </div>
+        <span className="tabular hidden rounded-[0.6em] bg-black/20 px-[0.8em] py-[0.25em] text-[1.3em] font-extrabold md:inline">
+          {clock}
         </span>
-        <span className="tabular hidden font-semibold text-text md:inline">{clock}</span>
         <span className="inline-flex items-center gap-2 font-semibold">
-          <span className={`inline-block size-[0.6em] rounded-full ${data.liveAvailable ? 'bg-ok' : 'bg-warn'}`} />
+          <span className={`inline-block size-[0.6em] rounded-full ${data.liveAvailable ? 'bg-[#86efac]' : 'bg-[#fde68a]'}`} />
           {data.liveAvailable ? t('tv.connected') : t('tv.disconnected')}
         </span>
       </div>
@@ -422,11 +426,15 @@ export function TvBoard() {
       <h2 className="font-bold uppercase tracking-[0.12em] text-muted" style={{ fontSize: 'max(0.75rem,1.4vh)' }}>
         {t('tv.upNext')}
       </h2>
-      <ol ref={upNextList} className="mt-[0.8vh] flex min-h-0 flex-1 flex-col divide-y divide-line overflow-hidden" style={{ fontSize: 'max(0.85rem,1.7vh)' }}>
+      <ol ref={upNextList} className="mt-[0.8vh] flex min-h-0 flex-1 flex-col gap-[0.7vh] overflow-hidden" style={{ fontSize: 'max(0.85rem,1.7vh)' }}>
         {upNext.map((match) => (
-          <li key={match.number} className="py-[0.7vh]">
-            <div className="flex items-center gap-2 text-muted" style={{ fontSize: '0.8em' }}>
-              <span className="tabular font-semibold">M{match.number}</span>
+          <li
+            key={match.number}
+            className="rounded-[0.5em] border-l-[0.3em] px-[0.8em] py-[0.6vh]"
+            style={{ borderColor: match.color, background: `color-mix(in srgb, ${match.color} 14%, transparent)` }}
+          >
+            <div className="flex items-center gap-2 font-bold" style={{ fontSize: '0.8em', color: match.color }}>
+              <span className="tabular">M{match.number}</span>
               <span>·</span>
               <span>
                 {t('tv.court')} {match.courtId}
