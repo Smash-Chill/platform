@@ -111,6 +111,24 @@ PINs are not printed by default (admin can print PIN cards separately from the c
   that"); court taken over by another device (with the other referee's name).
 - Prompt to install to the home screen on first use.
 
+### Knockout bracket (/t/:tid/bracket/:cid) and the finish on the TV board
+- The bracket is drawn (`components/BracketView.tsx`): a column per round headed by its match-type
+  tag, each match centred between the two that feed it, elbow connectors between them. A
+  connector is grey until the match has a winner, then solid red and drawn in as the page opens;
+  the connector into a match being played now has dashes flowing into it. A decided card shows
+  the winner with a green bar, the loser dimmed, game scores to the right; a live card has a red
+  ring and live points; the final has a gold ring; the third-place match sits under the final.
+  Positions come from `layoutBracket` (engine), which follows the "winner of" links, because the
+  draw numbers matches 1..n per round and leaves out matches against a bye. A phone scrolls the
+  bracket sideways inside its own box; the page never scrolls sideways.
+- When the final is decided a gold champion banner sits above the bracket.
+- **TV board after the finals.** Once every category that has a knockout has its champion, the
+  courts and Up next are removed and the top of the board becomes the **champion showcase** (gold-lit
+  panel, confetti, trophy, shimmering winner names, the final's score, runner-up, 3rd place) and
+  the **knockout bracket scaled to fit**, side by side, with the top row taller so the bracket is
+  readable; the group tables stay below, full width. With several categories the two panels move to the next category every 20 seconds.
+  Motion is CSS only and is off for reduced-motion users.
+
 ### Match type tag (Fixtures, TV board)
 Every match card says what kind of match it is, with `components/MatchKindTag.tsx`: grey
 Group stage, blue Knockout / Round of 16, teal Quarter-final, violet Semi-final, bronze
