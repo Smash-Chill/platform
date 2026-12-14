@@ -2,6 +2,7 @@ import { stageKey } from '@snc/engine';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { useParams, useSearchParams } from 'react-router';
 import { StandingsTable } from '../../components/StandingsTable.tsx';
+import { MatchKindTag } from '../../components/MatchKindTag.tsx';
 import { Logo } from '../../components/ui.tsx';
 import { useMediaQuery } from '../../hooks/useMediaQuery.ts';
 import { useNow } from '../../hooks/useNow.ts';
@@ -40,6 +41,8 @@ interface CourtView {
   } | null;
   readonly matchNumber: number | null;
   readonly roundName: string;
+  /** Empty for a knockout match; with the round name this says what kind of match it is. */
+  readonly groupId: string;
   /** This court's colour, shared by its card and its entries in the Up next rail. */
   readonly color: string;
   readonly nameA: string;
@@ -85,10 +88,8 @@ function CourtCard({ court }: { readonly court: CourtView }) {
         </span>
         {live !== null && court.matchNumber !== null && (
           <span className="flex min-w-0 items-center gap-[1.2cqw] text-muted">
-            <span className="truncate">
-              M{court.matchNumber}
-              {court.roundName !== '' && ` · ${court.roundName}`}
-            </span>
+            <span>M{court.matchNumber}</span>
+            <MatchKindTag groupId={court.groupId} roundName={court.roundName} />
           </span>
         )}
       </header>
@@ -255,6 +256,7 @@ export function TvBoard() {
           live,
           matchNumber: match?.data.number ?? null,
           roundName: match?.data.roundName ?? '',
+          groupId: match?.data.groupId ?? '',
           color: courtColor(index),
           nameA: live === null ? '' : data.nameOf(live.matchId, 'a'),
           nameB: live === null ? '' : data.nameOf(live.matchId, 'b'),
@@ -278,6 +280,8 @@ export function TvBoard() {
           courtId: match.data.courtId,
           a: data.nameOf(match.id, 'a'),
           b: data.nameOf(match.id, 'b'),
+          groupId: match.data.groupId,
+          roundName: match.data.roundName,
           color: courts.find((court) => court.courtId === match.data.courtId)?.color ?? '#94a3b8',
         })),
     [data, courts],
@@ -440,6 +444,7 @@ export function TvBoard() {
               <span>
                 {t('tv.court')} {match.courtId}
               </span>
+              <MatchKindTag groupId={match.groupId} roundName={match.roundName} className="ml-auto" />
             </div>
             <div className="truncate font-semibold">{match.a}</div>
             <div className="truncate text-muted">{match.b}</div>

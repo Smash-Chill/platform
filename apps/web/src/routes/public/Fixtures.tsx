@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router';
 import { usePublicTournament } from '../../hooks/usePublicTournament.ts';
+import { MatchKindTag } from '../../components/MatchKindTag.tsx';
 import { Chips, PageHeader } from '../../components/ui.tsx';
+import { matchKind } from '../../data/matchKind.ts';
 import { useT } from '../../i18n/index.tsx';
 
 type View = 'all' | 'live' | 'upcoming' | 'results';
@@ -126,9 +128,11 @@ export function Fixtures() {
           return (
             <li
               key={match.id}
-              className={`fixture-card overflow-hidden rounded-2xl bg-surface-2 ${showingLive ? 'live-card' : ''}`}
+              className={`fixture-card overflow-hidden rounded-2xl bg-surface-2 ${
+                matchKind(match.data) === 'final' ? 'fixture-final' : ''
+              } ${showingLive ? 'live-card' : ''}`}
             >
-              <div className="bg-[#161616] py-2.5 text-center">
+              <div className="flex flex-wrap items-center justify-center gap-2 bg-[#161616] px-3 py-2.5 text-center">
                 <span
                   className={`inline-block rounded px-2.5 py-0.5 text-[0.7rem] font-extrabold tracking-wide text-[#2b2b2b] ${
                     oddCourt ? 'bg-[#ead27a]' : 'bg-[#f09d9a]'
@@ -136,6 +140,11 @@ export function Fixtures() {
                 >
                   {t('fixtures.matchBadge', { number: match.data.number })}
                 </span>
+                <MatchKindTag
+                  groupId={match.data.groupId}
+                  roundName={match.data.roundName}
+                  className="text-[0.7rem]"
+                />
               </div>
 
               <div className="px-5 py-1.5">
@@ -185,7 +194,11 @@ export function Fixtures() {
 
               <div className="flex items-center justify-between gap-3 border-t border-line bg-surface-3 px-5 py-3 text-xs font-bold">
                 <span>
-                  {match.data.roundName} <span className="mx-1 text-muted">•</span>{' '}
+                  {match.data.groupId !== '' && (
+                    <>
+                      {match.data.roundName} <span className="mx-1 text-muted">•</span>{' '}
+                    </>
+                  )}
                   {t('public.court')} {match.data.courtId}
                 </span>
                 {showingLive ? (

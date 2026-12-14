@@ -235,6 +235,13 @@ body:has(.tournament-board)::after {
     0 2px 8px rgb(0 0 0 / 10%);
 }
 
+/* The final gets a gold edge so it stands out from every other card in the list. */
+.tournament-board .fixture-final {
+  box-shadow:
+    0 0 0 2px #e0a100,
+    0 10px 28px rgb(224 161 0 / 28%);
+}
+
 .tournament-board .live-card {
   background: #ffffff;
   border-color: #d92d2d;
