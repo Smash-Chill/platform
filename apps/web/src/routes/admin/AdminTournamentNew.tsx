@@ -1,3 +1,4 @@
+import { set } from 'firebase/database';
 import { addDoc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
@@ -5,6 +6,7 @@ import { Timestamp } from 'firebase/firestore';
 import type { CategoryKind, GenderRule, Template } from '@snc/engine';
 import { AdminGate } from '../../components/AdminGate.tsx';
 import { col, ref } from '../../data/firestore.ts';
+import { secret as secretRef } from '../../data/realtime.ts';
 import { useT } from '../../i18n/index.tsx';
 
 /**
@@ -134,18 +136,29 @@ function Wizard({ email }: { readonly email: string }) {
         } as never);
       }
 
-      // A PIN per court, created now.
+      // A PIN per court, created now, in both places it lives.
       //
       // Without this a brand new tournament had no PINs at all, so no referee could
       // claim a court and the control page showed an empty PIN with no way to set one
       // short of rotating each by hand. Found by walking through a clean run.
+      //
+      // Both places, because the claim rules read the Realtime Database copy while the
+      // control page shows the Firestore one. This used to write Firestore only, so the PIN
+      // on screen was refused ("wrong PIN") until it was rotated, which writes both.
       for (const courtId of courts) {
+        const pin = randomPin();
         await setDoc(ref.courtSecret(created.id, courtId), {
-          pin: randomPin(),
+          pin,
           rotatedBy: email,
           rotatedAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         } as never);
+        try {
+          await set(secretRef(created.id, courtId), { pin });
+        } catch (error) {
+          // Not fatal: the control page repairs a missing copy when an admin opens it.
+          console.error(`Could not write court ${courtId}'s PIN to the Realtime Database`, error);
+        }
       }
 
       void navigate(`/admin/t/${created.id}/entries`);

@@ -12,6 +12,7 @@ import { normalizePhone, type Level, type Player } from '@snc/engine';
 import { AdminGate } from '../../components/AdminGate.tsx';
 import { col, ref } from '../../data/firestore.ts';
 import { useT } from '../../i18n/index.tsx';
+import { useDialogs } from '../../components/Dialogs.tsx';
 
 interface Row {
   readonly id: string;
@@ -37,6 +38,7 @@ export function AdminPlayers() {
 
 function Players() {
   const t = useT();
+  const { confirm: ask } = useDialogs();
   const [players, setPlayers] = useState<readonly Row[]>([]);
   const [search, setSearch] = useState('');
   // Keyed by the digits it was looked up for, so a stale result cannot be shown for a
@@ -98,9 +100,11 @@ function Players() {
   /** Deletes the private record and the phone index entry, leaving the public player. */
   async function deletePrivate(row: Row) {
     if (
-      !window.confirm(
-        t('players.confirmDeletePrivate', { name: row.data.displayName }),
-      )
+      !(await ask({
+        message: t('players.confirmDeletePrivate', { name: row.data.displayName }),
+        confirmLabel: t('players.deletePrivate'),
+        tone: 'danger',
+      }))
     ) {
       return;
     }
@@ -118,9 +122,11 @@ function Players() {
 
   async function merge(loser: Row, winner: Row) {
     if (
-      !window.confirm(
-        t('players.confirmMerge', { from: loser.data.displayName, into: winner.data.displayName }),
-      )
+      !(await ask({
+        message: t('players.confirmMerge', { from: loser.data.displayName, into: winner.data.displayName }),
+        confirmLabel: t('dialog.merge'),
+        tone: 'danger',
+      }))
     ) {
       return;
     }

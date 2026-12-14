@@ -14,6 +14,7 @@ import {
 } from '../../components/ui.tsx';
 import { col, ref } from '../../data/firestore.ts';
 import { useT } from '../../i18n/index.tsx';
+import { useDialogs } from '../../components/Dialogs.tsx';
 
 interface Row {
   readonly id: string;
@@ -33,6 +34,7 @@ export function AdminAnnouncements() {
 
 function Announcements({ email }: { readonly email: string }) {
   const t = useT();
+  const { confirm: ask } = useDialogs();
   const [rows, setRows] = useState<readonly Row[]>([]);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
@@ -77,7 +79,15 @@ function Announcements({ email }: { readonly email: string }) {
   }
 
   async function remove(id: string, noticeTitle: string) {
-    if (!window.confirm(t('announce.confirmDelete', { title: noticeTitle }))) return;
+    if (
+      !(await ask({
+        message: t('announce.confirmDelete', { title: noticeTitle }),
+        confirmLabel: t('announce.delete'),
+        tone: 'danger',
+      }))
+    ) {
+      return;
+    }
     try {
       await deleteDoc(ref.announcement(id));
     } catch {

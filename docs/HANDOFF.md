@@ -2207,3 +2207,78 @@ previous TV board, which included the timer).
   carried as `--court` on the card (chip, top edge, live glow). Up next uses the same colour.
 - Checked in Chrome at 1366x768 with the seeded four courts. Not checked on a real TV, and
   not with more than four courts (colours wrap after eight).
+
+## 2026-12-14 — Court PINs did not work until rotated
+
+Asked: a new tournament's court PINs are refused ("wrong PIN") until the PIN is rotated.
+
+**Cause.** A PIN lives in two places: Firestore `courtSecrets` (what the control page
+shows) and the Realtime Database `secrets` (what the claim and live-score rules check). The
+new-tournament wizard wrote Firestore only; `rotatePin` writes both, which is why rotating
+"fixed" it. `scripts/seed.mjs` writes both, which is why it never showed in development.
+
+**Fix.** The wizard now writes both. And `syncCourtPins` (`data/control.ts`) runs when an
+admin opens the control page and copies any missing or different Firestore PIN into the
+Realtime Database, so tournaments created before this fix are repaired by opening their
+control page once, with no rotation needed. It writes only when the two differ.
+
+**Verified** against the emulator: removed court 4's Realtime Database PIN, a referee claim
+with the displayed PIN came back "wrongPin"; opening the control page restored it; the same
+claim then succeeded. (A first attempt appeared to succeed only because the browser was still
+signed in as an admin from earlier, which the rules allow; it was signed out and repeated.)
+Not covered by an automated test: the web app has no test runner and the rules were unchanged.
+
+**Note for existing production tournaments:** open each one's control page once as an admin
+before the event.
+
+## 2026-12-15 — Knockout never filled in after the groups were finalized
+
+Asked: "after the knockouts I finalized the groups, how do I start the next round, when will
+the seed get updated". (Runner-up count was 0, so my earlier guess about the runner-up bug
+was wrong for this tournament; that gap in `drawLock.ts` still exists for formats that use it.)
+
+**Three causes, all in how screens turn stored documents into "who plays whom":**
+1. **No screen gave the resolver the seed order.** `usePublicTournament`,
+   `useTournamentLive` and the control page each called `resolveMatches` without
+   `seedOrderByStage`, so a slot pointing at "Seed 3" (the default, standard seeding) stayed
+   pending for ever, with every group finalized.
+2. **Stages were identified by stage ID alone.** Every category's stages share the ids
+   "groups" and "ko", so one category's knockout waited for *every* category's groups to be
+   finalized, and one category's seed list overwrote another's in the map. With more than one
+   category (the normal case) this alone blocks the knockout.
+3. **"Group A, 1st" resolved from the draw order** unless an admin had recorded a tie decision,
+   so crossover seeding put the wrong team in whenever nobody was tied.
+
+**Fix.** `deriveTournamentState` (engine, `tournamentState.ts`) computes tables, seed lists
+and resolutions once, per category; all three screens use it. `stageKey(categoryId, stageId)`
+keys the seed map and the "is the stage finalized" test, and the resolver takes the category
+from the match. Slots already stored in Firestore need no migration: the category comes from
+the match, not the slot. Seed-list consumers (group page, home, TV) use `stageKey` too.
+
+**Verified.** 6 new engine tests (two groups of three into four seeds; seeds pending while one
+group is open; crossover from the table not the draw; two categories with the same stage ids
+neither blocking nor overwriting each other). In the emulator: two temporary semi-finals on
+Seed 1 v 4 and 2 v 3 showed "Seed N" with a group still in draft and real names, correctly
+ordered, the moment the last group was finalized, while the other category's groups were
+still open; then removed. **Not verified:** a real multi-category draw end to end, or the TV
+and referee queue against a resolved knockout (the referee page loads and shows the queue).
+
+**Existing tournaments:** nothing to migrate or redraw; the fix is in how screens read the data.
+
+## 2026-12-15 — In-app dialogs replace the browser's confirm, alert and prompt
+
+Asked: change the default alert messages into something nicer, if not complex.
+
+`components/Dialogs.tsx`: a `DialogProvider` (mounted in `App.tsx` inside the i18n provider) and
+`useDialogs()` returning promise-based `confirm`, `alert` and `prompt`. One native `<dialog>`, so no
+dependency and no focus-trap code. Twelve call sites converted (announcements, close, control
+page rotate / finalize / correct / action-failed, dashboard start, draw lock, entries fee,
+players delete / merge, templates delete, referee "start a different match"); none of
+`window.confirm|alert|prompt` remain in `apps/web/src`. Styles are in `index.css` (`.snc-dialog`).
+Self-contained colours, so it looks the same on admin, referee and TV screens.
+
+**Verified** in Chrome: rotate-PIN confirm opens with the right title, message and red button,
+Escape closes it and no PIN changes; the correct-result text dialog opens with its default
+value selected. **Not verified:** the other ten sites individually (same component, same call
+shape; typecheck and lint pass), the "alert" variant on screen, and a screen reader.
+

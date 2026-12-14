@@ -111,6 +111,14 @@ PINs are not printed by default (admin can print PIN cards separately from the c
   that"); court taken over by another device (with the other referee's name).
 - Prompt to install to the home screen on first use.
 
+### Confirmations and prompts (everywhere)
+The browser's own confirm, alert and prompt boxes are not used. `components/Dialogs.tsx`
+gives an in-app dialog (a native `<dialog>`: focus trapped, Escape cancels, blurred backdrop,
+rounded white card, icon, title, message, buttons). Destructive actions (delete, rotate a
+PIN, lock a draw, close a tournament, merge) use a red confirm button and start with Cancel
+focused; others use a dark confirm button. Text entry (correct a result, fee reference) is the
+same dialog with an input. Use `useDialogs()`; never `window.confirm`.
+
 ### Court queue and scoring (/ref/:tid/:courtId)
 Queue view:
 - Current or next playable match with names, round, rules summary ("21, best of 3,

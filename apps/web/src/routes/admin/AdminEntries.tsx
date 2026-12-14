@@ -21,6 +21,7 @@ import {
 import { AdminGate } from '../../components/AdminGate.tsx';
 import { col, ref } from '../../data/firestore.ts';
 import { useT } from '../../i18n/index.tsx';
+import { useDialogs } from '../../components/Dialogs.tsx';
 
 interface Row<T> {
   readonly id: string;
@@ -44,6 +45,7 @@ export function AdminEntries() {
 
 function Entries({ email }: { readonly email: string }) {
   const t = useT();
+  const { prompt: askText } = useDialogs();
   const { tid = '' } = useParams();
   const [registrations, setRegistrations] = useState<readonly Row<Registration>[]>([]);
   const [entries, setEntries] = useState<readonly Row<Entry>[]>([]);
@@ -411,8 +413,14 @@ function Entries({ email }: { readonly email: string }) {
                   <button
                     type="button"
                     onClick={() => {
-                      const reference = window.prompt(t('entries.feePrompt')) ?? '';
-                      if (reference.trim() !== '') void markPaid(row, reference.trim());
+                      void askText({
+                        title: t('entries.markPaid'),
+                        message: t('entries.feePrompt'),
+                        confirmLabel: t('entries.markPaid'),
+                      }).then((value) => {
+                        const reference = value ?? '';
+                        if (reference.trim() !== '') void markPaid(row, reference.trim());
+                      });
                     }}
                     className="min-h-10 rounded-lg border border-line bg-surface-3 px-3 hover:bg-line"
                   >

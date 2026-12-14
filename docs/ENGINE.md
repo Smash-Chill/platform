@@ -205,8 +205,13 @@ Behaviour: given all matches, groups, entries and qualification rules of a categ
 return for every match the resolved entry for each slot (or "pending" with a readable
 label such as "Winner of M12" or "Group A1, 1st").
 - Entry references resolve immediately.
-- Group-rank references resolve only when that group is finalized.
-- Seed references resolve only when every group in that stage is finalized.
+- Group-rank references resolve only when that group is finalized, to the team the group's
+  *table* ranks there (with any recorded tie decision applied), not the draw order.
+- Seed references resolve only when every group in that stage *of that category* is
+  finalized. Stage IDs ("groups", "ko") are the same in every category, so a stage is
+  identified by category plus stage (`stageKey`); the seed list is likewise per category.
+- `deriveTournamentState` builds the tables, the seed lists and the resolutions in one
+  place, and the public pages, the referee queue and the control page all use it.
 - Winner and loser references resolve when the referenced match has a result.
 - Bye: the opposing slot is the winner of that pairing automatically.
 - Corrections: because everything is derived, a corrected result changes every

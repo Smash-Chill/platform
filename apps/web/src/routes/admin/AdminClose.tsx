@@ -5,6 +5,7 @@ import { AdminGate } from '../../components/AdminGate.tsx';
 import { closeTournament, type ClosingPlayer } from '../../data/control.ts';
 import { usePublicTournament } from '../../hooks/usePublicTournament.ts';
 import { useT } from '../../i18n/index.tsx';
+import { useDialogs } from '../../components/Dialogs.tsx';
 
 /**
  * Close a tournament (P6.10, UI_SPEC.md section 4).
@@ -20,6 +21,7 @@ export function AdminClose() {
 
 function Close({ email }: { readonly email: string }) {
   const t = useT();
+  const { confirm: ask } = useDialogs();
   const { tid = '' } = useParams();
   const data = usePublicTournament(tid);
   const [busy, setBusy] = useState(false);
@@ -95,7 +97,15 @@ function Close({ email }: { readonly email: string }) {
   const ready = unfinished.length === 0 && !closed;
 
   async function close() {
-    if (!window.confirm(t('close.confirm', { players: players.length }))) return;
+    if (
+      !(await ask({
+        message: t('close.confirm', { players: players.length }),
+        confirmLabel: t('close.close'),
+        tone: 'danger',
+      }))
+    ) {
+      return;
+    }
     setBusy(true);
     try {
       const outcome = await closeTournament({

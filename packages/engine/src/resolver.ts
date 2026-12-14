@@ -22,10 +22,22 @@
 import type { MatchSide, MatchStatus } from './types/common.ts';
 import type { SlotRef } from './types/firestore.ts';
 
+/**
+ * The key for one category's stage. Every category's stages share the same ids ("groups",
+ * "ko"), so a stage id alone is ambiguous as soon as a tournament has two categories: it
+ * made one category's knockout wait for every other category's groups, and made one
+ * category's seed list overwrite another's. A caller with a single category and no
+ * category id gets the bare stage id back.
+ */
+export const stageKey = (categoryId: string | undefined, stageId: string): string =>
+  categoryId === undefined || categoryId === '' ? stageId : `${categoryId}/${stageId}`;
+
 export interface ResolverMatch {
   readonly id: string;
   /** Display number, used in labels such as "Winner of M12". */
   readonly number: number;
+  /** Which category the match belongs to; with the stage ID this locates its seed list. */
+  readonly categoryId?: string;
   readonly stageId: string;
   readonly slotA: SlotRef;
   readonly slotB: SlotRef;
@@ -40,6 +52,7 @@ export interface ResolverGroup {
   readonly id: string;
   /** For example A1, used in labels such as "Group A1, 1st". */
   readonly name: string;
+  readonly categoryId?: string;
   readonly stageId: string;
   readonly finalized: boolean;
   /** Entry IDs in final rank order, meaningful once finalized. */
@@ -49,7 +62,7 @@ export interface ResolverGroup {
 export interface ResolverInput {
   readonly matches: readonly ResolverMatch[];
   readonly groups: readonly ResolverGroup[];
-  /** Overall seed order per stage from qualification (P2.6); index 0 is seed 1. */
+  /** Overall seed order per category stage (see `stageKey`) from qualification (P2.6); index 0 is seed 1. */
   readonly seedOrderByStage?: ReadonlyMap<string, readonly string[]>;
 }
 
@@ -103,13 +116,15 @@ export function resolveMatches(input: ResolverInput): Map<string, MatchResolutio
   const resolutions = new Map<string, MatchResolution>();
   const inProgress = new Set<string>();
 
-  /** Whether every group belonging to a stage has been finalized. */
-  const stageFinalized = (stageId: string): boolean => {
-    const groups = input.groups.filter((group) => group.stageId === stageId);
+  /** Whether every group of this category's stage has been finalized. */
+  const stageFinalized = (categoryId: string, stageId: string): boolean => {
+    const groups = input.groups.filter(
+      (group) => group.stageId === stageId && (group.categoryId ?? '') === categoryId,
+    );
     return groups.length > 0 && groups.every((group) => group.finalized);
   };
 
-  const resolveSlot = (slot: SlotRef): Resolved => {
+  const resolveSlot = (slot: SlotRef, categoryId: string): Resolved => {
     switch (slot.type) {
       case 'entry':
         return { state: 'entry', entryId: slot.entryId };
@@ -129,8 +144,8 @@ export function resolveMatches(input: ResolverInput): Map<string, MatchResolutio
 
       case 'seedRank': {
         const label = `Seed ${String(slot.seed)}`;
-        if (!stageFinalized(slot.stageId)) return { state: 'pending', label };
-        const entryId = input.seedOrderByStage?.get(slot.stageId)?.[slot.seed - 1];
+        if (!stageFinalized(categoryId, slot.stageId)) return { state: 'pending', label };
+        const entryId = input.seedOrderByStage?.get(stageKey(categoryId, slot.stageId))?.[slot.seed - 1];
         return entryId === undefined
           ? { state: 'pending', label }
           : { state: 'entry', entryId };
@@ -162,8 +177,8 @@ export function resolveMatches(input: ResolverInput): Map<string, MatchResolutio
     if (inProgress.has(match.id)) return null;
     inProgress.add(match.id);
 
-    const a = resolveSlot(match.slotA);
-    const b = resolveSlot(match.slotB);
+    const a = resolveSlot(match.slotA, match.categoryId ?? '');
+    const b = resolveSlot(match.slotB, match.categoryId ?? '');
 
     // Recorded played entries take precedence: history is fixed at Start (D-06).
     const playedA = match.playedEntryA;

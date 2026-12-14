@@ -2,16 +2,15 @@ import { onValue } from 'firebase/database';
 import { onSnapshot } from 'firebase/firestore';
 import { useEffect, useMemo, useState } from 'react';
 import {
-  computeQualifiers,
-  computeStandings,
-  resolveMatches,
+  deriveTournamentState,
   type Category,
   type Entry,
   type Group,
+  type GroupStanding,
   type LiveRecord,
   type Match,
+  type MatchResolution,
   type Resolved,
-  type StandingsRow,
   type Tournament,
 } from '@snc/engine';
 import { storedToScorePairs } from '../data/convert.ts';
@@ -23,12 +22,7 @@ export interface Row<T> {
   readonly data: T;
 }
 
-export interface GroupStanding {
-  readonly group: Row<Group>;
-  readonly category: Category | null;
-  readonly rows: readonly StandingsRow[];
-  readonly needsAdminDecision: boolean;
-}
+export type { GroupStanding };
 
 export interface PublicTournament {
   readonly loading: boolean;
@@ -44,6 +38,8 @@ export interface PublicTournament {
   readonly standings: readonly GroupStanding[];
   /** Overall seed order per stage, so a bracket's seed references can resolve. */
   readonly seedOrderByStage: ReadonlyMap<string, readonly string[]>;
+  /** What every match slot resolves to, shared with the control page's conflict check. */
+  readonly resolutions: ReadonlyMap<string, MatchResolution>;
   readonly nameOf: (matchId: string, side: 'a' | 'b') => string;
   readonly slotOf: (matchId: string, side: 'a' | 'b') => Resolved | undefined;
 }
@@ -136,100 +132,12 @@ export function usePublicTournament(tournamentId: string): PublicTournament {
   return useMemo(() => {
     const entryNames = new Map(entries.map((entry) => [entry.id, entry.data.displayName]));
 
-    const resolutions = resolveMatches({
-      matches: matches.map((match) => ({
-        id: match.id,
-        number: match.data.number,
-        stageId: match.data.stageId,
-        slotA: match.data.slotA,
-        slotB: match.data.slotB,
-        status: match.data.status,
-        winner: match.data.result?.winner ?? null,
-        ...(match.data.playedEntryA === undefined ? {} : { playedEntryA: match.data.playedEntryA }),
-        ...(match.data.playedEntryB === undefined ? {} : { playedEntryB: match.data.playedEntryB }),
-      })),
-      groups: groups.map((group) => ({
-        id: group.id,
-        name: group.data.name,
-        stageId: group.data.stageId,
-        finalized: group.data.status === 'finalized',
-        rankedEntryIds: group.data.tieDecisions ?? group.data.entryIds,
-      })),
+    const { standings, seedOrderByStage, resolutions } = deriveTournamentState({
+      categories,
+      entries,
+      groups,
+      matches,
     });
-
-    const categoryById = new Map(categories.map((category) => [category.id, category.data]));
-
-    const standings: GroupStanding[] = groups.map((group) => {
-      const category = categoryById.get(group.data.categoryId) ?? null;
-      const stage = category?.stages.find((candidate) => candidate.id === group.data.stageId);
-      const tieBreaks =
-        stage !== undefined && 'tieBreaks' in stage
-          ? stage.tieBreaks
-          : (['wins', 'pointDiff'] as const);
-      const walkoverScoring =
-        stage !== undefined && 'walkoverScoring' in stage ? stage.walkoverScoring : 'winOnly';
-
-      const result = computeStandings(
-        group.data.entryIds.map((entryId) => {
-          const entry = entries.find((candidate) => candidate.id === entryId);
-          return entry?.data.seed === undefined
-            ? { id: entryId }
-            : { id: entryId, seed: entry.data.seed };
-        }),
-        matches
-          .filter((match) => match.data.groupId === group.id)
-          .map((match) => ({
-            stageId: match.data.stageId,
-            groupId: match.data.groupId,
-            entryA: match.data.playedEntryA ?? '',
-            entryB: match.data.playedEntryB ?? '',
-            status: match.data.status,
-            games: match.data.result?.games ?? [],
-            winner: match.data.result?.winner ?? null,
-            rules: match.data.rules,
-          })),
-        {
-          stageId: group.data.stageId,
-          groupId: group.id,
-          tieBreaks: [...tieBreaks],
-          walkoverScoring,
-          ...(group.data.tieDecisions === undefined
-            ? {}
-            : { tieDecisions: group.data.tieDecisions }),
-        },
-      );
-
-      return {
-        group,
-        category,
-        rows: result.rows,
-        needsAdminDecision: result.needsAdminDecision,
-      };
-    });
-
-    // Qualification per stage, so a bracket's seedRank references can resolve.
-    const seedOrderByStage = new Map<string, readonly string[]>();
-    const stageIds = new Set(groups.map((group) => group.data.stageId));
-    for (const stageId of stageIds) {
-      const stageGroups = standings.filter((entry) => entry.group.data.stageId === stageId);
-      const category = stageGroups[0]?.category ?? null;
-      const stage = category?.stages.find((candidate) => candidate.id === stageId);
-      const qualify = stage !== undefined && 'qualify' in stage ? stage.qualify : null;
-      if (qualify === null) continue;
-
-      const result = computeQualifiers(
-        stageGroups.map((entry) => ({
-          groupId: entry.group.id,
-          finalized: entry.group.data.status === 'finalized',
-          rows: entry.rows,
-        })),
-        qualify,
-      );
-      seedOrderByStage.set(
-        stageId,
-        result.qualifiers.map((qualifier) => qualifier.entryId),
-      );
-    }
 
     const slotOf = (matchId: string, side: 'a' | 'b'): Resolved | undefined =>
       resolutions.get(matchId)?.[side];
@@ -254,6 +162,7 @@ export function usePublicTournament(tournamentId: string): PublicTournament {
       liveAvailable,
       standings,
       seedOrderByStage,
+      resolutions,
       nameOf,
       slotOf,
     };
