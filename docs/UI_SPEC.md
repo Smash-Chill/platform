@@ -111,6 +111,14 @@ PINs are not printed by default (admin can print PIN cards separately from the c
   that"); court taken over by another device (with the other referee's name).
 - Prompt to install to the home screen on first use.
 
+### Match type tag (Fixtures, TV board)
+Every match card says what kind of match it is, with `components/MatchKindTag.tsx`: grey
+Group stage, blue Knockout / Round of 16, teal Quarter-final, violet Semi-final, bronze
+3rd place, and a gold Final with a trophy that also gets a gold edge on the fixtures page.
+Derived from the match (`data/matchKind.ts`): a match with a group is a group match; otherwise
+the round name written at draw lock (R16, QF, SF, Final, 3rd place) decides. On the TV it is on
+each live court card, and on every Up next entry.
+
 ### Confirmations and prompts (everywhere)
 The browser's own confirm, alert and prompt boxes are not used. `components/Dialogs.tsx`
 gives an in-app dialog (a native `<dialog>`: focus trapped, Escape cancels, blurred backdrop,

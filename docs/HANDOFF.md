@@ -2282,3 +2282,17 @@ Escape closes it and no PIN changes; the correct-result text dialog opens with i
 value selected. **Not verified:** the other ten sites individually (same component, same call
 shape; typecheck and lint pass), the "alert" variant on screen, and a screen reader.
 
+## 2026-12-15 — Match type shown on fixtures and the TV board
+
+Asked: show on the TV view and the fixtures page what type of match each is (knockout, QF, SF,
+final), in a unique way. **Uncommitted; not merged or deployed.**
+
+`data/matchKind.ts` (kind from `groupId` and `roundName`), `components/MatchKindTag.tsx` (one pill look
+per kind; final is gold with a trophy and glow), a gold ring on the final's fixture card
+(`.fixture-final`), the pill on each live TV court card and on every Up next entry (group matches included).
+New strings `kind.*`. No data change: round names already existed.
+
+**Verified** in Chrome with temporary R16, QF, SF, 3rd-place and Final matches (removed
+afterwards): all five looks on the fixtures page, SF and Final on live TV cards. **Not verified:**
+a real bracket; round names other than those the draw writes ("Round of 32" falls under Knockout).
+
