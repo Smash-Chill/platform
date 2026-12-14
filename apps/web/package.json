@@ -18,7 +18,7 @@
     "@react-three/postprocessing": "^3.2.2",
     "@snc/engine": "*",
     "firebase": "^13.4.0",
-    "framer-motion": "^15.0.1",
+    "framer-motion": "^15.0.2",
     "postprocessing": "^6.39.6",
     "qrcode-generator": "^2.0.4",
     "react": "^19.3.1",
