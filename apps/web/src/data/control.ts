@@ -12,7 +12,7 @@ import {
   serverTimestamp,
   writeBatch,
 } from 'firebase/firestore';
-import { set } from 'firebase/database';
+import { get, set } from 'firebase/database';
 import {
   collectionPaths,
   docPaths,
@@ -341,6 +341,33 @@ export async function rotatePin(options: {
   // The Realtime Database copy is what the live-score rules read, so a PIN that changed
   // in only one place would let a revoked device keep scoring.
   await set(secretRef(options.tournamentId, options.courtId), { pin: options.pin });
+}
+
+/**
+ * Makes the Realtime Database copy of each court PIN agree with the Firestore one.
+ *
+ * A PIN lives in two places (see `rotatePin`): Firestore, which the control page shows, and
+ * the Realtime Database, which the claim rules actually check. A tournament created before
+ * 14 December 2026 had its PINs written to Firestore only, so the control page showed a PIN
+ * that every referee was refused with "wrong PIN" until an admin rotated it by hand, which
+ * writes both. This repairs that: the control page calls it, so opening it is enough.
+ *
+ * Only writes when the two differ, so it is quiet once they agree. Returns how many courts
+ * it repaired.
+ */
+export async function syncCourtPins(
+  tournamentId: string,
+  courts: readonly { readonly courtId: string; readonly pin: string }[],
+): Promise<number> {
+  let repaired = 0;
+  for (const { courtId, pin } of courts) {
+    const current = await get(secretRef(tournamentId, courtId));
+    const existing = current.exists() ? (current.val() as { pin?: unknown }).pin : undefined;
+    if (existing === pin) continue;
+    await set(secretRef(tournamentId, courtId), { pin });
+    repaired += 1;
+  }
+  return repaired;
 }
 
 /** A six-digit PIN from a cryptographic source, never from the draw generator. */

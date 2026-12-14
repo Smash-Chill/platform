@@ -641,3 +641,30 @@ select option {
     animation: none;
   }
 }
+
+/* In-app confirm / alert / prompt boxes (components/Dialogs.tsx). */
+.snc-dialog::backdrop {
+  background: rgb(15 23 42 / 48%);
+  backdrop-filter: blur(3px);
+}
+
+.snc-dialog[open] {
+  animation: snc-dialog-in 160ms ease-out;
+}
+
+@keyframes snc-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snc-dialog[open] {
+    animation: none;
+  }
+}

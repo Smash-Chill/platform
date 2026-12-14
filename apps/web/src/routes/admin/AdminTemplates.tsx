@@ -14,6 +14,7 @@ import {
   removeTemplate,
 } from '../../data/templates.ts';
 import { useT } from '../../i18n/index.tsx';
+import { useDialogs } from '../../components/Dialogs.tsx';
 
 interface Row {
   readonly id: string;
@@ -39,6 +40,7 @@ export function AdminTemplates() {
 
 function Templates({ email }: { readonly email: string }) {
   const t = useT();
+  const { confirm: ask } = useDialogs();
   const [rows, setRows] = useState<readonly Row[]>([]);
   const [errors, setErrors] = useState<readonly ValidationError[]>([]);
   const [message, setMessage] = useState<string | null>(null);
@@ -194,9 +196,13 @@ function Templates({ email }: { readonly email: string }) {
               <button
                 type="button"
                 onClick={() => {
-                  if (window.confirm(t('templates.confirmDelete', { name: row.data.name }))) {
-                    void removeTemplate(row.id);
-                  }
+                  void ask({
+                    message: t('templates.confirmDelete', { name: row.data.name }),
+                    confirmLabel: t('templates.delete'),
+                    tone: 'danger',
+                  }).then((yes) => {
+                    if (yes) void removeTemplate(row.id);
+                  });
                 }}
                 className="underline text-muted"
               >

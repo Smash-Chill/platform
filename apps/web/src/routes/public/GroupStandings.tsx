@@ -1,3 +1,4 @@
+import { stageKey } from '@snc/engine';
 import { Link, useParams } from 'react-router';
 import { StandingsTable } from '../../components/StandingsTable.tsx';
 import { usePublicTournament } from '../../hooks/usePublicTournament.ts';
@@ -17,7 +18,7 @@ export function GroupStandings() {
   const seedOrder =
     standing === undefined
       ? []
-      : (data.seedOrderByStage.get(standing.group.data.stageId) ?? []);
+      : (data.seedOrderByStage.get(stageKey(standing.group.data.categoryId, standing.group.data.stageId)) ?? []);
   const qualified = new Set(
     (standing?.rows ?? [])
       .map((row) => row.entryId)

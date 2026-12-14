@@ -4,7 +4,6 @@ import { useParams } from 'react-router';
 import {
   detectConflicts,
   replayHistory,
-  resolveMatches,
   type AuditEntry,
   type CourtSecret,
 } from '@snc/engine';
@@ -17,10 +16,12 @@ import {
   reassignMatch,
   rotatePin,
   setMatchLock,
+  syncCourtPins,
 } from '../../data/control.ts';
 import { courtCallMessage, resultsMessage, shareToWhatsApp, standingsMessage } from '../../data/share.ts';
 import { usePublicTournament } from '../../hooks/usePublicTournament.ts';
 import { useT } from '../../i18n/index.tsx';
+import { useDialogs } from '../../components/Dialogs.tsx';
 
 type Panel = 'courts' | 'queues' | 'matches' | 'groups' | 'conflicts' | 'audit';
 
@@ -41,6 +42,7 @@ export function AdminControl() {
 
 function Control({ email }: { readonly email: string }) {
   const t = useT();
+  const { confirm: ask, alert: notify } = useDialogs();
   const { tid = '' } = useParams();
   const data = usePublicTournament(tid);
   const [panel, setPanel] = useState<Panel>('courts');
@@ -55,6 +57,16 @@ function Control({ email }: { readonly email: string }) {
       setSecrets(snapshot.docs.map((d) => ({ id: d.id, data: d.data() }))),
     );
   }, [tid]);
+
+  // The PIN shown here is the Firestore copy; the one the claim rules check is in the
+  // Realtime Database. Bring them into line so a PIN that is displayed is a PIN that works.
+  useEffect(() => {
+    if (tid === '' || secrets.length === 0) return;
+    syncCourtPins(
+      tid,
+      secrets.map((secret) => ({ courtId: secret.id, pin: secret.data.pin })),
+    ).catch((error: unknown) => console.error('Could not sync the court PINs', error));
+  }, [tid, secrets]);
 
   useEffect(() => {
     if (tid === '' || panel !== 'audit') return;
@@ -72,26 +84,7 @@ function Control({ email }: { readonly email: string }) {
       ...(match.data.playedEntryA === undefined ? {} : { playedEntryA: match.data.playedEntryA }),
       ...(match.data.playedEntryB === undefined ? {} : { playedEntryB: match.data.playedEntryB }),
     })),
-    resolutions: resolveMatches({
-      matches: data.matches.map((match) => ({
-        id: match.id,
-        number: match.data.number,
-        stageId: match.data.stageId,
-        slotA: match.data.slotA,
-        slotB: match.data.slotB,
-        status: match.data.status,
-        winner: match.data.result?.winner ?? null,
-        ...(match.data.playedEntryA === undefined ? {} : { playedEntryA: match.data.playedEntryA }),
-        ...(match.data.playedEntryB === undefined ? {} : { playedEntryB: match.data.playedEntryB }),
-      })),
-      groups: data.groups.map((group) => ({
-        id: group.id,
-        name: group.data.name,
-        stageId: group.data.stageId,
-        finalized: group.data.status === 'finalized',
-        rankedEntryIds: group.data.tieDecisions ?? group.data.entryIds,
-      })),
-    }),
+    resolutions: data.resolutions,
     entryNames: data.entryNames,
   });
 
@@ -103,7 +96,7 @@ function Control({ email }: { readonly email: string }) {
       await action();
     } catch (error) {
       console.error('Control action failed', error);
-      window.alert(t('control.actionFailed'));
+      void notify(t('control.actionFailed'));
     } finally {
       setBusy(false);
     }
@@ -178,10 +171,16 @@ function Control({ email }: { readonly email: string }) {
                     type="button"
                     disabled={busy}
                     onClick={() => {
-                      if (!window.confirm(t('control.confirmRotate', { court: courtId }))) return;
-                      void withBusy(() =>
-                        rotatePin({ tournamentId: tid, courtId, pin: generatePin(), adminEmail: email }),
-                      );
+                      void ask({
+                        message: t('control.confirmRotate', { court: courtId }),
+                        confirmLabel: t('control.rotatePin'),
+                        tone: 'danger',
+                      }).then((yes) => {
+                        if (!yes) return;
+                        void withBusy(() =>
+                          rotatePin({ tournamentId: tid, courtId, pin: generatePin(), adminEmail: email }),
+                        );
+                      });
                     }}
                     className="min-h-10 rounded-lg border border-line bg-surface-3 px-3 hover:bg-line"
                   >
@@ -304,19 +303,23 @@ function Control({ email }: { readonly email: string }) {
                     type="button"
                     disabled={busy || played < total}
                     onClick={() => {
-                      if (!window.confirm(t('control.confirmFinalize', { name: standing.group.data.name })))
-                        return;
-                      void withBusy(() =>
-                        finalizeGroup({
-                          tournamentId: tid,
-                          groupId: standing.group.id,
-                          currentVersion: standing.group.data.version,
-                          ...(standing.needsAdminDecision
-                            ? { order: standing.rows.map((row) => row.entryId) }
-                            : {}),
-                          adminEmail: email,
-                        }),
-                      );
+                      void ask({
+                        message: t('control.confirmFinalize', { name: standing.group.data.name }),
+                        confirmLabel: t('control.finalize'),
+                      }).then((yes) => {
+                        if (!yes) return;
+                        void withBusy(() =>
+                          finalizeGroup({
+                            tournamentId: tid,
+                            groupId: standing.group.id,
+                            currentVersion: standing.group.data.version,
+                            ...(standing.needsAdminDecision
+                              ? { order: standing.rows.map((row) => row.entryId) }
+                              : {}),
+                            adminEmail: email,
+                          }),
+                        );
+                      });
                     }}
                     className="mt-3 min-h-11 rounded-lg bg-surface-2 px-4 text-sm font-medium disabled:opacity-40"
                   >
@@ -426,6 +429,7 @@ function Control({ email }: { readonly email: string }) {
 /** Matches panel: search, correct, lock and replay a point history. */
 function MatchesPanel({ email }: { readonly email: string }) {
   const t = useT();
+  const { prompt: askText } = useDialogs();
   const { tid = '' } = useParams();
   const data = usePublicTournament(tid);
   const [search, setSearch] = useState('');
@@ -498,7 +502,13 @@ function MatchesPanel({ email }: { readonly email: string }) {
                 <button
                   type="button"
                   onClick={() => {
-                    const raw = window.prompt(t('control.correctPrompt'), '21-19, 21-15');
+                    void (async () => {
+                    const raw = await askText({
+                      title: t('control.correct'),
+                      message: t('control.correctPrompt'),
+                      defaultValue: '21-19, 21-15',
+                      confirmLabel: t('control.correct'),
+                    });
                     if (raw === null) return;
                     const games = raw
                       .split(',')
@@ -507,7 +517,12 @@ function MatchesPanel({ email }: { readonly email: string }) {
                       .map(([a, b]) => [a ?? 0, b ?? 0] as const);
                     if (games.length === 0) return;
                     const aWins = games.filter(([a, b]) => a > b).length;
-                    const reason = window.prompt(t('control.correctReason')) ?? '';
+                    const reason =
+                      (await askText({
+                        title: t('control.correct'),
+                        message: t('control.correctReason'),
+                        confirmLabel: t('control.correct'),
+                      })) ?? '';
                     void correctResult({
                       tournamentId: tid,
                       matchId: match.id,
@@ -519,6 +534,7 @@ function MatchesPanel({ email }: { readonly email: string }) {
                       reason,
                       adminEmail: email,
                     });
+                    })();
                   }}
                   className="min-h-10 rounded-lg border border-line bg-surface-3 px-3 hover:bg-line"
                 >

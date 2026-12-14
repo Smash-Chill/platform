@@ -6,6 +6,7 @@ import { AdminGate } from '../../components/AdminGate.tsx';
 import { col } from '../../data/firestore.ts';
 import { startTournament } from '../../data/control.ts';
 import { useT } from '../../i18n/index.tsx';
+import { useDialogs } from '../../components/Dialogs.tsx';
 
 interface Row {
   readonly id: string;
@@ -19,6 +20,7 @@ export function AdminDashboard() {
 
 function Dashboard({ role, email }: { readonly role: string; readonly email: string }) {
   const t = useT();
+  const { confirm: ask } = useDialogs();
   const [tournaments, setTournaments] = useState<readonly Row[]>([]);
   const [pending, setPending] = useState<number | null>(null);
   const [starting, setStarting] = useState<string | null>(null);
@@ -56,7 +58,14 @@ function Dashboard({ role, email }: { readonly role: string; readonly email: str
    * status alone.
    */
   async function start(row: Row) {
-    if (!window.confirm(t('admin.start.confirm', { name: row.data.name }))) return;
+    if (
+      !(await ask({
+        message: t('admin.start.confirm', { name: row.data.name }),
+        confirmLabel: t('admin.start.action'),
+      }))
+    ) {
+      return;
+    }
     setStartFailure(null);
     setStarting(row.id);
     try {

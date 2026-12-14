@@ -12,6 +12,7 @@ import { AdminGate } from '../../components/AdminGate.tsx';
 import { col, ref } from '../../data/firestore.ts';
 import { lockDraw, propose } from '../../data/drawLock.ts';
 import { useT } from '../../i18n/index.tsx';
+import { useDialogs } from '../../components/Dialogs.tsx';
 
 interface Row<T> {
   readonly id: string;
@@ -36,6 +37,7 @@ export function AdminDraw() {
 
 function Draw({ email }: { readonly email: string }) {
   const t = useT();
+  const { confirm: ask } = useDialogs();
   const { tid = '' } = useParams();
   const [tournament, setTournament] = useState<Tournament | null>(null);
   const [categories, setCategories] = useState<readonly Row<Category>[]>([]);
@@ -135,9 +137,11 @@ function Draw({ email }: { readonly email: string }) {
   async function lock() {
     if (category === undefined || groups === null) return;
     if (
-      !window.confirm(
-        t('draw.confirmLock', { category: category.data.name, groups: groups.length }),
-      )
+      !(await ask({
+        message: t('draw.confirmLock', { category: category.data.name, groups: groups.length }),
+        confirmLabel: t('draw.lock'),
+        tone: 'danger',
+      }))
     ) {
       return;
     }

@@ -23,6 +23,7 @@ export * from './standings.ts';
 export * from './qualification.ts';
 export * from './bracket.ts';
 export * from './resolver.ts';
+export * from './tournamentState.ts';
 export * from './queue.ts';
 export * from './conflicts.ts';
 export * from './format.ts';

@@ -1,3 +1,4 @@
+import { stageKey } from '@snc/engine';
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { StandingsTable } from '../../components/StandingsTable.tsx';
@@ -286,10 +287,10 @@ export function TournamentHome() {
 
 /** Which entries in this group have qualified, from the stage's overall seed order. */
 function qualifiedIn(
-  standing: { readonly group: { readonly data: { readonly stageId: string } }; readonly rows: readonly { readonly entryId: string }[] },
+  standing: { readonly group: { readonly data: { readonly categoryId: string; readonly stageId: string } }; readonly rows: readonly { readonly entryId: string }[] },
   seedOrderByStage: ReadonlyMap<string, readonly string[]>,
 ): ReadonlySet<string> {
-  const order = seedOrderByStage.get(standing.group.data.stageId) ?? [];
+  const order = seedOrderByStage.get(stageKey(standing.group.data.categoryId, standing.group.data.stageId)) ?? [];
   const inStage = new Set(order);
   return new Set(standing.rows.map((row) => row.entryId).filter((entryId) => inStage.has(entryId)));
 }

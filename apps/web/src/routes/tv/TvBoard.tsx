@@ -1,3 +1,4 @@
+import { stageKey } from '@snc/engine';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { useParams, useSearchParams } from 'react-router';
 import { StandingsTable } from '../../components/StandingsTable.tsx';
@@ -191,7 +192,7 @@ function GroupCard({
   readonly playingNow: ReadonlySet<string>;
   readonly maxRows?: number;
 }) {
-  const inStage = new Set(seedOrderByStage.get(standing.group.data.stageId) ?? []);
+  const inStage = new Set(seedOrderByStage.get(stageKey(standing.group.data.categoryId, standing.group.data.stageId)) ?? []);
   const rows = maxRows === undefined ? standing.rows : standing.rows.slice(0, maxRows);
   return (
     <div className="tv-panel min-h-0 min-w-0 overflow-hidden rounded-xl p-[max(0.6rem,1vw)]">

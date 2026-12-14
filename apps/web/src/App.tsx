@@ -1,6 +1,7 @@
 import { Suspense, lazy } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router';
 import { ScrollToTop } from './components/ScrollToTop.tsx';
+import { DialogProvider } from './components/Dialogs.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { I18nProvider } from './i18n/index.tsx';
 import { AdminLayout } from './layouts/AdminLayout.tsx';
@@ -57,6 +58,7 @@ function RouteLoading() {
 export function App() {
   return (
     <I18nProvider>
+      <DialogProvider>
       <ErrorBoundary>
         <BrowserRouter>
           <ScrollToTop />
@@ -103,6 +105,7 @@ export function App() {
           </Suspense>
         </BrowserRouter>
       </ErrorBoundary>
+      </DialogProvider>
     </I18nProvider>
   );
 }

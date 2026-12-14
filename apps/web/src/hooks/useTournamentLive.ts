@@ -4,7 +4,8 @@ import {
   listPlayability,
   matchPlayability,
   nextMatch,
-  resolveMatches,
+  deriveTournamentState,
+  type Category,
   type Entry,
   type Group,
   type Match,
@@ -102,6 +103,15 @@ export function useCourtQueue(tournamentId: string, courtId: string): CourtQueue
     `entries:${tournamentId}`,
   );
 
+  const categories = useCollection<Category>(
+    on,
+    (next) =>
+      onSnapshot(col.categories(tournamentId), (snapshot) =>
+        next(snapshot.docs.map((d) => ({ id: d.id, data: d.data() }))),
+      ),
+    `categories:${tournamentId}`,
+  );
+
   const groups = useCollection<Group>(
     on,
     (next) =>
@@ -114,26 +124,13 @@ export function useCourtQueue(tournamentId: string, courtId: string): CourtQueue
   return useMemo(() => {
     const entryNames = new Map(entries.map((entry) => [entry.id, entry.data.displayName]));
 
-    const resolutions = resolveMatches({
-      matches: allMatches.map((match) => ({
-        id: match.id,
-        number: match.data.number,
-        stageId: match.data.stageId,
-        slotA: match.data.slotA,
-        slotB: match.data.slotB,
-        status: match.data.status,
-        winner: match.data.result?.winner ?? null,
-        ...(match.data.playedEntryA === undefined ? {} : { playedEntryA: match.data.playedEntryA }),
-        ...(match.data.playedEntryB === undefined ? {} : { playedEntryB: match.data.playedEntryB }),
-      })),
-      groups: groups.map((group) => ({
-        id: group.id,
-        name: group.data.name,
-        stageId: group.data.stageId,
-        finalized: group.data.status === 'finalized',
-        // An admin's tie decision is the final order once recorded (ENGINE.md section 5).
-        rankedEntryIds: group.data.tieDecisions ?? group.data.entryIds,
-      })),
+    // The same derivation the public pages use, so a slot that reads "Seed 3" or "Group A,
+    // 1st" on the bracket resolves identically on the referee's screen.
+    const { resolutions } = deriveTournamentState({
+      categories,
+      entries,
+      groups,
+      matches: allMatches,
     });
 
     const liveEntryCourts = new Map<string, string>();
@@ -185,5 +182,5 @@ export function useCourtQueue(tournamentId: string, courtId: string): CourtQueue
       matchById: new Map(courtMatchesRaw.map((match) => [match.id, match.data])),
       playabilityOf: (match: QueuedMatch) => matchPlayability(match, context),
     };
-  }, [allMatches, courtMatchesRaw, entries, groups, tournament, loading]);
+  }, [allMatches, courtMatchesRaw, categories, entries, groups, tournament, loading]);
 }

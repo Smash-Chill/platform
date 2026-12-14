@@ -8,6 +8,7 @@ import { useCourtQueue } from '../../hooks/useTournamentLive.ts';
 import { ScoringView } from './ScoringView.tsx';
 import { useOnline } from '../../hooks/useOnline.ts';
 import { useT } from '../../i18n/index.tsx';
+import { useDialogs } from '../../components/Dialogs.tsx';
 
 /** A slot's name once resolved, or its pending label. */
 function slotLabel(slot: QueuedMatch['a'], names: ReadonlyMap<string, string>): string {
@@ -41,6 +42,7 @@ function rulesSummary(rules: {
  */
 export function RefCourt() {
   const t = useT();
+  const { confirm: ask } = useDialogs();
   const online = useOnline();
   const { tid = '', courtId = '' } = useParams();
   const { loading, queue, entryNames, next, options, liveMatch, matchById } = useCourtQueue(
@@ -68,13 +70,14 @@ export function RefCourt() {
 
     if (
       target.id !== next?.id &&
-      !window.confirm(
-        t('ref.court.confirmOther', {
+      !(await ask({
+        message: t('ref.court.confirmOther', {
           number: target.number,
           a: slotLabel(target.a, entryNames),
           b: slotLabel(target.b, entryNames),
         }),
-      )
+        confirmLabel: t('ref.court.start'),
+      }))
     ) {
       return;
     }
