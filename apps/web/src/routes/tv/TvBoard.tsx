@@ -2,8 +2,11 @@ import { stageKey } from '@snc/engine';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { useParams, useSearchParams } from 'react-router';
 import { StandingsTable } from '../../components/StandingsTable.tsx';
+import { BracketView } from '../../components/BracketView.tsx';
+import { ChampionShowcase } from '../../components/ChampionShowcase.tsx';
 import { MatchKindTag } from '../../components/MatchKindTag.tsx';
 import { Logo } from '../../components/ui.tsx';
+import { buildBracketModel } from '../../data/bracketView.ts';
 import { useMediaQuery } from '../../hooks/useMediaQuery.ts';
 import { useNow } from '../../hooks/useNow.ts';
 import { usePublicTournament, type GroupStanding } from '../../hooks/usePublicTournament.ts';
@@ -14,6 +17,8 @@ const RELOAD_AFTER_MS = 6 * 60 * 60 * 1000;
 
 /** How long each page of group tables stays up before the next one, on a TV. */
 const GROUP_PAGE_MS = 12_000;
+/** With several categories finished, the winner and bracket panels move to the next one this often. */
+const CATEGORY_MS = 20_000;
 
 /**
  * One colour per court, so a court is recognised by colour from across a hall: its label
@@ -269,6 +274,24 @@ export function TvBoard() {
     [data],
   );
 
+  const brackets = useMemo(
+    () =>
+      data.categories
+        .map((category) => ({ id: category.id, name: category.data.name, model: buildBracketModel(data, category.id) }))
+        .filter((entry) => entry.model.layout.nodes.length > 0),
+    [data],
+  );
+  const champions = brackets.filter((entry) => entry.model.champion !== null);
+
+  // Every category that has a knockout has been won.
+  const finished = single === null && brackets.length > 0 && champions.length === brackets.length;
+  const [step, setStep] = useState(0);
+  useEffect(() => {
+    if (!finished || champions.length < 2) return;
+    const timer = setTimeout(() => setStep((current) => (current + 1) % champions.length), CATEGORY_MS);
+    return () => clearTimeout(timer);
+  }, [finished, champions.length, step]);
+
   const upNext = useMemo(
     () =>
       data.matches
@@ -323,7 +346,8 @@ export function TvBoard() {
 
   const shown = single === null ? courts : courts.filter((court) => court.courtId === single);
   const showGroups = single === null && data.standings.length > 0;
-  const showUpNext = single === null && upNext.length > 0;
+  // Once the finals are over there is nothing left to queue, so Up next goes with the courts.
+  const showUpNext = single === null && !finished && upNext.length > 0;
   const showBottom = showGroups || showUpNext;
   const columns = courtColumns(shown.length);
   const clock = new Date(now).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
@@ -366,6 +390,49 @@ export function TvBoard() {
       </div>
     </header>
   );
+
+  // After the finals the courts and Up next are gone: the top of the board is the winner and
+  // the knockout bracket, and the group tables sit below, full width.
+  const current = champions.length === 0 ? undefined : champions[step % champions.length];
+  const finishedTop =
+    !finished || current === undefined || current.model.champion === null ? null : fit ? (
+      <main
+        className="grid h-full min-h-0 gap-[clamp(0.5rem,1.2vh,1.25rem)]"
+        style={{
+          gridTemplateColumns: 'minmax(0,1fr) minmax(0,1.7fr)',
+        }}
+      >
+        <div className="min-h-0 min-w-0">
+          <ChampionShowcase champion={current.model.champion} category={current.name} variant="stage" />
+        </div>
+        <section className="tv-panel flex min-h-0 min-w-0 flex-col rounded-[1.8vh] p-[max(0.6rem,1vw)]">
+          <h2 className="mb-[0.8vh] font-bold uppercase tracking-[0.14em] text-muted" style={{ fontSize: 'max(0.75rem,1.6vh)' }}>
+            <span className="text-brand">{current.name}</span> · {t('public.bracket.title')}
+          </h2>
+          <div className="min-h-0 flex-1">
+            <BracketView model={current.model} fit />
+          </div>
+        </section>
+      </main>
+    ) : (
+      <main className="flex flex-col gap-4">
+        {champions.map((entry) =>
+          entry.model.champion === null ? null : (
+            <div key={entry.id} className="flex flex-col gap-4">
+              <div className="aspect-[16/11]">
+                <ChampionShowcase champion={entry.model.champion} category={entry.name} variant="stage" />
+              </div>
+              <section className="tv-panel rounded-xl p-3">
+                <h2 className="mb-2 text-sm font-bold uppercase tracking-[0.14em] text-muted">
+                  <span className="text-brand">{entry.name}</span> · {t('public.bracket.title')}
+                </h2>
+                <BracketView model={entry.model} />
+              </section>
+            </div>
+          ),
+        )}
+      </main>
+    );
 
   const courtGrid = (
     <main
@@ -459,7 +526,7 @@ export function TvBoard() {
     return (
       <div className="tv-board flex min-h-dvh flex-col gap-4 p-4">
         {header}
-        {courtGrid}
+        {finishedTop ?? courtGrid}
         {rail}
         {groups}
       </div>
@@ -471,9 +538,15 @@ export function TvBoard() {
       {header}
       <div
         className="grid min-h-0 flex-1 gap-[clamp(0.5rem,1.6vh,1.5rem)]"
-        style={{ gridTemplateRows: showBottom ? 'minmax(0, 1.1fr) minmax(0, 1fr)' : 'minmax(0, 1fr)' }}
+        style={{
+          gridTemplateRows: showBottom
+            ? finishedTop === null
+              ? 'minmax(0, 1.1fr) minmax(0, 1fr)'
+              : 'minmax(0, 1.5fr) minmax(0, 1fr)'
+            : 'minmax(0, 1fr)',
+        }}
       >
-        {courtGrid}
+        {finishedTop ?? courtGrid}
         {showBottom && (
           <div
             className="grid min-h-0 gap-[clamp(0.5rem,1.2vw,1.25rem)]"

@@ -2296,3 +2296,38 @@ New strings `kind.*`. No data change: round names already existed.
 afterwards): all five looks on the fixtures page, SF and Final on live TV cards. **Not verified:**
 a real bracket; round names other than those the draw writes ("Round of 32" falls under Knockout).
 
+## 2026-12-15 — Drawn knockout bracket, and the champions on the TV board
+
+Asked: after the finals show the bracket on the live board instead of the idle courts, with a
+showcase for the winners; and make the bracket page look like a real bracket with lines.
+**Uncommitted; not merged or deployed.**
+
+- `packages/engine/src/bracketLayout.ts` (+ 8 tests, built from the engine's own
+  `buildBracket` output: 8 teams, 6 teams with byes, 4 teams without a third-place match).
+  Vertical positions follow the winnerOf links, not match numbers: the draw numbers matches 1..n
+  per round and skips bye matches, so a round's index says nothing about where it sits.
+- `data/bracketView.ts` (model: sides, winners, live points, champion), `components/BracketView.tsx`
+  (cards + one SVG of connectors; `fit` scales to its box for the TV, otherwise scrolls),
+  `components/ChampionShowcase.tsx` (`stage` for the TV, `banner` for the page), styles in `index.css`.
+- `Bracket.tsx` rewritten on those. `TvBoard.tsx`: when every category with a knockout has a
+  champion and no court is live, the courts/groups/Up next are replaced by the rotating showcase
+  and bracket.
+- Found while checking: the page's own card rule (`.tournament-board .bg-surface-2`) overrode the
+  gold and red rings; the bracket ring selectors now outrank it.
+
+**Verified** in Chrome with an 8-team bracket I put in the emulator (quarter-finals done, one
+semi-final live, then everything finished): the page at laptop width in both states, the TV
+champion showcase and bracket phases, the page and TV at 390px with no horizontal overflow of
+the page. **Not verified:** a real draw's data, several categories finishing at different
+times, a real TV, Safari. The emulator still holds that demo bracket (matches `demo-ko-*` and the
+live scores on courts 1 to 3); `npm run reset` clears it.
+
+**Correction, same day:** the first version replaced the whole TV board (courts, groups, Up next)
+with a rotating showcase. That was wrong: the owner wants the board as normal. Now only the idle
+court cards are replaced, by the champion showcase and the bracket side by side; live courts
+keep their cards and points, the group tables and Up next stay. The third-place match now sits
+just under the final instead of below the whole tree, which saves a row of height.
+
+**Second correction, same day:** after the finals the courts (live ones too) and Up next are removed
+as well; the board is the champion showcase and the bracket on top, the group tables below.
+
