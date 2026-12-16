@@ -267,3 +267,37 @@ knockout without enough qualifiers, unknown tie-break). Export produces a file t
 imports back to an identical template.
 
 Tests: round trip export then import is identical; each validation error has a test.
+
+## 12. Doomsday Showdown format
+
+An optional format selected as the "Doomsday Showdown 5.0" template. Other formats are
+unaffected: everything below is behind `redrawFrom` and `bestLoser`, which are absent
+elsewhere.
+
+Shape: 16 teams in four round-robin groups (top 3 go on), 12 teams redrawn into three
+round-robin groups (top 2 go on), six teams in quarter-finals 1 v 6, 2 v 5, 3 v 4, then
+two semi-finals and a final. Every match is one game to 21, no deuce.
+
+Round 2 draw (`proposeRoundTwoGroups`): takes the four Round 1 groups' rankings and a
+seed. A seeded shuffle assigns the four Round 1 groups to roles L0..L3 and decides which
+Round 2 group each of three fixed shapes becomes. Each shape holds four teams from four
+different Round 1 groups, and with four winners and three groups the shapes put two winners
+in one group, so the seed decides which two share and where. The Round 2 groups are created
+when an admin approves the proposal, not at the first draw lock, because they depend on
+Round 1 results. The same step creates the Round 2 fixtures and the knockout rounds.
+
+Knockout (`buildDoomsdayKnockout`): seeds are the Round 2 stage's overall seed order
+(winners by record, then runners-up). SF1 is the winner of QF1 against the best losing
+team; SF2 is the winners of QF2 and QF3.
+
+Best losing team (`bestLoserOf` slot): resolves only when every quarter-final is decided.
+The loser with the smallest margin (winner's points minus loser's, over the match) wins;
+a tie goes to the team that finished higher in Round 2. A walkover counts as the widest
+margin. Because it is a reference, a corrected quarter-final score changes the semi-final.
+The best loser can be the loser of QF1, which means that semi-final repeats QF1.
+
+Tests: Round 2 groups never repeat a Round 1 group and are reproducible from the seed;
+over many seeds all six pairs of winners share a group; the bracket pairs 1 v 6, 2 v 5,
+3 v 4; the best loser is pending until all three QFs finish, takes the smallest margin,
+breaks ties by Round 2 finish, and follows a corrected score; Round 2 tables seed the
+quarter-finals through `deriveTournamentState`.

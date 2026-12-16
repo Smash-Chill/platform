@@ -111,6 +111,9 @@ function validateStage(value: unknown, path: string, errors: ValidationError[]):
     if (typeof value.thirdPlace !== 'boolean') {
       errors.push({ path: `${path}.thirdPlace`, message: 'Third place must be true or false.' });
     }
+    if (value.bestLoser !== undefined && typeof value.bestLoser !== 'boolean') {
+      errors.push({ path: `${path}.bestLoser`, message: 'Best loser must be true or false.' });
+    }
     return;
   }
 
@@ -160,6 +163,9 @@ function validateStage(value: unknown, path: string, errors: ValidationError[]):
   }
 
   if (value.type === 'groups') {
+    if (value.redrawFrom !== undefined && (typeof value.redrawFrom !== 'string' || value.redrawFrom === '')) {
+      errors.push({ path: `${path}.redrawFrom`, message: 'Redraw from must name an earlier stage.' });
+    }
     const count = value.groupCount;
     const size = value.groupSize;
     const hasCount = isPositiveInteger(count);
@@ -228,6 +234,16 @@ function validateCategory(value: unknown, path: string, errors: ValidationError[
 
   // A knockout stage needs enough qualifiers from the stage before it to fill a bracket.
   const stages = value.stages;
+  stages.forEach((stage: unknown, index: number) => {
+    if (!isRecord(stage) || typeof stage.redrawFrom !== 'string') return;
+    const earlier = stages.slice(0, index).some((other: unknown) => isRecord(other) && other.id === stage.redrawFrom);
+    if (!earlier) {
+      errors.push({
+        path: `${path}.stages[${String(index)}].redrawFrom`,
+        message: `Redraw from "${stage.redrawFrom}", but no earlier stage has that id.`,
+      });
+    }
+  });
   stages.forEach((stage: unknown, index: number) => {
     if (!isRecord(stage) || stage.type !== 'knockout' || index === 0) return;
     const previous = stages[index - 1];

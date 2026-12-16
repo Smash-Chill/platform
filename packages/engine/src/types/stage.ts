@@ -96,12 +96,25 @@ export interface GroupsStage extends RoundRobinStageBase {
   readonly type: 'groups';
   readonly groupCount: number | null;
   readonly groupSize: number | null;
+  /**
+   * Set on a second group round that is drawn again from the qualifiers of this earlier
+   * groups stage (Doomsday Showdown). Such a stage is not part of the first draw lock: its
+   * groups, fixtures and the knockout after it are created by the Round 2 draw, once the
+   * earlier groups are finalized. Absent on every other format.
+   */
+  readonly redrawFrom?: StageId;
 }
 
 export interface KnockoutStage extends StageBase {
   readonly type: 'knockout';
   readonly seeding: Seeding;
   readonly thirdPlace: boolean;
+  /**
+   * Six qualifiers play quarter-finals 1 v 6, 2 v 5, 3 v 4; the three winners and the
+   * best losing quarter-finalist (smallest margin) reach the semi-finals. Absent means
+   * an ordinary bracket.
+   */
+  readonly bestLoser?: boolean;
   /**
    * Scoring rules for named rounds, overriding `scoring` for those rounds only.
    *

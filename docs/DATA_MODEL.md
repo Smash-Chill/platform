@@ -177,6 +177,7 @@ Slot reference: a small group with a type and its parameters.
 | seedRank | stage ID, seed number | The qualifier with that overall seed once every group in the stage is finalized |
 | winnerOf | match ID | Winner of that match once it has a result |
 | loserOf | match ID | Loser of that match (third-place match) |
+| bestLoserOf | match IDs and a stage ID | The loser with the smallest margin of defeat across those matches, once all are decided; a tie goes to the higher finisher in that stage's seed order (Doomsday Showdown semi-final) |
 | bye | none | No opponent; the other slot advances |
 
 ### courtSecrets/{courtId}
@@ -240,6 +241,8 @@ match that every screen already has loaded.
 | walkoverScoring | league, groups | winOnly or fullGames | Default winOnly |
 | seeding | knockout | standard, crossover, random | |
 | thirdPlace | knockout | yes/no | |
+| redrawFrom | groups (optional) | stage ID | A second group round drawn again from the qualifiers of this earlier groups stage. Not part of the first draw lock; created by the Round 2 draw (ENGINE.md section 12) |
+| bestLoser | knockout (optional) | yes/no | Six qualifiers: QF 1 v 6, 2 v 5, 3 v 4, and the best losing quarter-finalist joins the three winners in the semi-finals |
 
 ## 5. Indexes
 

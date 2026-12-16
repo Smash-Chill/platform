@@ -227,6 +227,15 @@ export type SlotRef =
   | { readonly type: 'winnerOf'; readonly matchId: MatchId }
   /** Used by the third-place match. */
   | { readonly type: 'loserOf'; readonly matchId: MatchId }
+  /**
+   * The losing side with the smallest margin of defeat across these matches, once all of
+   * them are decided. A tie goes to the side that ranked higher in `stageId`'s seed order.
+   */
+  | {
+      readonly type: 'bestLoserOf';
+      readonly matchIds: readonly MatchId[];
+      readonly stageId: StageId;
+    }
   /** No opponent; the other slot advances. */
   | { readonly type: 'bye' };
 

@@ -13,6 +13,7 @@ import { col, ref } from '../../data/firestore.ts';
 import { lockDraw, propose } from '../../data/drawLock.ts';
 import { useT } from '../../i18n/index.tsx';
 import { useDialogs } from '../../components/Dialogs.tsx';
+import { Round2Draw } from './Round2Draw.tsx';
 
 interface Row<T> {
   readonly id: string;
@@ -106,7 +107,7 @@ function Draw({ email }: { readonly email: string }) {
 
   const category = categories.find((row) => row.id === categoryId);
   const groupsStage = category?.data.stages.find(
-    (stage): stage is GroupsStage => stage.type === 'groups',
+    (stage): stage is GroupsStage => stage.type === 'groups' && stage.redrawFrom === undefined,
   );
   const names = useMemo(
     () => new Map(entries.map((entry) => [entry.id, entry.data.displayName])),
@@ -156,9 +157,15 @@ function Draw({ email }: { readonly email: string }) {
       // rule requires the version to increase by one. The lock could never succeed, and
       // each attempt left these half-written documents behind while reporting that
       // nothing had been created. lockDraw now writes everything in one batch.
+      const lettered = category.data.stages.some(
+        (stage) => stage.type === 'groups' && stage.redrawFrom !== undefined,
+      );
       const groupRows = groups.map((entryIds, index) => ({
         id: `${category.id}-group-${String(index + 1)}`,
-        name: `${category.data.name.slice(0, 1).toUpperCase()}${String(index + 1)}`,
+        // A format with a second group round names its groups A, B, C, D, as the posters do.
+        name: lettered
+          ? String.fromCharCode(65 + index)
+          : `${category.data.name.slice(0, 1).toUpperCase()}${String(index + 1)}`,
         entryIds,
       }));
 
@@ -334,6 +341,18 @@ function Draw({ email }: { readonly email: string }) {
           </button>
           <p className="mt-2 text-sm text-muted">{t('draw.lockNote')}</p>
         </>
+      )}
+
+      {category !== undefined && locked && (
+        <Round2Draw
+          tid={tid}
+          category={category}
+          entries={entries}
+          courts={tournament?.courts ?? []}
+          existingPerCourt={perCourt}
+          matchCount={matchCount}
+          email={email}
+        />
       )}
 
       {result !== null && (

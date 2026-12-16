@@ -108,11 +108,16 @@ export async function lockDraw(input: LockInput): Promise<LockResult> {
 
   const league = input.stages.find(
     (stage): stage is LeagueStage | GroupsStage =>
-      stage.type === 'league' || stage.type === 'groups',
+      stage.type === 'league' || (stage.type === 'groups' && stage.redrawFrom === undefined),
   );
-  const knockout = input.stages.find(
-    (stage): stage is KnockoutStage => stage.type === 'knockout',
+  // With a second group round (Doomsday Showdown), the knockout is created by the Round 2
+  // draw instead, because it depends on who qualifies from Round 2.
+  const hasRoundTwo = input.stages.some(
+    (stage) => stage.type === 'groups' && stage.redrawFrom !== undefined,
   );
+  const knockout = hasRoundTwo
+    ? undefined
+    : input.stages.find((stage): stage is KnockoutStage => stage.type === 'knockout');
 
   /** Everything that needs a court, in one list, so the queue is built across courts. */
   const queueInputs: QueueInputMatch[] = [];

@@ -128,6 +128,7 @@ export function deriveTournamentState(input: TournamentStateInput): TournamentSt
       slotB: match.data.slotB,
       status: match.data.status,
       winner: match.data.result?.winner ?? null,
+      games: match.data.result?.games ?? [],
       ...(match.data.playedEntryA === undefined ? {} : { playedEntryA: match.data.playedEntryA }),
       ...(match.data.playedEntryB === undefined ? {} : { playedEntryB: match.data.playedEntryB }),
     })),

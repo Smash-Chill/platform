@@ -19,7 +19,7 @@
 // 3. A circular reference resolves to pending rather than recursing forever. It cannot
 //    happen in a bracket this engine builds, but a hand-edited document could.
 
-import type { MatchSide, MatchStatus } from './types/common.ts';
+import type { MatchSide, MatchStatus, ScorePair } from './types/common.ts';
 import type { SlotRef } from './types/firestore.ts';
 
 /**
@@ -43,6 +43,8 @@ export interface ResolverMatch {
   readonly slotB: SlotRef;
   readonly status: MatchStatus;
   readonly winner: MatchSide | null;
+  /** Game scores, used to compare losing margins for a `bestLoserOf` slot. */
+  readonly games?: readonly ScorePair[];
   /** Recorded at Start: who actually played. */
   readonly playedEntryA?: string;
   readonly playedEntryB?: string;
@@ -108,6 +110,20 @@ export function ordinal(value: number): string {
   }
 }
 
+/**
+ * How narrowly a match was lost: the winner's points minus the loser's, over every game.
+ * Smaller is better for the loser. A match with no scores (a walkover) counts as the
+ * widest possible margin, so it never earns a place ahead of a match that was played.
+ */
+function losingMargin(match: ResolverMatch): number {
+  const games = match.games ?? [];
+  if (games.length === 0 || match.winner === null) return Number.MAX_SAFE_INTEGER;
+  return games.reduce(
+    (sum, [a, b]) => sum + (match.winner === 'A' ? a - b : b - a),
+    0,
+  );
+}
+
 /** Resolves every match's slots, and who won and lost where that is known. */
 export function resolveMatches(input: ResolverInput): Map<string, MatchResolution> {
   const matchById = new Map(input.matches.map((match) => [match.id, match]));
@@ -166,6 +182,27 @@ export function resolveMatches(input: ResolverInput): Map<string, MatchResolutio
         if (outcome === null) return { state: 'pending', label };
         const entryId = wantWinner ? outcome.winnerEntryId : outcome.loserEntryId;
         return entryId === null ? { state: 'pending', label } : { state: 'entry', entryId };
+      }
+
+      case 'bestLoserOf': {
+        const label = 'Best losing team';
+        const seedOrder = input.seedOrderByStage?.get(stageKey(categoryId, slot.stageId)) ?? [];
+        const losers: { readonly entryId: string; readonly margin: number; readonly rank: number }[] = [];
+        for (const matchId of slot.matchIds) {
+          const referenced = matchById.get(matchId);
+          if (referenced === undefined) return { state: 'pending', label };
+          const outcome = resolveMatch(referenced);
+          // Every match must be decided: the best loser is only known once all are.
+          if (outcome === null || outcome.loserEntryId === null) return { state: 'pending', label };
+          const rank = seedOrder.indexOf(outcome.loserEntryId);
+          losers.push({
+            entryId: outcome.loserEntryId,
+            margin: losingMargin(referenced),
+            rank: rank === -1 ? Number.MAX_SAFE_INTEGER : rank,
+          });
+        }
+        const best = losers.sort((x, y) => x.margin - y.margin || x.rank - y.rank)[0];
+        return best === undefined ? { state: 'pending', label } : { state: 'entry', entryId: best.entryId };
       }
     }
   };

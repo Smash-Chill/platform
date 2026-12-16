@@ -195,6 +195,17 @@ describe('each validation error has a test', () => {
     expect(errorsOf(json).join(' ')).toMatch(/needs at least 2 qualifiers/);
   });
 
+  it('accepts a second group round drawn again from an earlier stage, and rejects one that names no earlier stage', () => {
+    const json = asJson();
+    const categories = json.categories as { stages: Record<string, unknown>[] }[];
+    const stages = categories[0]?.stages ?? [];
+    const second = { ...(stages[0] as Record<string, unknown>), id: 'groups2', redrawFrom: 'groups-id' };
+    stages.splice(1, 0, second);
+    expect(errorsOf(json).join(' ')).toMatch(/no earlier stage has that id/);
+    second.redrawFrom = String((stages[0] as Record<string, unknown>).id);
+    expect(errorsOf(json)).toEqual([]);
+  });
+
   it('rejects an unknown tie-break', () => {
     const json = asJson();
     firstStage(json).tieBreaks = ['wins', 'coinToss'];

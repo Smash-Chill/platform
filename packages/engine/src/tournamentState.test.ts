@@ -201,3 +201,88 @@ describe('two categories sharing the same stage ids do not interfere', () => {
     expect(state.seedOrderByStage.size).toBe(2);
   });
 });
+
+describe('Doomsday Showdown: Round 2 tables seed the quarter-finals, and the best loser fills the semi-final', () => {
+  const doomsdayCategory = {
+    name: 'Doomsday',
+    stages: [
+      {
+        id: 'g2',
+        type: 'groups',
+        redrawFrom: 'g1',
+        tieBreaks: ['wins', 'pointDiff'],
+        walkoverScoring: 'winOnly',
+        qualify: { perGroup: 2, bestRunnersUp: 0 },
+      },
+    ],
+  } as unknown as Category;
+
+  // Each group of four: first beats everyone, second beats the last two, third beats fourth.
+  // A bigger margin in a group puts its teams higher among the winners and the runners-up.
+  const rosters = [
+    { id: 'p', teams: ['w1', 'r1', 'x1', 'y1'], margin: 12 },
+    { id: 'q', teams: ['w2', 'r2', 'x2', 'y2'], margin: 10 },
+    { id: 'r', teams: ['w3', 'r3', 'x3', 'y3'], margin: 8 },
+  ];
+  const stageGroup = (id: string, entryIds: string[]) => {
+    const row = groupRow(id, entryIds, 'finalized');
+    return { ...row, data: { ...row.data, stageId: 'g2' } as Group };
+  };
+  const stageMatches = rosters.flatMap(({ id, teams, margin }) => {
+    const [a, b, c, d] = teams as [string, string, string, string];
+    return [
+      played(id, a, b, margin),
+      played(id, a, c, margin),
+      played(id, a, d, margin),
+      played(id, b, c, margin),
+      played(id, b, d, margin),
+      played(id, c, d, margin),
+    ].map((m) => ({ ...m, data: { ...m.data, stageId: 'g2' } as Match }));
+  });
+
+  const quarter = (id: string, nr: number, a: number, b: number, score: [number, number] | null) => {
+    const m = knockout(id, nr, { type: 'seedRank', stageId: 'g2', seed: a }, { type: 'seedRank', stageId: 'g2', seed: b });
+    return {
+      ...m,
+      data: {
+        ...m.data,
+        ...(score === null ? {} : { status: 'done', result: { winner: 'A', games: [score] } }),
+      } as unknown as Match,
+    };
+  };
+  const semi = knockout(
+    'sf1',
+    20,
+    { type: 'winnerOf', matchId: 'q1' },
+    { type: 'bestLoserOf', matchIds: ['q1', 'q2', 'q3'], stageId: 'g2' },
+  );
+
+  const stateWith = (scores: ([number, number] | null)[]) =>
+    deriveTournamentState({
+      categories: [{ id: 'open', data: doomsdayCategory }],
+      entries: rosters.flatMap((roster) => roster.teams).map(entryRow),
+      groups: rosters.map((roster) => stageGroup(roster.id, roster.teams)),
+      matches: [
+        ...stageMatches,
+        quarter('q1', 17, 1, 6, scores[0] ?? null),
+        quarter('q2', 18, 2, 5, scores[1] ?? null),
+        quarter('q3', 19, 3, 4, scores[2] ?? null),
+        semi,
+      ],
+    });
+
+  it('seeds winners then runners-up, and the best losing team reaches the semi-final', () => {
+    // r2 (seed 5) loses by 2, the closest of the three losers.
+    const state = stateWith([[21, 10], [21, 19], [21, 13]]);
+    expect(state.seedOrderByStage.get(stageKey('open', 'g2'))).toEqual(['w1', 'w2', 'w3', 'r1', 'r2', 'r3']);
+    expect(slot(state, 'q1', 'a')).toEqual({ state: 'entry', entryId: 'w1' });
+    expect(slot(state, 'q1', 'b')).toEqual({ state: 'entry', entryId: 'r3' });
+    expect(slot(state, 'sf1', 'a')).toEqual({ state: 'entry', entryId: 'w1' });
+    expect(slot(state, 'sf1', 'b')).toEqual({ state: 'entry', entryId: 'r2' });
+  });
+
+  it('leaves the semi-final side pending while a quarter-final is unplayed', () => {
+    const state = stateWith([[21, 10], [21, 19], null]);
+    expect(slot(state, 'sf1', 'b')?.state).toBe('pending');
+  });
+});

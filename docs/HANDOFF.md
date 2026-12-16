@@ -2331,3 +2331,43 @@ just under the final instead of below the whole tree, which saves a row of heigh
 **Second correction, same day:** after the finals the courts (live ones too) and Up next are removed
 as well; the board is the champion showcase and the bracket on top, the group tables below.
 
+## 2026-12-17 — Doomsday Showdown 5.0 format (opt-in, other formats untouched)
+
+Asked: the organisers' format as a separate dropdown option. Round 1: 16 teams in 4 round-robin
+groups, top 3 go on. Round 2: 12 teams redrawn into 3 round-robin groups, top 2 go on. Then QF
+1 v 6, 2 v 5, 3 v 4, semi-finals with the best losing team, and a final; every match one game to
+21. The Round 2 table in the brief always put A1 and D1 together; the ask was a seeded draw
+instead. **Uncommitted; not merged or deployed.**
+
+- **Selection:** a third ready-made template, "Doomsday Showdown 5.0" (`data/templates.ts`). On
+  the Templates page the existing button now says "Add the ready-made templates" and adds only
+  missing ones, so a club that already has the first two just gets the new one. It then shows in
+  the new-tournament dropdown like any template.
+- **Two optional fields, nothing else in the stage model changed:** `redrawFrom` on a groups stage
+  (a group round drawn again from an earlier stage) and `bestLoser` on a knockout stage. Both
+  absent everywhere else. Template validation checks them.
+- **Engine** (`doomsday.ts`): `proposeRoundTwoGroups` (seeded; each Round 2 group holds four
+  different Round 1 groups; the seed decides which two winners share a group and where) and
+  `buildDoomsdayKnockout`. New slot reference `bestLoserOf` in the resolver (smallest losing
+  margin across the three QFs, tie to the higher Round 2 finisher, walkover counts as widest).
+  `deriveTournamentState` now passes game scores to the resolver for this.
+- **First draw lock** (`drawLock.ts`) skips the knockout when the category has a `redrawFrom` stage
+  and ignores that stage when picking the Round 1 stage; Round 1 groups are named A, B, C, D.
+- **Round 2 draw:** `routes/admin/Round2Draw.tsx` on the draw screen. Waits until every Round 1
+  group is finalized, shows the seeded proposal with where each team came from, re-roll changes the
+  seed, and Lock writes in one batch (`data/round2Lock.ts`): 3 groups, 18 fixtures, the QFs, SFs and
+  final with slot references, rules snapshots, court queues and an audit entry.
+
+**Decisions:** one game to 21 with no deuce (`winBy2` off), so a match stays near ten minutes and
+the margin is clean. Best-loser margin is the QF score only. The best loser can be the loser of QF1,
+which would make SF1 a rematch; the brief allows it and I did not special-case it.
+
+**Verified:** 334 engine tests (new: Round 2 properties over 200 seeds, bracket shape, best loser
+cases, the whole Round 2 → QF → SF path through `deriveTournamentState`, template validation),
+typecheck, lint, production build. **Not verified:** the draw screen and the lock against the
+emulator (no Firebase CLI or Java on this machine), so the Round 2 draw, its batch write, the
+queues and the TV board with this format have not been run end to end. Do that before an event.
+The format editor (`/admin/t/:id/format`) is not aware of the Round 2 stage: saving a Doomsday
+category from it (possible only before the first draw lock) may drop that stage, so leave the
+format alone after choosing the template.
+
