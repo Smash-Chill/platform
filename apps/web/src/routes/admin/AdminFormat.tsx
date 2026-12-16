@@ -96,6 +96,10 @@ function Format({ email }: { readonly email: string }) {
 
   const category = categories.find((row) => row.id === categoryId) ?? null;
   const locked = category !== null && category.data.status !== 'open';
+  // This screen edits one group round plus a knockout; a format with a second group round
+  // is fixed by its template, so it is shown here but not edited.
+  const isDoomsday =
+    category?.data.stages.some((stage) => stage.type === 'groups' && stage.redrawFrom !== undefined) ?? false;
 
   /** A withdrawn entry is not in the draw, so it does not decide the shape either. */
   const entryCount = entries.filter(
@@ -284,7 +288,24 @@ function Format({ email }: { readonly email: string }) {
             )}
           </Card>
 
-          {entryCount < 2 ? (
+          {isDoomsday ? (
+            <Card className="mt-5">
+              <SectionTitle>{t('format.doomsday.title')}</SectionTitle>
+              <ol className="mt-2 flex list-decimal flex-col gap-1 pl-5 text-muted">
+                <li>{t('format.doomsday.r1')}</li>
+                <li>{t('format.doomsday.r2')}</li>
+                <li>{t('format.doomsday.ko')}</li>
+              </ol>
+              <p className="mt-3 text-sm">{t('format.doomsday.total')}</p>
+              {entryCount !== 16 && (
+                <p className="mt-2 text-sm text-danger">{t('format.doomsday.needs16', { count: entryCount })}</p>
+              )}
+              <p className="mt-3 text-sm text-muted">{t('format.doomsday.note')}</p>
+              <ButtonLink to={`/admin/t/${tid}/draw`} className="mt-4">
+                {t('format.toDraw')}
+              </ButtonLink>
+            </Card>
+          ) : entryCount < 2 ? (
             <div className="mt-5">
               <Empty>{t('format.needEntries')}</Empty>
             </div>

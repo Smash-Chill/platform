@@ -640,6 +640,13 @@ export const en = {
   'format.saved': 'Format saved.',
   'format.failed': 'Could not save the format. Try again.',
   'format.toDraw': 'Make the draw',
+  'format.doomsday.title': 'Doomsday Showdown 5.0 format',
+  'format.doomsday.r1': 'Round 1: 4 groups of 4, round robin (24 matches). The top 3 of each group go on.',
+  'format.doomsday.r2': 'Round 2: the 12 teams are drawn again into 3 groups of 4, round robin (18 matches), after Round 1 is finalized. The top 2 of each group go on.',
+  'format.doomsday.ko': 'Quarter-finals 1 v 6, 2 v 5, 3 v 4 (3 matches), then two semi-finals with the best losing team, and a final (3 matches). Every match is one game to 21.',
+  'format.doomsday.total': '48 matches in all for 16 teams. There is no third-place match.',
+  'format.doomsday.needs16': 'This format is built for exactly 16 teams, and there are {count} approved entries.',
+  'format.doomsday.note': 'This format is fixed by its template, so there is nothing to change here. Round 2 is drawn on the draw page once Round 1 is finished.',
   'format.auditSummary': '{groups} groups, {qualifiers} qualifiers',
 
   // Scoring presets.
